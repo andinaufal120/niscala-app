@@ -201,7 +201,7 @@ void main() {
       repo.tenants[0] = _tenant(version: 5, name: 'Budi Terbaru');
       await _submit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
       goTo(tester, '/properti/p1/penyewa/t1/ubah');

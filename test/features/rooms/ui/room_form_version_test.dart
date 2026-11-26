@@ -190,7 +190,7 @@ void main() {
       repo.rooms[0] = _room(version: 5, number: '11');
       await _submitEdit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
       goTo(tester, '/properti/p1/kamar/r1/ubah');

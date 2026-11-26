@@ -263,7 +263,7 @@ void main() {
       repo.properties[0] = _melati(version: 5, name: 'Kos Terbaru');
       await _submit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
       goTo(tester, '/properti/p1/ubah');

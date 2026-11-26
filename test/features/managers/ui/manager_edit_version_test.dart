@@ -181,7 +181,7 @@ void main() {
       repo.managers[0] = _manager(version: 5, name: 'Rina Terbaru');
       await _submit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
       goTo(tester, '/properti/p1/pengelola/m1/ubah');

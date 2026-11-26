@@ -169,7 +169,7 @@ void main() {
       repo.accounts[0] = _account(version: 5, name: 'Budi Terbaru');
       await _save(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
       goTo(tester, '/admin/u1/ubah');
