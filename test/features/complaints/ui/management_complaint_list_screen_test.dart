@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
@@ -230,6 +231,62 @@ void main() {
   });
 
   group('rows', () {
+    const longDescription =
+        'Atap bocor.\nAir menetes.\nLantai basah.\nMohon bantuan.';
+
+    RenderParagraph descriptionParagraph(WidgetTester tester) =>
+        tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(longDescription),
+            matching: find.byType(RichText),
+          ),
+        );
+
+    bool paintsWord(RenderParagraph paragraph, String word) {
+      final start = longDescription.indexOf(word);
+      return paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: start, extentOffset: start + word.length),
+          )
+          .isNotEmpty;
+    }
+
+    testWidgets('shows a three-line preview and opens the full complaint', (
+      tester,
+    ) async {
+      await _open(tester, _repo([makeComplaint(description: longDescription)]));
+
+      final paragraph = descriptionParagraph(tester);
+      expect(paintsWord(paragraph, 'Lantai'), isTrue);
+      expect(paintsWord(paragraph, 'Mohon'), isFalse);
+      expect(
+        semanticsLabelOf(tester, longDescription),
+        contains(longDescription),
+      );
+
+      await tester.tap(find.text(longDescription));
+      await tester.pumpAndSettle();
+      expect(find.byType(ManagementComplaintDetailScreen), findsOneWidget);
+      expect(find.text(longDescription), findsOneWidget);
+    });
+
+    for (final scale in [1.3, 2.0]) {
+      testWidgets('shows the full complaint in the row at $scale text size', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          _repo([makeComplaint(description: longDescription)]),
+          largeText: true,
+        );
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpAndSettle();
+
+        expect(paintsWord(descriptionParagraph(tester), 'bantuan.'), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('shows every complaint in the order returned', (tester) async {
       await _open(tester, _repo());
 
