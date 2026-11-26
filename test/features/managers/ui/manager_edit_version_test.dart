@@ -122,6 +122,23 @@ void main() {
       },
     );
 
+    testWidgets('keeps the conflict visible until Tutup is tapped', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
+
+      await _submit(tester);
+      final destination = currentPath(tester);
+      await tester.pumpAndSettle(const Duration(minutes: 1));
+
+      expect(find.text(_conflictMessage), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_conflictMessage), findsNothing);
+      expect(currentPath(tester), destination);
+    });
+
     testWidgets('shows the message once and shows no success snack bar', (
       tester,
     ) async {
