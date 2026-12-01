@@ -13,13 +13,22 @@ enum VersionedResource { property, room, tenant, manager, userAccount }
 typedef _Record = (VersionedResource, String);
 
 final _versionConflictProvider = NotifierProvider.autoDispose
-    .family<_VersionConflict, String?, _Record>((_) => _VersionConflict());
+    .family<_VersionConflict, _ConflictNotice?, _Record>(
+      (_) => _VersionConflict(),
+    );
 
-class _VersionConflict extends Notifier<String?> {
+class _ConflictNotice {
+  _ConflictNotice(this.message);
+
+  final String message;
+}
+
+class _VersionConflict extends Notifier<_ConflictNotice?> {
   @override
-  String? build() => null;
+  _ConflictNotice? build() => null;
 
-  void show(ApiFailure failure) => state = errorMessageFor(failure);
+  void show(ApiFailure failure) =>
+      state = _ConflictNotice(errorMessageFor(failure));
 
   void dismiss() => state = null;
 }
@@ -57,11 +66,13 @@ class VersionConflictBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = _versionConflictProvider((resource, id));
-    final message = ref.watch(provider);
-    if (message == null) return child;
+    final notice = ref.watch(provider);
+    if (notice == null) return child;
 
     final colors = Theme.of(context).colorScheme;
     return NestedScrollView(
+      // Each failed save opens at the notice, even if its text is unchanged.
+      key: ObjectKey(notice),
       headerSliverBuilder: (context, innerBoxIsScrolled) => [
         SliverToBoxAdapter(
           child: ColoredBox(
@@ -79,7 +90,7 @@ class VersionConflictBody extends ConsumerWidget {
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      message,
+                      notice.message,
                       style: TextStyle(color: colors.onSecondaryContainer),
                     ),
                   ),
