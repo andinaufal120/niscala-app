@@ -166,7 +166,10 @@ class _ComplaintRow extends StatelessWidget {
                     ComplaintBadge.classification(state),
                 ],
               ),
-              if (enlarged) ...[const SizedBox(height: 8), description],
+              if (enlarged) ...[
+                const SizedBox(height: NiscalaSpacing.s),
+                description,
+              ],
             ],
           ),
         ),

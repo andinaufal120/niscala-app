@@ -116,11 +116,29 @@ class _VersionConflictNotice extends ConsumerStatefulWidget {
 class _VersionConflictNoticeState
     extends ConsumerState<_VersionConflictNotice> {
   final _noticeFocus = FocusNode();
+  final _dismissFocus = FocusNode();
   bool _showFocusHighlight = false;
+
+  @override
+  void activate() {
+    super.activate();
+    // Moving to a new scroll view preserves focus, but not its scroll offset.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_dismissFocus.hasPrimaryFocus) return;
+      if (ModalRoute.isCurrentOf(context) == false) return;
+      final dismissContext = _dismissFocus.context;
+      if (dismissContext == null) return;
+      Scrollable.ensureVisible(
+        dismissContext,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
 
   @override
   void dispose() {
     _noticeFocus.dispose();
+    _dismissFocus.dispose();
     super.dispose();
   }
 
@@ -181,6 +199,7 @@ class _VersionConflictNoticeState
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
+                  focusNode: _dismissFocus,
                   onPressed: ref.read(provider.notifier).dismiss,
                   child: Text(
                     'Tutup',
