@@ -336,7 +336,10 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
 
-      expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      expect(
+        find.text('Kamar 08 · Budi Santoso').hitTestable(),
+        findsOneWidget,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -415,6 +418,32 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(currentPath(tester), '/keluhan/c2');
+    });
+
+    testWidgets('a newer Tab cancels the pending reverse wrap', (tester) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', description: description),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      expect(find.text('Kamar 09 · Dewi'), findsNothing);
+      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final chip = find.widgetWithText(ChoiceChip, 'Baru');
+      expect(chip.hitTestable(), findsOneWidget);
+      final label = find.descendant(of: chip, matching: find.text('Baru'));
+      expect(Focus.of(tester.element(label)).hasPrimaryFocus, isTrue);
     });
 
     testWidgets('Tab reveals the next header after scrolling below it', (

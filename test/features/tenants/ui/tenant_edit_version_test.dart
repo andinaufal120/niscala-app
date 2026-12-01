@@ -220,6 +220,34 @@ void main() {
       expect(edit.hitTestable(), findsOneWidget);
     });
 
+    testWidgets('dismissal reveals restored focus above the viewport', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      await _submit(tester);
+
+      final room = find.text('Kamar 08');
+      final roomFocus = Focus.of(tester.element(room));
+      roomFocus.requestFocus();
+      await tester.pumpAndSettle();
+      final dismiss = find.text('Tutup');
+      Focus.of(tester.element(dismiss)).requestFocus();
+      await tester.pumpAndSettle();
+
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(room.hitTestable(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(roomFocus.hasPrimaryFocus, isTrue);
+      expect(room.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('shows the message once and shows no success snack bar', (
       tester,
     ) async {
