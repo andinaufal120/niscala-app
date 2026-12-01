@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -156,6 +158,30 @@ void main() {
 
       expect(find.text(_conflictMessage), findsNothing);
       expect(currentPath(tester), destination);
+    });
+
+    testWidgets('dismissing the notice leaves a pending deletion active', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = conflictingRepo()..deleteScript.gate = gate;
+      await _pumpEdit(tester, repo);
+      await _submit(tester);
+
+      await tapVisible(tester, find.text('Hapus Penyewa'));
+      await tapVisible(tester, find.text('Hapus'));
+      expect(repo.deleted, ['t1']);
+
+      final dismiss = find.text('Tutup');
+      await tester.ensureVisible(dismiss);
+      await tester.pumpAndSettle();
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/properti/p1/penyewa');
     });
 
     testWidgets('shows the message once and shows no success snack bar', (
