@@ -73,21 +73,27 @@ class _ManagementComplaintListScreenState
     ScrollPosition position,
     GlobalKey<_ComplaintRowState> lastRow,
   ) async {
+    // Let any newer focus input settle before changing the scroll position.
+    await WidgetsBinding.instance.endOfFrame;
     final visitedExtents = <double>{};
-    while (lastRow.currentState == null) {
+    while (_canFinishReverseTraversal(lastRow) &&
+        lastRow.currentState == null) {
       // A lazy list revises the estimated extent as more rows are laid out.
       final extent = position.maxScrollExtent;
       if (!extent.isFinite || !visitedExtents.add(extent)) return;
       position.jumpTo(extent);
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted ||
-          ModalRoute.isCurrentOf(context) == false ||
-          !_rowKeys.containsValue(lastRow)) {
-        return;
-      }
     }
-    await _focusComplaintHeader(lastRow.currentState?._tileFocus);
+    if (_canFinishReverseTraversal(lastRow)) {
+      await _focusComplaintHeader(lastRow.currentState?._tileFocus);
+    }
   }
+
+  bool _canFinishReverseTraversal(GlobalKey<_ComplaintRowState> lastRow) =>
+      mounted &&
+      _firstFilterFocus.hasPrimaryFocus &&
+      ModalRoute.isCurrentOf(context) != false &&
+      _rowKeys.containsValue(lastRow);
 
   @override
   Widget build(BuildContext context) {
@@ -133,29 +139,26 @@ class _ManagementComplaintListScreenState
           ListView(
             padding: const EdgeInsets.all(NiscalaSpacing.gutter),
             children: [
-              Builder(
-                builder: (filterContext) => Focus(
-                  canRequestFocus: false,
-                  includeSemantics: false,
-                  onKeyEvent: enlarged && rowKeys.isNotEmpty
-                      ? (_, event) =>
-                            _handleFilterTab(filterContext, event, rowKeys.last)
-                      : null,
-                  child: FilterChipRow(
-                    chips: [
-                      for (final (label, status) in _filters)
-                        ChoiceChip(
-                          label: Text(label),
-                          focusNode: switch (status) {
-                            null => _firstFilterFocus,
-                            ComplaintStatus.done => _lastFilterFocus,
-                            _ => null,
-                          },
-                          selected: _filter == status,
-                          onSelected: (_) => setState(() => _filter = status),
-                        ),
-                    ],
-                  ),
+              _FilterFocus(
+                firstFilter: _firstFilterFocus,
+                onKeyEvent: enlarged && rowKeys.isNotEmpty
+                    ? (context, event) =>
+                          _handleFilterTab(context, event, rowKeys.last)
+                    : null,
+                child: FilterChipRow(
+                  chips: [
+                    for (final (label, status) in _filters)
+                      ChoiceChip(
+                        label: Text(label),
+                        focusNode: switch (status) {
+                          null => _firstFilterFocus,
+                          ComplaintStatus.done => _lastFilterFocus,
+                          _ => null,
+                        },
+                        selected: _filter == status,
+                        onSelected: (_) => setState(() => _filter = status),
+                      ),
+                  ],
                 ),
               ),
               formGap,
@@ -196,6 +199,52 @@ Scaffold _listPage(Widget body) => Scaffold(
     ],
   ),
 );
+
+class _FilterFocus extends StatefulWidget {
+  const _FilterFocus({
+    required this.firstFilter,
+    required this.onKeyEvent,
+    required this.child,
+  });
+
+  final FocusNode firstFilter;
+  final KeyEventResult Function(BuildContext, KeyEvent)? onKeyEvent;
+  final Widget child;
+
+  @override
+  State<_FilterFocus> createState() => _FilterFocusState();
+}
+
+class _FilterFocusState extends State<_FilterFocus>
+    with AutomaticKeepAliveClientMixin<_FilterFocus> {
+  // Reverse Tab can lay out the destination several viewports away.
+  @override
+  bool get wantKeepAlive => widget.firstFilter.hasPrimaryFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.firstFilter.addListener(updateKeepAlive);
+  }
+
+  @override
+  void dispose() {
+    widget.firstFilter.removeListener(updateKeepAlive);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Focus(
+      canRequestFocus: false,
+      includeSemantics: false,
+      onKeyEvent: (_, event) =>
+          widget.onKeyEvent?.call(context, event) ?? KeyEventResult.ignored,
+      child: widget.child,
+    );
+  }
+}
 
 /// One complaint: its message, the room and tenant, the property and the
 /// date, and its status and classification.
@@ -388,6 +437,7 @@ Future<void> _focusComplaintHeader(FocusNode? focus) async {
   final start = viewport.getOffsetToReveal(box, 0).offset;
   final end = viewport.getOffsetToReveal(box, 1).offset;
   if (pixels < end || pixels > start) {
-    await Scrollable.ensureVisible(target, alignment: 1);
+    // When the header cannot fit, show the room and tenant first.
+    await Scrollable.ensureVisible(target, alignment: end > start ? 0 : 1);
   }
 }

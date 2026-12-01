@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/api/error_messages.dart';
@@ -146,10 +147,7 @@ class _VersionConflictNoticeState
       if (!_dismissFocus.hasPrimaryFocus) return;
       final dismissContext = _dismissFocus.context;
       if (dismissContext == null) return;
-      Scrollable.ensureVisible(
-        dismissContext,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      _revealFocus(dismissContext);
     });
   }
 
@@ -183,10 +181,7 @@ class _VersionConflictNoticeState
           restored.enclosingScope != scope) {
         return;
       }
-      Scrollable.ensureVisible(
-        restoredContext,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      _revealFocus(restoredContext);
     });
   }
 
@@ -259,6 +254,21 @@ class _VersionConflictNoticeState
           ),
         ),
       ),
+    );
+  }
+}
+
+void _revealFocus(BuildContext context) {
+  final box = context.findRenderObject();
+  final viewport = RenderAbstractViewport.maybeOf(box);
+  final position = Scrollable.maybeOf(context)?.position;
+  if (box == null || viewport == null || position == null) return;
+  final start = viewport.getOffsetToReveal(box, 0).offset;
+  final end = viewport.getOffsetToReveal(box, 1).offset;
+  if (position.pixels < end || position.pixels > start) {
+    Scrollable.ensureVisible(
+      context,
+      alignment: position.pixels > start ? 0 : 1,
     );
   }
 }
