@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/tokens.dart';
+import 'package:niscala/core/widgets/error_view.dart';
 
 /// Whether [failure] says the record changed since the edit form read it.
 bool isVersionConflict(ApiFailure failure) =>
@@ -51,9 +52,54 @@ void clearVersionConflict(
   ref.invalidate(_versionConflictProvider((resource, id)));
 }
 
-/// Shows a persistent edit conflict inside this record's scroll view.
-class VersionConflictNotice extends ConsumerStatefulWidget {
-  const VersionConflictNotice({
+/// Keeps the conflict notice in the record's scroll view across reloads.
+class VersionedDetail<T> extends StatefulWidget {
+  const VersionedDetail({
+    super.key,
+    required this.record,
+    required this.resource,
+    required this.id,
+    required this.onRetry,
+    required this.data,
+  });
+
+  final AsyncValue<T> record;
+  final VersionedResource resource;
+  final String id;
+  final VoidCallback onRetry;
+  final Widget Function(T record, Widget notice) data;
+
+  @override
+  State<VersionedDetail<T>> createState() => _VersionedDetailState<T>();
+}
+
+class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
+  final _noticeKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final notice = _VersionConflictNotice(
+      key: _noticeKey,
+      resource: widget.resource,
+      id: widget.id,
+    );
+    return widget.record.when(
+      skipLoadingOnReload: true,
+      loading: () => const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      ),
+      error: (error, _) => ErrorView(
+        leading: notice,
+        message: errorMessageFor(error),
+        onRetry: widget.onRetry,
+      ),
+      data: (record) => widget.data(record, notice),
+    );
+  }
+}
+
+class _VersionConflictNotice extends ConsumerStatefulWidget {
+  const _VersionConflictNotice({
     super.key,
     required this.resource,
     required this.id,
@@ -63,12 +109,14 @@ class VersionConflictNotice extends ConsumerStatefulWidget {
   final String id;
 
   @override
-  ConsumerState<VersionConflictNotice> createState() =>
+  ConsumerState<_VersionConflictNotice> createState() =>
       _VersionConflictNoticeState();
 }
 
-class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
+class _VersionConflictNoticeState
+    extends ConsumerState<_VersionConflictNotice> {
   final _noticeFocus = FocusNode();
+  bool _showFocusHighlight = false;
 
   @override
   void dispose() {
@@ -108,13 +156,25 @@ class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Focus(
+              FocusableActionDetector(
                 focusNode: _noticeFocus,
+                onShowFocusHighlight: (show) =>
+                    setState(() => _showFocusHighlight = show),
                 child: Semantics(
                   liveRegion: true,
-                  child: Text(
-                    notice.message,
-                    style: TextStyle(color: colors.onSecondaryContainer),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: _showFocusHighlight
+                          ? Border.all(color: colors.onSecondaryContainer)
+                          : null,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(NiscalaSpacing.xs),
+                      child: Text(
+                        notice.message,
+                        style: TextStyle(color: colors.onSecondaryContainer),
+                      ),
+                    ),
                   ),
                 ),
               ),

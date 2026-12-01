@@ -9,7 +9,6 @@ import 'package:niscala/core/widgets/action_card_row.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
 import 'package:niscala/core/widgets/danger_button.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
-import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/tokens.dart';
@@ -108,26 +107,23 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
             ),
         ],
       ),
-      body: property.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-        error: (error, _) => ErrorView(
-          leading: VersionConflictNotice(
-            resource: VersionedResource.property,
-            id: widget.propertyId,
-          ),
-          message: errorMessageFor(error),
-          onRetry: () =>
-              ref.invalidate(propertyDetailProvider(widget.propertyId)),
-        ),
-        data: (p) => _details(context, p, isOwner),
+      body: VersionedDetail(
+        record: property,
+        resource: VersionedResource.property,
+        id: widget.propertyId,
+        onRetry: () =>
+            ref.invalidate(propertyDetailProvider(widget.propertyId)),
+        data: (p, notice) => _details(context, p, isOwner, notice),
       ),
     );
   }
 
-  Widget _details(BuildContext context, Property p, bool isOwner) {
+  Widget _details(
+    BuildContext context,
+    Property p,
+    bool isOwner,
+    Widget notice,
+  ) {
     final theme = Theme.of(context);
     final bank = p.bankAccount;
     final managers = p.managers.map((m) => m.name).join(', ');
@@ -136,10 +132,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          VersionConflictNotice(
-            resource: VersionedResource.property,
-            id: widget.propertyId,
-          ),
+          notice,
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

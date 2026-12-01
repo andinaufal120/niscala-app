@@ -9,7 +9,6 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
 import 'package:niscala/core/widgets/danger_button.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
-import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/failure_dialog.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
@@ -31,29 +30,22 @@ class UserAccountDetailScreen extends ConsumerWidget {
     final account = ref.watch(userAccountDetailProvider(accountId));
     return Scaffold(
       appBar: const DetailAppBar(title: 'Rincian Akun'),
-      body: account.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-        error: (error, _) => ErrorView(
-          leading: VersionConflictNotice(
-            resource: VersionedResource.userAccount,
-            id: accountId,
-          ),
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
-        ),
-        data: (account) => _Details(account: account),
+      body: VersionedDetail(
+        record: account,
+        resource: VersionedResource.userAccount,
+        id: accountId,
+        onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
+        data: (account, notice) => _Details(account: account, notice: notice),
       ),
     );
   }
 }
 
 class _Details extends ConsumerWidget {
-  const _Details({required this.account});
+  const _Details({required this.account, required this.notice});
 
   final UserAccount account;
+  final Widget notice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,10 +63,7 @@ class _Details extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          VersionConflictNotice(
-            resource: VersionedResource.userAccount,
-            id: account.id,
-          ),
+          notice,
           SectionCard(child: _Identity(account: account)),
           formGap,
           SectionCard(
