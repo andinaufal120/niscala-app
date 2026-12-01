@@ -147,7 +147,7 @@ void main() {
       expect(find.byType(PropertyFormScreen), findsNothing);
       expect(find.byType(PropertyDetailScreen), findsOneWidget);
       expect(currentPath(tester), '/properti/p1');
-      expect(find.widgetWithText(SnackBar, _conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
     });
 
@@ -188,17 +188,16 @@ void main() {
       expect(currentPath(tester), '/properti/p1');
     });
 
-    testWidgets(
-      'shows the message in a snack bar on the screen it returns to',
-      (tester) async {
-        await _pumpEdit(tester, conflictingRepo());
+    testWidgets('shows the message in a banner on the screen it returns to', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
 
-        await _submit(tester);
+      await _submit(tester);
 
-        expect(snackBar(_conflictMessage), findsOneWidget);
-        expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
-      },
-    );
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
+    });
 
     testWidgets('keeps the conflict visible until Tutup is tapped', (
       tester,
@@ -265,7 +264,7 @@ void main() {
 
       await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text(_conflictMessage), findsNothing);
       goTo(tester, '/properti/p1/ubah');
       await tester.pumpAndSettle();
       expect(labeledTextField(tester, _name).controller!.text, 'Kos Terbaru');
@@ -274,23 +273,23 @@ void main() {
       expect(repo.updatedVersions, [3, 5]);
     });
 
-    testWidgets('meets the accessibility guidelines with the snack bar', (
+    testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
       await _pumpEdit(tester, conflictingRepo());
 
       await _submit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       await expectMeetsA11yGuidelines(tester);
     });
 
-    testWidgets('fits at large text size with the snack bar', (tester) async {
+    testWidgets('fits at large text size with the banner', (tester) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
 
       await _submit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

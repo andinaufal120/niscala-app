@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/features/rooms/ui/room_detail_screen.dart';
@@ -121,17 +122,16 @@ void main() {
       expect(currentPath(tester), '/properti/p1/kamar/r1');
     });
 
-    testWidgets(
-      'shows the message in a snack bar on the screen it returns to',
-      (tester) async {
-        await _pumpEdit(tester, conflictingRepo());
+    testWidgets('shows the message in a banner on the screen it returns to', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
 
-        await _submitEdit(tester);
+      await _submitEdit(tester);
 
-        expect(snackBar(_conflictMessage), findsOneWidget);
-        expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
-      },
-    );
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
+    });
 
     testWidgets('keeps the conflict visible until Tutup is tapped', (
       tester,
@@ -184,21 +184,22 @@ void main() {
       expect(find.textContaining('Rp950.000'), findsOneWidget);
     });
 
-    testWidgets('the next edit sends the newer version', (tester) async {
+    testWidgets('a retry confirms success with the conflict still open', (
+      tester,
+    ) async {
       final repo = conflictingRepo();
       await _pumpEdit(tester, repo);
       repo.rooms[0] = _room(version: 5, number: '11');
       await _submitEdit(tester);
 
-      await tester.tap(find.text('Tutup'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text(_conflictMessage), findsOneWidget);
       goTo(tester, '/properti/p1/kamar/r1/ubah');
       await tester.pumpAndSettle();
       expect(labeledTextField(tester, _number).controller!.text, '11');
       await _submitEdit(tester);
 
       expect(repo.updatedVersions, [3, 5]);
+      expect(snackBar('Perubahan tersimpan'), findsOneWidget);
     });
 
     testWidgets('shows the message as plain text without an inline error', (
@@ -213,23 +214,45 @@ void main() {
       expect(find.text('Terjadi kesalahan. Coba lagi.'), findsNothing);
     });
 
-    testWidgets('meets the accessibility guidelines with the snack bar', (
+    testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
       await _pumpEdit(tester, conflictingRepo());
 
       await _submitEdit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       await expectMeetsA11yGuidelines(tester);
     });
 
-    testWidgets('fits at large text size with the snack bar', (tester) async {
+    testWidgets('leaving the room clears the conflict notice', (tester) async {
+      await _pumpEdit(tester, conflictingRepo());
+      await _submitEdit(tester);
+      expect(find.text(_conflictMessage), findsOneWidget);
+
+      goTo(tester, '/keluhan');
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsNothing);
+
+      goTo(tester, '/properti/p1/kamar/r1');
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsNothing);
+    });
+
+    testWidgets('fits and scales the conflict notice at large text size', (
+      tester,
+    ) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
 
       await _submitEdit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text(_conflictMessage),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(paragraph.textScaler.scale(14), 28);
       expect(tester.takeException(), isNull);
     });
   });
@@ -248,7 +271,7 @@ void main() {
 
       expect(labeledFieldError(tester, _number), 'Nomor kamar tidak valid.');
       expect(find.byType(RoomFormScreen), findsOneWidget);
-      expect(snackBar(_conflictMessage), findsNothing);
+      expect(find.text(_conflictMessage), findsNothing);
     });
 
     testWidgets(
@@ -262,7 +285,7 @@ void main() {
 
         expect(find.text(messageOfCode('NETWORK_ERROR')), findsOneWidget);
         expect(find.byType(RoomFormScreen), findsOneWidget);
-        expect(snackBar(_conflictMessage), findsNothing);
+        expect(find.text(_conflictMessage), findsNothing);
       },
     );
 
