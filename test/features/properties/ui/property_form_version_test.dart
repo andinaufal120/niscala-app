@@ -18,7 +18,7 @@ const _password = 'Kata sandi (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _reauthRequired = ApiFailure(code: 'REAUTHENTICATION_REQUIRED');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Property _melati({int version = 3, String name = 'Kos Melati'}) =>
     makeProperty(id: 'p1', name: name, version: version);

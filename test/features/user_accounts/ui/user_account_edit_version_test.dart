@@ -13,7 +13,7 @@ const _name = 'Nama lengkap (wajib)';
 const _email = 'Email (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 UserAccount _account({int version = 3, String name = 'Budi Santoso'}) =>
     makeUserAccount(id: 'u1', name: name, version: version);

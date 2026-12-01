@@ -18,7 +18,7 @@ const _name = 'Nama lengkap (wajib)';
 const _phone = 'Nomor telepon (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Tenant _tenant({int version = 3, String name = 'Budi Santoso'}) => makeTenant(
   id: 't1',

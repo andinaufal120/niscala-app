@@ -20,7 +20,7 @@ void testWidgets(
 const _number = 'Nomor kamar (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Room _room({int version = 3, String number = '08', int baseRate = 800000}) =>
     makeRoom(
@@ -182,6 +182,20 @@ void main() {
       expect(repo.getCalls, greaterThan(loadsBefore));
       expect(appBarTitle('Kamar 11'), findsOneWidget);
       expect(find.textContaining('Rp950.000'), findsOneWidget);
+    });
+
+    testWidgets('explains the conflict even if the room reload fails', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo);
+      repo.getScript.queue.add(const ApiFailure.network());
+
+      await _submitEdit(tester);
+
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.textContaining('sudah dimuat ulang'), findsNothing);
     });
 
     testWidgets('a retry confirms success with the conflict still open', (

@@ -5,7 +5,7 @@ import 'package:niscala/core/api/error_messages.dart';
 import '../../helpers/fakes.dart';
 
 const _message =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 void main() {
   test('maps RESOURCE_VERSION_CONFLICT to its Indonesian message', () {

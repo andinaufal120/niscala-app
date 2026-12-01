@@ -13,7 +13,7 @@ const _name = 'Nama lengkap (wajib)';
 const _phone = 'Nomor telepon (WhatsApp) (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Manager _manager({int version = 3, String name = 'Rina Putri'}) =>
     makeManager(id: 'm1', name: name, nickname: 'Bu Rina', version: version);
