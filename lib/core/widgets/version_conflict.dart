@@ -74,7 +74,15 @@ class VersionedDetail<T> extends StatefulWidget {
 }
 
 class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
-  final _noticeKey = GlobalKey();
+  final _noticeKey = GlobalKey<_VersionConflictNoticeState>();
+
+  @override
+  void didUpdateWidget(covariant VersionedDetail<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.record != widget.record) {
+      _noticeKey.currentState?._revealFocusedDismissal();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,10 +127,8 @@ class _VersionConflictNoticeState
   final _dismissFocus = FocusNode();
   bool _showFocusHighlight = false;
 
-  @override
-  void activate() {
-    super.activate();
-    // Moving to a new scroll view preserves focus, but not its scroll offset.
+  void _revealFocusedDismissal() {
+    // Reloading can move the notice or resize its scroll view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_dismissFocus.hasPrimaryFocus) return;
       if (ModalRoute.isCurrentOf(context) == false) return;

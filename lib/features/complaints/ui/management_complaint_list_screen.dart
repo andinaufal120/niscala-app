@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/error_messages.dart';
@@ -39,6 +42,7 @@ class _ManagementComplaintListScreenState
     extends ConsumerState<ManagementComplaintListScreen> {
   /// Null shows every complaint.
   ComplaintStatus? _filter;
+  var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +77,16 @@ class _ManagementComplaintListScreenState
             titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
         final enlarged =
             MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
-        const padding = EdgeInsets.all(NiscalaSpacing.gutter);
+        final rowKeys = [
+          for (final complaint in shown)
+            _rowKeys[complaint.id] ?? GlobalKey<_ComplaintRowState>(),
+        ];
+        _rowKeys = {
+          for (var i = 0; i < shown.length; i++) shown[i].id: rowKeys[i],
+        };
         return _listPage(
-          _complaintScrollView(
-            enlarged: enlarged,
-            padding: padding,
+          ListView(
+            padding: const EdgeInsets.all(NiscalaSpacing.gutter),
             children: [
               FilterChipRow(
                 chips: [
@@ -93,9 +102,12 @@ class _ManagementComplaintListScreenState
               if (shown.isEmpty)
                 Text(_emptyFilter, style: Theme.of(context).textTheme.bodyLarge)
               else
-                for (final complaint in shown) ...[
+                for (var i = 0; i < shown.length; i++) ...[
                   _ComplaintRow(
-                    complaint: complaint,
+                    key: rowKeys[i],
+                    previous: i > 0 ? rowKeys[i - 1] : null,
+                    next: i + 1 < shown.length ? rowKeys[i + 1] : null,
+                    complaint: shown[i],
                     enlarged: enlarged,
                     titleStyle: titleStyle,
                   ),
@@ -107,22 +119,6 @@ class _ManagementComplaintListScreenState
       },
     );
   }
-}
-
-Widget _complaintScrollView({
-  required bool enlarged,
-  required EdgeInsets padding,
-  required List<Widget> children,
-}) {
-  if (!enlarged) return ListView(padding: padding, children: children);
-  // A tall description can put the next row past the list's build range.
-  return SingleChildScrollView(
-    padding: padding,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    ),
-  );
 }
 
 /// The tab page: the header on top, the state below it. The header has no
@@ -139,19 +135,80 @@ Scaffold _listPage(Widget body) => Scaffold(
 
 /// One complaint: its message, the room and tenant, the property and the
 /// date, and its status and classification.
-class _ComplaintRow extends StatelessWidget {
+class _ComplaintRow extends StatefulWidget {
   const _ComplaintRow({
+    required super.key,
+    required this.previous,
+    required this.next,
     required this.complaint,
     required this.enlarged,
     required this.titleStyle,
   });
 
+  final GlobalKey<_ComplaintRowState>? previous;
+  final GlobalKey<_ComplaintRowState>? next;
   final ComplaintSummary complaint;
   final bool enlarged;
   final TextStyle titleStyle;
 
   @override
+  State<_ComplaintRow> createState() => _ComplaintRowState();
+}
+
+class _ComplaintRowState extends State<_ComplaintRow> {
+  final _tileFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _tileFocus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleTab(FocusNode _, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.tab ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed ||
+        !_tileFocus.hasPrimaryFocus ||
+        !widget.enlarged) {
+      return KeyEventResult.ignored;
+    }
+    final backwards = keyboard.isShiftPressed;
+    final neighbor = backwards ? widget.previous : widget.next;
+    if (neighbor == null) return KeyEventResult.ignored;
+    unawaited(_focusNeighbor(neighbor, backwards: backwards));
+    return KeyEventResult.handled;
+  }
+
+  Future<void> _focusNeighbor(
+    GlobalKey<_ComplaintRowState> neighbor, {
+    required bool backwards,
+  }) async {
+    if (neighbor.currentState == null) {
+      // The adjacent row can be outside the build range of a tall description.
+      await Scrollable.ensureVisible(context, alignment: backwards ? 0 : 1);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_tileFocus.hasPrimaryFocus) return;
+    }
+    final focus = neighbor.currentState?._tileFocus;
+    final target = focus?.context;
+    if (focus == null || target == null) return;
+    focus.requestFocus();
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 1,
+      alignmentPolicy: backwards
+          ? ScrollPositionAlignmentPolicy.explicit
+          : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final complaint = widget.complaint;
+    final enlarged = widget.enlarged;
     final classification = complaint.classification;
     final state = complaint.classificationState;
     final theme = Theme.of(context);
@@ -162,10 +219,11 @@ class _ComplaintRow extends StatelessWidget {
       complaint.description,
       maxLines: enlarged ? null : 3,
       overflow: enlarged ? TextOverflow.visible : TextOverflow.ellipsis,
-      style: enlarged ? titleStyle : null,
+      style: enlarged ? widget.titleStyle : null,
     );
     void openComplaint() => context.go('/keluhan/${complaint.id}');
     final tile = ListTile(
+      focusNode: _tileFocus,
       onTap: openComplaint,
       title: enlarged ? roomAndTenant : description,
       subtitle: Column(
@@ -197,35 +255,40 @@ class _ComplaintRow extends StatelessWidget {
         ],
       ),
     );
-    return Card(
-      child: MergeSemantics(
-        child: enlarged
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  tile,
-                  InkWell(
-                    onTap: openComplaint,
-                    canRequestFocus: false,
-                    excludeFromSemantics: true,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: kMinInteractiveDimension,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          NiscalaSpacing.l,
-                          NiscalaSpacing.xs,
-                          NiscalaSpacing.xxl,
-                          NiscalaSpacing.s,
+    return Focus(
+      canRequestFocus: false,
+      includeSemantics: false,
+      onKeyEvent: _handleTab,
+      child: Card(
+        child: MergeSemantics(
+          child: enlarged
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    tile,
+                    InkWell(
+                      onTap: openComplaint,
+                      canRequestFocus: false,
+                      excludeFromSemantics: true,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: kMinInteractiveDimension,
                         ),
-                        child: description,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            NiscalaSpacing.l,
+                            NiscalaSpacing.xs,
+                            NiscalaSpacing.xxl,
+                            NiscalaSpacing.s,
+                          ),
+                          child: description,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              )
-            : tile,
+                  ],
+                )
+              : tile,
+        ),
       ),
     );
   }
