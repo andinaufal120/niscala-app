@@ -64,9 +64,20 @@ class _ManagementComplaintListScreenState
           for (final complaint in items)
             if (_filter == null || complaint.status == _filter) complaint,
         ];
+        final theme = Theme.of(context);
+        final titleStyle =
+            ListTileTheme.of(context).titleTextStyle ??
+            theme.listTileTheme.titleTextStyle ??
+            theme.textTheme.bodyLarge!;
+        final fontSize =
+            titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
+        final enlarged =
+            MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
+        const padding = EdgeInsets.all(NiscalaSpacing.gutter);
         return _listPage(
-          ListView(
-            padding: const EdgeInsets.all(NiscalaSpacing.gutter),
+          _complaintScrollView(
+            enlarged: enlarged,
+            padding: padding,
             children: [
               FilterChipRow(
                 chips: [
@@ -83,7 +94,11 @@ class _ManagementComplaintListScreenState
                 Text(_emptyFilter, style: Theme.of(context).textTheme.bodyLarge)
               else
                 for (final complaint in shown) ...[
-                  _ComplaintRow(complaint: complaint),
+                  _ComplaintRow(
+                    complaint: complaint,
+                    enlarged: enlarged,
+                    titleStyle: titleStyle,
+                  ),
                   const SizedBox(height: 8),
                 ],
             ],
@@ -92,6 +107,22 @@ class _ManagementComplaintListScreenState
       },
     );
   }
+}
+
+Widget _complaintScrollView({
+  required bool enlarged,
+  required EdgeInsets padding,
+  required List<Widget> children,
+}) {
+  if (!enlarged) return ListView(padding: padding, children: children);
+  // A tall description can put the next row past the list's build range.
+  return SingleChildScrollView(
+    padding: padding,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 }
 
 /// The tab page: the header on top, the state below it. The header has no
@@ -109,23 +140,21 @@ Scaffold _listPage(Widget body) => Scaffold(
 /// One complaint: its message, the room and tenant, the property and the
 /// date, and its status and classification.
 class _ComplaintRow extends StatelessWidget {
-  const _ComplaintRow({required this.complaint});
+  const _ComplaintRow({
+    required this.complaint,
+    required this.enlarged,
+    required this.titleStyle,
+  });
 
   final ComplaintSummary complaint;
+  final bool enlarged;
+  final TextStyle titleStyle;
 
   @override
   Widget build(BuildContext context) {
     final classification = complaint.classification;
     final state = complaint.classificationState;
     final theme = Theme.of(context);
-    final titleStyle =
-        ListTileTheme.of(context).titleTextStyle ??
-        theme.listTileTheme.titleTextStyle ??
-        theme.textTheme.bodyLarge!;
-    final fontSize =
-        titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
-    final enlarged =
-        MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
     final roomAndTenant = Text(
       'Kamar ${complaint.room.number} · ${complaint.tenantName}',
     );
@@ -179,14 +208,19 @@ class _ComplaintRow extends StatelessWidget {
                     onTap: openComplaint,
                     canRequestFocus: false,
                     excludeFromSemantics: true,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        NiscalaSpacing.l,
-                        NiscalaSpacing.xs,
-                        NiscalaSpacing.xxl,
-                        NiscalaSpacing.s,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: kMinInteractiveDimension,
                       ),
-                      child: description,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          NiscalaSpacing.l,
+                          NiscalaSpacing.xs,
+                          NiscalaSpacing.xxl,
+                          NiscalaSpacing.s,
+                        ),
+                        child: description,
+                      ),
                     ),
                   ),
                 ],
