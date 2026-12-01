@@ -283,6 +283,12 @@ void main() {
 
         expect(find.text(_conflictMessage), findsOneWidget);
         expect(find.text('Coba lagi'), findsOneWidget);
+        expect(
+          find.text(
+            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+          ),
+          findsOneWidget,
+        );
         expect(find.textContaining('sudah dimuat ulang'), findsNothing);
         await expectMeetsA11yGuidelines(tester);
         expect(tester.takeException(), isNull);

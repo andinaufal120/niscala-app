@@ -191,13 +191,15 @@ void main() {
     testWidgets('a conflict returns keyboard focus to the visible notice', (
       tester,
     ) async {
-      await _pumpEdit(tester, conflictingRepo());
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
       goTo(tester, '/properti/p1/penyewa/t1');
       await tester.pumpAndSettle();
       final edit = find.text('Ubah Data Penyewa');
+      await tester.ensureVisible(edit);
       Focus.of(tester.element(edit)).requestFocus();
       await tester.pumpAndSettle();
-      await tapVisible(tester, edit);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
       await _submit(tester);
 
       final notice = find.text(_conflictMessage);
@@ -209,6 +211,13 @@ void main() {
       final dismiss = find.text('Tutup');
       expect(dismiss.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(notice, findsNothing);
+      expect(Focus.of(tester.element(edit)).hasPrimaryFocus, isTrue);
+      expect(edit.hitTestable(), findsOneWidget);
     });
 
     testWidgets('shows the message once and shows no success snack bar', (

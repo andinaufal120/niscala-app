@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
@@ -297,6 +298,33 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('Tab keeps triage visible on a long complaint', (tester) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(
+            description: description,
+            classification: makeComplaintClassification(
+              category: 'Bangunan',
+              urgency: ComplaintUrgency.high,
+            ),
+          ),
+        ]),
+        largeText: true,
+      );
+      Focus.of(tester.element(find.text('Selesai'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(ManagementComplaintDetailScreen), findsOneWidget);
+    });
 
     testWidgets('shows every complaint in the order returned', (tester) async {
       await _open(tester, _repo());
