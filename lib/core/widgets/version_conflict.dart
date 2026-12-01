@@ -67,12 +67,12 @@ class VersionConflictNotice extends ConsumerStatefulWidget {
 }
 
 class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
-  final _dismissFocus = FocusNode();
+  final _noticeFocus = FocusNode();
   _ConflictNotice? _shownNotice;
 
   @override
   void dispose() {
-    _dismissFocus.dispose();
+    _noticeFocus.dispose();
     super.dispose();
   }
 
@@ -86,15 +86,7 @@ class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
         final position = Scrollable.maybeOf(context)?.position;
         if (position != null) position.jumpTo(position.minScrollExtent);
         if (ModalRoute.isCurrentOf(context) == false) return;
-        _dismissFocus.requestFocus();
-        final dismissContext = _dismissFocus.context;
-        if (dismissContext != null &&
-            _dismissFocus.highlightMode == FocusHighlightMode.traditional) {
-          Scrollable.ensureVisible(
-            dismissContext,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-          );
-        }
+        _noticeFocus.requestFocus();
       });
     }
     _shownNotice = notice;
@@ -115,17 +107,19 @@ class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  notice.message,
-                  style: TextStyle(color: colors.onSecondaryContainer),
+              Focus(
+                focusNode: _noticeFocus,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    notice.message,
+                    style: TextStyle(color: colors.onSecondaryContainer),
+                  ),
                 ),
               ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
-                  focusNode: _dismissFocus,
                   onPressed: ref.read(provider.notifier).dismiss,
                   child: Text(
                     'Tutup',
