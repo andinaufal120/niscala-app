@@ -187,6 +187,33 @@ void main() {
       expect(find.textContaining('Rp950.000'), findsOneWidget);
     });
 
+    for (final control in [_conflictMessage, 'Tutup']) {
+      testWidgets('a failed reload preserves focus on $control', (
+        tester,
+      ) async {
+        final repo = conflictingRepo();
+        await _pumpEdit(tester, repo);
+        final reload = Completer<void>();
+        repo.getScript
+          ..gate = reload
+          ..queue.add(const ApiFailure.network());
+        await _submitEdit(tester);
+
+        if (control == 'Tutup') {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+        final target = find.text(control);
+        expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue);
+
+        reload.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Coba lagi'), findsOneWidget);
+        expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue);
+      });
+    }
+
     testWidgets('a failed reload preserves focus on the back button', (
       tester,
     ) async {
