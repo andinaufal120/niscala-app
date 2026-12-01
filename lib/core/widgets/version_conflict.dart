@@ -51,7 +51,7 @@ void clearVersionConflict(
 }
 
 /// Shows a persistent edit conflict inside this record's scroll view.
-class VersionConflictNotice extends ConsumerWidget {
+class VersionConflictNotice extends ConsumerStatefulWidget {
   const VersionConflictNotice({
     super.key,
     required this.resource,
@@ -62,17 +62,41 @@ class VersionConflictNotice extends ConsumerWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = _versionConflictProvider((resource, id));
-    ref.listen(provider, (_, next) {
-      if (next == null) return;
+  ConsumerState<VersionConflictNotice> createState() =>
+      _VersionConflictNoticeState();
+}
+
+class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
+  final _dismissFocus = FocusNode();
+  _ConflictNotice? _shownNotice;
+
+  @override
+  void dispose() {
+    _dismissFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = _versionConflictProvider((widget.resource, widget.id));
+    final notice = ref.watch(provider);
+    if (notice != null && _shownNotice != notice) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted || ref.read(provider) != next) return;
+        if (!mounted || ref.read(provider) != notice) return;
         final position = Scrollable.maybeOf(context)?.position;
         if (position != null) position.jumpTo(position.minScrollExtent);
+        _dismissFocus.requestFocus();
+        final dismissContext = _dismissFocus.context;
+        if (dismissContext != null &&
+            _dismissFocus.highlightMode == FocusHighlightMode.traditional) {
+          Scrollable.ensureVisible(
+            dismissContext,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+        }
       });
-    });
-    final notice = ref.watch(provider);
+    }
+    _shownNotice = notice;
     if (notice == null) return const SizedBox.shrink();
 
     final colors = Theme.of(context).colorScheme;
@@ -100,6 +124,7 @@ class VersionConflictNotice extends ConsumerWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
+                  focusNode: _dismissFocus,
                   onPressed: ref.read(provider.notifier).dismiss,
                   child: Text(
                     'Tutup',
