@@ -187,6 +187,23 @@ void main() {
       expect(currentPath(tester), '/properti/p1/penyewa');
     });
 
+    testWidgets('a conflict returns keyboard focus to the visible notice', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
+      goTo(tester, '/properti/p1/penyewa/t1');
+      await tester.pumpAndSettle();
+      final edit = find.text('Ubah Data Penyewa');
+      Focus.of(tester.element(edit)).requestFocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, edit);
+      await _submit(tester);
+
+      final dismiss = find.text('Tutup');
+      expect(dismiss.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+    });
+
     testWidgets('shows the message once and shows no success snack bar', (
       tester,
     ) async {

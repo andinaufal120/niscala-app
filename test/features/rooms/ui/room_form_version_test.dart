@@ -184,19 +184,23 @@ void main() {
       expect(find.textContaining('Rp950.000'), findsOneWidget);
     });
 
-    testWidgets('explains the conflict even if the room reload fails', (
-      tester,
-    ) async {
-      final repo = conflictingRepo();
-      await _pumpEdit(tester, repo);
-      repo.getScript.queue.add(const ApiFailure.network());
+    for (final largeText in [false, true]) {
+      testWidgets('explains a failed room reload at large text: $largeText', (
+        tester,
+      ) async {
+        final repo = conflictingRepo();
+        await _pumpEdit(tester, repo, largeText: largeText);
+        repo.getScript.queue.add(const ApiFailure.network());
 
-      await _submitEdit(tester);
+        await _submitEdit(tester);
 
-      expect(find.text(_conflictMessage), findsOneWidget);
-      expect(find.text('Coba lagi'), findsOneWidget);
-      expect(find.textContaining('sudah dimuat ulang'), findsNothing);
-    });
+        expect(find.text(_conflictMessage), findsOneWidget);
+        expect(find.text('Coba lagi'), findsOneWidget);
+        expect(find.textContaining('sudah dimuat ulang'), findsNothing);
+        await expectMeetsA11yGuidelines(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a retry confirms success with the conflict still open', (
       tester,
@@ -292,7 +296,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the conflict is dismissible in a short window', (tester) async {
+    testWidgets('the conflict is dismissible in a short window', (
+      tester,
+    ) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
       await _submitEdit(tester);
       tester.view.physicalSize = const Size(1080, 660);
