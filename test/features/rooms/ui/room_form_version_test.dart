@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -182,6 +184,31 @@ void main() {
       expect(repo.getCalls, greaterThan(loadsBefore));
       expect(appBarTitle('Kamar 11'), findsOneWidget);
       expect(find.textContaining('Rp950.000'), findsOneWidget);
+    });
+
+    testWidgets('a failed reload leaves keyboard focus in the open dialog', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo);
+      final reload = Completer<void>();
+      repo.getScript
+        ..gate = reload
+        ..queue.add(const ApiFailure.network());
+      await _submitEdit(tester);
+
+      await tapVisible(tester, find.text('Hapus Kamar'));
+      final cancel = Focus.of(tester.element(find.text('Batal')));
+      cancel.requestFocus();
+      await tester.pumpAndSettle();
+      reload.complete();
+      await tester.pumpAndSettle();
+      expect(cancel.hasPrimaryFocus, isTrue);
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
     });
 
     for (final largeText in [false, true]) {
