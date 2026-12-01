@@ -85,6 +85,7 @@ class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
         if (!mounted || ref.read(provider) != notice) return;
         final position = Scrollable.maybeOf(context)?.position;
         if (position != null) position.jumpTo(position.minScrollExtent);
+        if (ModalRoute.isCurrentOf(context) == false) return;
         _dismissFocus.requestFocus();
         final dismissContext = _dismissFocus.context;
         if (dismissContext != null &&
