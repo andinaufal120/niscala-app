@@ -235,13 +235,12 @@ void main() {
     const longDescription =
         'Atap bocor.\nAir menetes.\nLantai basah.\nMohon bantuan.';
 
-    RenderParagraph descriptionParagraph(WidgetTester tester) =>
-        tester.renderObject<RenderParagraph>(
-          find.descendant(
-            of: find.text(longDescription),
-            matching: find.byType(RichText),
-          ),
-        );
+    RenderParagraph descriptionParagraph(
+      WidgetTester tester, [
+      String text = longDescription,
+    ]) => tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
 
     bool paintsWord(RenderParagraph paragraph, String word) {
       final start = longDescription.indexOf(word);
@@ -319,12 +318,13 @@ void main() {
       Focus.of(tester.element(find.text('Selesai'))).requestFocus();
       await tester.pumpAndSettle();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
       expect(find.text('Kamar 09 · Dewi'), findsNothing);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       final nextRow = find.text('Kamar 09 · Dewi');
@@ -343,6 +343,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentPath(tester), '/keluhan/c2');
     });
+
+    testWidgets(
+      'the last line of a long enlarged complaint scrolls into view',
+      (tester) async {
+        const lastLine = 'Akhir.';
+        final description =
+            '${List.filled(12, longDescription).join('\n')}\n$lastLine';
+        await _open(
+          tester,
+          _repo([makeComplaint(description: description)]),
+          largeText: true,
+        );
+        bool lastLineIsVisible() {
+          final paragraph = descriptionParagraph(tester, description);
+          final box = paragraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: description.length - lastLine.length,
+                  extentOffset: description.length,
+                ),
+              )
+              .single;
+          return tester
+              .hitTestOnBinding(paragraph.localToGlobal(box.toRect().center))
+              .path
+              .any((entry) => entry.target == paragraph);
+        }
+
+        expect(lastLineIsVisible(), isFalse);
+        final scroll = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(lastLineIsVisible(), isTrue);
+      },
+    );
 
     testWidgets('a short enlarged description has a 48 dp tap target', (
       tester,

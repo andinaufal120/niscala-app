@@ -255,6 +255,34 @@ void main() {
       });
     }
 
+    testWidgets('retry restores visible focus to the conflict dismissal', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo, largeText: true);
+      repo.getScript.queue.add(const ApiFailure.network());
+      await _submitEdit(tester);
+      tester.view.physicalSize = const Size(1080, 900);
+      await tester.pumpAndSettle();
+
+      final dismiss = find.text('Tutup');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+
+      final retry = find.text('Coba lagi');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(retry)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(retry, findsNothing);
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+      expect(dismiss.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a failed reload preserves focus on the back button', (
       tester,
     ) async {
