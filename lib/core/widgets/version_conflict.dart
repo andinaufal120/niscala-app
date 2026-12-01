@@ -75,6 +75,13 @@ class VersionedDetail<T> extends StatefulWidget {
 
 class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
   final _noticeKey = GlobalKey<_VersionConflictNoticeState>();
+  final _retryFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _retryFocus.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant VersionedDetail<T> oldWidget) {
@@ -90,6 +97,7 @@ class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
       key: _noticeKey,
       resource: widget.resource,
       id: widget.id,
+      retryFocus: _retryFocus,
     );
     return widget.record.when(
       skipLoadingOnReload: true,
@@ -100,6 +108,7 @@ class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
         leading: notice,
         message: errorMessageFor(error),
         onRetry: widget.onRetry,
+        retryFocusNode: _retryFocus,
       ),
       data: (record) => widget.data(record, notice),
     );
@@ -111,10 +120,12 @@ class _VersionConflictNotice extends ConsumerStatefulWidget {
     super.key,
     required this.resource,
     required this.id,
+    required this.retryFocus,
   });
 
   final VersionedResource resource;
   final String id;
+  final FocusNode retryFocus;
 
   @override
   ConsumerState<_VersionConflictNotice> createState() =>
@@ -159,12 +170,21 @@ class _VersionConflictNoticeState
       if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
       final focusManager = FocusManager.instance;
       focusManager.applyFocusChangesIfNeeded();
-      final restored = focusManager.primaryFocus;
-      final restoredContext = restored?.context;
-      if (restoredContext == null ||
-          restored?.enclosingScope != FocusScope.of(context)) {
-        return;
+      final scope = FocusScope.of(context);
+      var restored = focusManager.primaryFocus;
+      if (restored == null || restored is FocusScopeNode) {
+        if (widget.retryFocus.context?.mounted != true) {
+          scope.nextFocus();
+          return;
+        }
+        restored = widget.retryFocus;
+        restored.requestFocus();
       }
+      final restoredContext = restored.context;
+      if (restoredContext == null ||
+          !restoredContext.mounted ||
+          restored.enclosingScope != scope)
+        return;
       Scrollable.ensureVisible(
         restoredContext,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,

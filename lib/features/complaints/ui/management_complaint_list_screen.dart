@@ -44,10 +44,12 @@ class _ManagementComplaintListScreenState
   /// Null shows every complaint.
   ComplaintStatus? _filter;
   var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
+  final _firstFilterFocus = FocusNode();
   final _lastFilterFocus = FocusNode();
 
   @override
   void dispose() {
+    _firstFilterFocus.dispose();
     _lastFilterFocus.dispose();
     super.dispose();
   }
@@ -101,9 +103,11 @@ class _ManagementComplaintListScreenState
                   for (final (label, status) in _filters)
                     ChoiceChip(
                       label: Text(label),
-                      focusNode: status == _filters.last.$2
-                          ? _lastFilterFocus
-                          : null,
+                      focusNode: switch (status) {
+                        null => _firstFilterFocus,
+                        ComplaintStatus.done => _lastFilterFocus,
+                        _ => null,
+                      },
                       selected: _filter == status,
                       onSelected: (_) => setState(() => _filter = status),
                     ),
@@ -119,6 +123,9 @@ class _ManagementComplaintListScreenState
                     previous: i > 0 ? rowKeys[i - 1] : null,
                     next: i + 1 < shown.length ? rowKeys[i + 1] : null,
                     precedingFilter: i == 0 ? _lastFilterFocus : null,
+                    wrappingFilter: i == shown.length - 1
+                        ? _firstFilterFocus
+                        : null,
                     complaint: shown[i],
                     enlarged: enlarged,
                     titleStyle: titleStyle,
@@ -153,6 +160,7 @@ class _ComplaintRow extends StatefulWidget {
     required this.previous,
     required this.next,
     required this.precedingFilter,
+    required this.wrappingFilter,
     required this.complaint,
     required this.enlarged,
     required this.titleStyle,
@@ -161,6 +169,7 @@ class _ComplaintRow extends StatefulWidget {
   final GlobalKey<_ComplaintRowState>? previous;
   final GlobalKey<_ComplaintRowState>? next;
   final FocusNode? precedingFilter;
+  final FocusNode? wrappingFilter;
   final ComplaintSummary complaint;
   final bool enlarged;
   final TextStyle titleStyle;
@@ -191,7 +200,12 @@ class _ComplaintRowState extends State<_ComplaintRow> {
     }
     final backwards = keyboard.isShiftPressed;
     final neighbor = backwards ? widget.previous : widget.next;
-    final filter = backwards ? widget.precedingFilter : null;
+    final wrappingFilter = widget.wrappingFilter;
+    final filter = backwards
+        ? widget.precedingFilter
+        : wrappingFilter?.context?.mounted != true
+        ? wrappingFilter
+        : null;
     if (neighbor == null && filter == null) return KeyEventResult.ignored;
     unawaited(_focusNeighbor(neighbor, filter: filter, backwards: backwards));
     return KeyEventResult.handled;
