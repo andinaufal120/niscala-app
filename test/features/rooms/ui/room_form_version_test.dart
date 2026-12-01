@@ -187,6 +187,30 @@ void main() {
       expect(find.textContaining('Rp950.000'), findsOneWidget);
     });
 
+    testWidgets('a failed reload preserves focus on the back button', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo);
+      final reload = Completer<void>();
+      repo.getScript
+        ..gate = reload
+        ..queue.add(const ApiFailure.network());
+      await _submitEdit(tester);
+
+      final back = Focus.of(tester.element(find.byType(BackButtonIcon)));
+      back.requestFocus();
+      await tester.pumpAndSettle();
+      expect(back.hasPrimaryFocus, isTrue);
+
+      reload.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(back.hasPrimaryFocus, isTrue);
+    });
+
     testWidgets('a failed reload leaves keyboard focus in the open dialog', (
       tester,
     ) async {

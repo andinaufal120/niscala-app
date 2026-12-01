@@ -276,13 +276,24 @@ void main() {
       ) async {
         await _open(
           tester,
-          _repo([makeComplaint(description: longDescription)]),
+          _repo([
+            makeComplaint(
+              description: longDescription,
+              classification: makeComplaintClassification(
+                category: 'Bangunan',
+                urgency: ComplaintUrgency.high,
+              ),
+            ),
+          ]),
           largeText: true,
         );
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         await tester.pumpAndSettle();
 
         expect(paintsWord(descriptionParagraph(tester), 'bantuan.'), isTrue);
+        final previewTop = topOf(tester, find.text(longDescription));
+        expect(topOf(tester, statusBadge('Baru')), lessThan(previewTop));
+        expect(topOf(tester, statusBadge('Tinggi')), lessThan(previewTop));
         expect(tester.takeException(), isNull);
       });
     }

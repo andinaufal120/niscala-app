@@ -178,6 +178,23 @@ void main() {
       expect(repo.updatedVersions, [3, 5]);
     });
 
+    for (final largeText in [false, true]) {
+      testWidgets('explains a failed detail reload at large text: $largeText', (
+        tester,
+      ) async {
+        final repo = conflictingRepo();
+        await _open(tester, repo, largeText: largeText);
+        repo.getScript.queue.add(const ApiFailure.network());
+
+        await _save(tester);
+
+        expect(find.text(_conflictMessage), findsOneWidget);
+        expect(find.text('Coba lagi'), findsOneWidget);
+        await expectMeetsA11yGuidelines(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
