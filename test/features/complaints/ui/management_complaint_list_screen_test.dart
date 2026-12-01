@@ -305,12 +305,14 @@ void main() {
         tester,
         _repo([
           makeComplaint(
+            id: 'c1',
             description: description,
             classification: makeComplaintClassification(
               category: 'Bangunan',
               urgency: ComplaintUrgency.high,
             ),
           ),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
         ]),
         largeText: true,
       );
@@ -321,7 +323,35 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final nextRow = find.text('Kamar 09 · Dewi');
+      expect(nextRow.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(nextRow)).hasPrimaryFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), '/keluhan/c2');
+    });
+
+    testWidgets('a short enlarged description has a 48 dp tap target', (
+      tester,
+    ) async {
+      const description = 'Pintu rusak.';
+      await _open(
+        tester,
+        _repo([makeComplaint(description: description)]),
+        largeText: true,
+      );
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      await tester.pumpAndSettle();
+
+      final target = find.ancestor(
+        of: find.text(description),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+      await tester.tap(target);
       await tester.pumpAndSettle();
       expect(find.byType(ManagementComplaintDetailScreen), findsOneWidget);
     });
