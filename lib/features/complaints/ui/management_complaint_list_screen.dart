@@ -121,10 +121,19 @@ class _ComplaintRow extends StatelessWidget {
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.go('/keluhan/${complaint.id}'),
-          title: Text(
-            complaint.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          title: Builder(
+            builder: (context) {
+              final fontSize = DefaultTextStyle.of(context).style.fontSize!;
+              final enlarged =
+                  MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
+              return Text(
+                complaint.description,
+                maxLines: enlarged ? null : 3,
+                overflow: enlarged
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
+              );
+            },
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
