@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:niscala/core/api/api_failure.dart';
@@ -199,6 +200,12 @@ void main() {
       await tapVisible(tester, edit);
       await _submit(tester);
 
+      final notice = find.text(_conflictMessage);
+      expect(notice.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(notice)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       final dismiss = find.text('Tutup');
       expect(dismiss.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);

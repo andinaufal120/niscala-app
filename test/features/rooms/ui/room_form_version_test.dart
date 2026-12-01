@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/features/rooms/ui/room_detail_screen.dart';
@@ -328,14 +329,22 @@ void main() {
     ) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
       await _submitEdit(tester);
-      tester.view.physicalSize = const Size(1080, 660);
+      tester.view.physicalSize = const Size(1080, 900);
       await tester.pumpAndSettle();
 
+      final notice = find.text(_conflictMessage);
+      expect(Focus.of(tester.element(notice)).hasPrimaryFocus, isTrue);
+      final firstLine = tester.getTopLeft(notice) + const Offset(8, 8);
+      expect(
+        tester.hitTestOnBinding(firstLine).path.map((entry) => entry.target),
+        contains(tester.renderObject(notice)),
+      );
       final dismiss = find.text('Tutup');
-      await tester.ensureVisible(dismiss);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       expect(dismiss.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
       expect(tester.takeException(), isNull);
       await tester.tap(dismiss);
       await tester.pumpAndSettle();
