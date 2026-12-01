@@ -49,6 +49,7 @@ PropertySummary makePropertySummary({
   String id = 'p1',
   String name = 'Kos Melati',
 }) => PropertySummary(
+  version: 1,
   id: id,
   name: name,
   address: 'Jl. Melati 1, Bandung',
