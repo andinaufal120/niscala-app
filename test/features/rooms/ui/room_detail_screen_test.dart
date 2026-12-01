@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/error_view.dart';
@@ -72,6 +73,20 @@ Future<void> _confirmDelete(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Page Down scrolls the room from its app bar', (tester) async {
+    await _openDetail(tester, _repo(), largeText: true);
+    final edit = find.text('Ubah');
+    Focus.of(tester.element(edit)).requestFocus();
+    await tester.pumpAndSettle();
+
+    final details = find.text('Ukuran');
+    final before = tester.getTopLeft(details).dy;
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(details).dy, lessThan(before));
+  });
+
   group('header', () {
     testWidgets('shows the room number as title and the property name', (
       tester,
