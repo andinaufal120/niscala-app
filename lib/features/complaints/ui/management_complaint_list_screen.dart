@@ -135,44 +135,63 @@ class _ComplaintRow extends StatelessWidget {
       overflow: enlarged ? TextOverflow.visible : TextOverflow.ellipsis,
       style: enlarged ? titleStyle : null,
     );
-    return Card(
-      child: MergeSemantics(
-        child: ListTile(
-          onTap: () => context.go('/keluhan/${complaint.id}'),
-          title: enlarged ? roomAndTenant : description,
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    void openComplaint() => context.go('/keluhan/${complaint.id}');
+    final tile = ListTile(
+      onTap: openComplaint,
+      title: enlarged ? roomAndTenant : description,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!enlarged) roomAndTenant,
+          Text(
+            '${complaint.property.name} · '
+            '${formatDate(complaint.createdAt.toLocal())}',
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              if (!enlarged) roomAndTenant,
-              Text(
-                '${complaint.property.name} · '
-                '${formatDate(complaint.createdAt.toLocal())}',
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ComplaintBadge.status(complaint.status),
-                  if (complaint.classificationWithheld)
-                    const Text(_withheld)
-                  else if (classification != null) ...[
-                    Text(
-                      classification.category,
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    ComplaintBadge.urgency(classification.urgency),
-                  ] else if (state != null)
-                    ComplaintBadge.classification(state),
-                ],
-              ),
-              if (enlarged) ...[
-                const SizedBox(height: NiscalaSpacing.s),
-                description,
-              ],
+              ComplaintBadge.status(complaint.status),
+              if (complaint.classificationWithheld)
+                const Text(_withheld)
+              else if (classification != null) ...[
+                Text(
+                  classification.category,
+                  style: theme.textTheme.labelLarge,
+                ),
+                ComplaintBadge.urgency(classification.urgency),
+              ] else if (state != null)
+                ComplaintBadge.classification(state),
             ],
           ),
-        ),
+        ],
+      ),
+    );
+    return Card(
+      child: MergeSemantics(
+        child: enlarged
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  tile,
+                  InkWell(
+                    onTap: openComplaint,
+                    canRequestFocus: false,
+                    excludeFromSemantics: true,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        NiscalaSpacing.l,
+                        NiscalaSpacing.xs,
+                        NiscalaSpacing.xxl,
+                        NiscalaSpacing.s,
+                      ),
+                      child: description,
+                    ),
+                  ),
+                ],
+              )
+            : tile,
       ),
     );
   }

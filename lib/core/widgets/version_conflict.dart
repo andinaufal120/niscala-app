@@ -142,6 +142,29 @@ class _VersionConflictNoticeState
     super.dispose();
   }
 
+  void _dismiss(_VersionConflict conflict) {
+    final restoreKeyboardFocus =
+        _dismissFocus.hasPrimaryFocus &&
+        _dismissFocus.highlightMode == FocusHighlightMode.traditional;
+    conflict.dismiss();
+    if (!restoreKeyboardFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+      final focusManager = FocusManager.instance;
+      focusManager.applyFocusChangesIfNeeded();
+      final restored = focusManager.primaryFocus;
+      final restoredContext = restored?.context;
+      if (restoredContext == null ||
+          restored?.enclosingScope != FocusScope.of(context)) {
+        return;
+      }
+      Scrollable.ensureVisible(
+        restoredContext,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = _versionConflictProvider((widget.resource, widget.id));
@@ -200,7 +223,7 @@ class _VersionConflictNoticeState
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   focusNode: _dismissFocus,
-                  onPressed: ref.read(provider.notifier).dismiss,
+                  onPressed: () => _dismiss(ref.read(provider.notifier)),
                   child: Text(
                     'Tutup',
                     style: TextStyle(color: colors.onSecondaryContainer),
