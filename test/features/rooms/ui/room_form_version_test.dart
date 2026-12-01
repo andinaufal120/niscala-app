@@ -200,6 +200,7 @@ void main() {
 
       expect(repo.updatedVersions, [3, 5]);
       expect(snackBar('Perubahan tersimpan'), findsOneWidget);
+      expect(find.text(_conflictMessage), findsNothing);
     });
 
     testWidgets('shows the message as plain text without an inline error', (
@@ -254,6 +255,23 @@ void main() {
       );
       expect(paragraph.textScaler.scale(14), 28);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the conflict is dismissible in a short window', (tester) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      await _submitEdit(tester);
+      tester.view.physicalSize = const Size(1080, 660);
+      await tester.pumpAndSettle();
+
+      final dismiss = find.text('Tutup');
+      await tester.ensureVisible(dismiss);
+      await tester.pumpAndSettle();
+
+      expect(dismiss.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsNothing);
     });
   });
 
