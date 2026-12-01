@@ -373,11 +373,13 @@ void main() {
         expect(lastFilter, findsNothing);
         expect(focus.hasPrimaryFocus, isTrue);
 
-        if (backwards)
+        if (backwards) {
           await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        }
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (backwards)
+        if (backwards) {
           await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        }
         await tester.pumpAndSettle();
 
         final filter = backwards ? lastFilter : find.text('Semua');
@@ -385,6 +387,35 @@ void main() {
         expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
       });
     }
+
+    testWidgets('Shift+Tab from the first filter reaches the last complaint', (
+      tester,
+    ) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', description: description),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      final lastHeading = find.text('Kamar 09 · Dewi');
+      expect(lastHeading, findsNothing);
+      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), '/keluhan/c2');
+    });
 
     testWidgets('Tab reveals the next header after scrolling below it', (
       tester,
