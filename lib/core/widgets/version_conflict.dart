@@ -51,7 +51,7 @@ void clearVersionConflict(
 }
 
 /// Shows a persistent edit conflict in this record's scrollable detail.
-class VersionConflictBody extends ConsumerWidget {
+class VersionConflictBody extends ConsumerStatefulWidget {
   const VersionConflictBody({
     super.key,
     required this.resource,
@@ -64,53 +64,77 @@ class VersionConflictBody extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = _versionConflictProvider((resource, id));
+  ConsumerState<VersionConflictBody> createState() =>
+      _VersionConflictBodyState();
+}
+
+class _VersionConflictBodyState extends ConsumerState<VersionConflictBody> {
+  final _scrollController = ScrollController(keepScrollOffset: false);
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = _versionConflictProvider((widget.resource, widget.id));
+    ref.listen(provider, (_, next) {
+      if (next == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _scrollController.hasClients &&
+            ref.read(provider) == next) {
+          _scrollController.jumpTo(0);
+        }
+      });
+    });
     final notice = ref.watch(provider);
-    if (notice == null) return child;
 
     final colors = Theme.of(context).colorScheme;
+    // A stable scroll body lets detail actions finish when the notice changes.
     return NestedScrollView(
-      // Each failed save opens at the notice, even if its text is unchanged.
-      key: ObjectKey(notice),
+      controller: _scrollController,
       headerSliverBuilder: (context, innerBoxIsScrolled) => [
-        SliverToBoxAdapter(
-          child: ColoredBox(
-            color: colors.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                NiscalaSpacing.gutter,
-                NiscalaSpacing.m,
-                NiscalaSpacing.gutter,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      notice.message,
-                      style: TextStyle(color: colors.onSecondaryContainer),
-                    ),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      onPressed: ref.read(provider.notifier).dismiss,
+        if (notice != null)
+          SliverToBoxAdapter(
+            child: ColoredBox(
+              color: colors.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  NiscalaSpacing.gutter,
+                  NiscalaSpacing.m,
+                  NiscalaSpacing.gutter,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
                       child: Text(
-                        'Tutup',
+                        notice.message,
                         style: TextStyle(color: colors.onSecondaryContainer),
                       ),
                     ),
-                  ),
-                ],
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: ref.read(provider.notifier).dismiss,
+                        child: Text(
+                          'Tutup',
+                          style: TextStyle(color: colors.onSecondaryContainer),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
-      body: child,
+      body: widget.child,
     );
   }
 }
