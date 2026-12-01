@@ -166,7 +166,7 @@ class _ComplaintRowState extends State<_ComplaintRow> {
 
   KeyEventResult _handleTab(FocusNode _, KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
-    if (event is! KeyDownEvent ||
+    if ((event is! KeyDownEvent && event is! KeyRepeatEvent) ||
         event.logicalKey != LogicalKeyboardKey.tab ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
@@ -194,7 +194,7 @@ class _ComplaintRowState extends State<_ComplaintRow> {
     }
     final focus = neighbor.currentState?._tileFocus;
     final target = focus?.context;
-    if (focus == null || target == null) return;
+    if (focus == null || target == null || !target.mounted) return;
     focus.requestFocus();
     await Scrollable.ensureVisible(
       target,

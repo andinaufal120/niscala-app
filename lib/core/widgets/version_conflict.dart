@@ -130,8 +130,9 @@ class _VersionConflictNoticeState
   void _revealFocusedDismissal() {
     // Reloading can move the notice or resize its scroll view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_dismissFocus.hasPrimaryFocus) return;
-      if (ModalRoute.isCurrentOf(context) == false) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_dismissFocus.hasPrimaryFocus) return;
       final dismissContext = _dismissFocus.context;
       if (dismissContext == null) return;
       Scrollable.ensureVisible(
