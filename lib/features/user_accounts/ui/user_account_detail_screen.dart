@@ -31,20 +31,20 @@ class UserAccountDetailScreen extends ConsumerWidget {
     final account = ref.watch(userAccountDetailProvider(accountId));
     return Scaffold(
       appBar: const DetailAppBar(title: 'Rincian Akun'),
-      body: VersionConflictBody(
-        resource: VersionedResource.userAccount,
-        id: accountId,
-        child: account.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-          ),
-          error: (error, _) => ErrorView(
-            message: errorMessageFor(error),
-            onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
-          ),
-          data: (account) => _Details(account: account),
+      body: account.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
         ),
+        error: (error, _) => ErrorView(
+          leading: VersionConflictNotice(
+            resource: VersionedResource.userAccount,
+            id: accountId,
+          ),
+          message: errorMessageFor(error),
+          onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
+        ),
+        data: (account) => _Details(account: account),
       ),
     );
   }
@@ -71,6 +71,10 @@ class _Details extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          VersionConflictNotice(
+            resource: VersionedResource.userAccount,
+            id: account.id,
+          ),
           SectionCard(child: _Identity(account: account)),
           formGap,
           SectionCard(

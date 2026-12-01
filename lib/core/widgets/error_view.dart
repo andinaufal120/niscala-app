@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 
 /// An error message with a retry button.
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, required this.message, required this.onRetry});
+  const ErrorView({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.leading,
+  });
 
   final String message;
   final VoidCallback onRetry;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +22,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ?leading,
             Text(
               message,
               textAlign: TextAlign.center,

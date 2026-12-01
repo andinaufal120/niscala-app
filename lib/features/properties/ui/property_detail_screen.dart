@@ -108,21 +108,21 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
             ),
         ],
       ),
-      body: VersionConflictBody(
-        resource: VersionedResource.property,
-        id: widget.propertyId,
-        child: property.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-          ),
-          error: (error, _) => ErrorView(
-            message: errorMessageFor(error),
-            onRetry: () =>
-                ref.invalidate(propertyDetailProvider(widget.propertyId)),
-          ),
-          data: (p) => _details(context, p, isOwner),
+      body: property.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
         ),
+        error: (error, _) => ErrorView(
+          leading: VersionConflictNotice(
+            resource: VersionedResource.property,
+            id: widget.propertyId,
+          ),
+          message: errorMessageFor(error),
+          onRetry: () =>
+              ref.invalidate(propertyDetailProvider(widget.propertyId)),
+        ),
+        data: (p) => _details(context, p, isOwner),
       ),
     );
   }
@@ -136,6 +136,10 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          VersionConflictNotice(
+            resource: VersionedResource.property,
+            id: widget.propertyId,
+          ),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

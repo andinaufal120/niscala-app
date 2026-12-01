@@ -106,20 +106,20 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             ),
         ],
       ),
-      body: VersionConflictBody(
-        resource: VersionedResource.room,
-        id: widget.roomId,
-        child: room.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-          ),
-          error: (error, _) => ErrorView(
-            message: errorMessageFor(error),
-            onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
-          ),
-          data: (r) => _details(context, r),
+      body: room.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
         ),
+        error: (error, _) => ErrorView(
+          leading: VersionConflictNotice(
+            resource: VersionedResource.room,
+            id: widget.roomId,
+          ),
+          message: errorMessageFor(error),
+          onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
+        ),
+        data: (r) => _details(context, r),
       ),
     );
   }
@@ -134,6 +134,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          VersionConflictNotice(
+            resource: VersionedResource.room,
+            id: widget.roomId,
+          ),
           if (!r.editable) ...[
             StatusBadge(
               label: 'Hanya bisa dilihat',

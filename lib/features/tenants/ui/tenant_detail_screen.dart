@@ -45,20 +45,20 @@ class TenantDetailScreen extends ConsumerWidget {
     final tenant = ref.watch(tenantDetailProvider(tenantId));
     return Scaffold(
       appBar: DetailAppBar(title: 'Rincian Penyewa', subtitle: property?.name),
-      body: VersionConflictBody(
-        resource: VersionedResource.tenant,
-        id: tenantId,
-        child: tenant.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-          ),
-          error: (error, _) => ErrorView(
-            message: errorMessageFor(error),
-            onRetry: () => ref.invalidate(tenantDetailProvider(tenantId)),
-          ),
-          data: (t) => _details(context, t),
+      body: tenant.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
         ),
+        error: (error, _) => ErrorView(
+          leading: VersionConflictNotice(
+            resource: VersionedResource.tenant,
+            id: tenantId,
+          ),
+          message: errorMessageFor(error),
+          onRetry: () => ref.invalidate(tenantDetailProvider(tenantId)),
+        ),
+        data: (t) => _details(context, t),
       ),
     );
   }
@@ -72,6 +72,10 @@ class TenantDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          VersionConflictNotice(
+            resource: VersionedResource.tenant,
+            id: tenantId,
+          ),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

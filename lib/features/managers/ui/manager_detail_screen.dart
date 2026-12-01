@@ -82,21 +82,21 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
         title: 'Rincian Pengelola',
         subtitle: property?.name,
       ),
-      body: VersionConflictBody(
-        resource: VersionedResource.manager,
-        id: widget.managerId,
-        child: manager.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-          ),
-          error: (error, _) => ErrorView(
-            message: errorMessageFor(error),
-            onRetry: () =>
-                ref.invalidate(managerDetailProvider(widget.managerId)),
-          ),
-          data: _details,
+      body: manager.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
         ),
+        error: (error, _) => ErrorView(
+          leading: VersionConflictNotice(
+            resource: VersionedResource.manager,
+            id: widget.managerId,
+          ),
+          message: errorMessageFor(error),
+          onRetry: () =>
+              ref.invalidate(managerDetailProvider(widget.managerId)),
+        ),
+        data: _details,
       ),
     );
   }
@@ -112,6 +112,10 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          VersionConflictNotice(
+            resource: VersionedResource.manager,
+            id: widget.managerId,
+          ),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

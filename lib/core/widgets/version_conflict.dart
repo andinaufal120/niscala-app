@@ -50,91 +50,67 @@ void clearVersionConflict(
   ref.invalidate(_versionConflictProvider((resource, id)));
 }
 
-/// Shows a persistent edit conflict in this record's scrollable detail.
-class VersionConflictBody extends ConsumerStatefulWidget {
-  const VersionConflictBody({
+/// Shows a persistent edit conflict inside this record's scroll view.
+class VersionConflictNotice extends ConsumerWidget {
+  const VersionConflictNotice({
     super.key,
     required this.resource,
     required this.id,
-    required this.child,
   });
 
   final VersionedResource resource;
   final String id;
-  final Widget child;
 
   @override
-  ConsumerState<VersionConflictBody> createState() =>
-      _VersionConflictBodyState();
-}
-
-class _VersionConflictBodyState extends ConsumerState<VersionConflictBody> {
-  final _scrollController = ScrollController(keepScrollOffset: false);
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = _versionConflictProvider((widget.resource, widget.id));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = _versionConflictProvider((resource, id));
     ref.listen(provider, (_, next) {
       if (next == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            _scrollController.hasClients &&
-            ref.read(provider) == next) {
-          _scrollController.jumpTo(0);
-        }
+        if (!context.mounted || ref.read(provider) != next) return;
+        final position = Scrollable.maybeOf(context)?.position;
+        if (position != null) position.jumpTo(position.minScrollExtent);
       });
     });
     final notice = ref.watch(provider);
+    if (notice == null) return const SizedBox.shrink();
 
     final colors = Theme.of(context).colorScheme;
-    // A stable scroll body lets detail actions finish when the notice changes.
-    return NestedScrollView(
-      controller: _scrollController,
-      headerSliverBuilder: (context, innerBoxIsScrolled) => [
-        if (notice != null)
-          SliverToBoxAdapter(
-            child: ColoredBox(
-              color: colors.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  NiscalaSpacing.gutter,
-                  NiscalaSpacing.m,
-                  NiscalaSpacing.gutter,
-                  0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice.message,
-                        style: TextStyle(color: colors.onSecondaryContainer),
-                      ),
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton(
-                        onPressed: ref.read(provider.notifier).dismiss,
-                        child: Text(
-                          'Tutup',
-                          style: TextStyle(color: colors.onSecondaryContainer),
-                        ),
-                      ),
-                    ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NiscalaSpacing.m),
+      child: ColoredBox(
+        color: colors.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            NiscalaSpacing.m,
+            NiscalaSpacing.m,
+            NiscalaSpacing.m,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  notice.message,
+                  style: TextStyle(color: colors.onSecondaryContainer),
                 ),
               ),
-            ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: ref.read(provider.notifier).dismiss,
+                  child: Text(
+                    'Tutup',
+                    style: TextStyle(color: colors.onSecondaryContainer),
+                  ),
+                ),
+              ),
+            ],
           ),
-      ],
-      body: widget.child,
+        ),
+      ),
     );
   }
 }
