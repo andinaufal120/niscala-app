@@ -192,12 +192,14 @@ void main() {
         tester,
       ) async {
         final repo = conflictingRepo();
-        await _pumpEdit(tester, repo);
+        await _pumpEdit(tester, repo, largeText: true);
         final reload = Completer<void>();
         repo.getScript
           ..gate = reload
           ..queue.add(const ApiFailure.network());
         await _submitEdit(tester);
+        tester.view.physicalSize = const Size(1080, 900);
+        await tester.pumpAndSettle();
 
         if (control == 'Tutup') {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -205,12 +207,18 @@ void main() {
         }
         final target = find.text(control);
         expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue);
+        if (control == 'Tutup') {
+          expect(target.hitTestable(), findsOneWidget);
+        }
 
         reload.complete();
         await tester.pumpAndSettle();
 
         expect(find.text('Coba lagi'), findsOneWidget);
         expect(Focus.of(tester.element(target)).hasPrimaryFocus, isTrue);
+        if (control == 'Tutup') {
+          expect(target.hitTestable(), findsOneWidget);
+        }
       });
     }
 
