@@ -88,7 +88,7 @@ class _VersionedDetailState<T> extends State<VersionedDetail<T>> {
   void didUpdateWidget(covariant VersionedDetail<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.record != widget.record) {
-      _noticeKey.currentState?._revealFocusedDismissal();
+      _noticeKey.currentState?._revealReloadFocus();
     }
   }
 
@@ -139,15 +139,16 @@ class _VersionConflictNoticeState
   final _dismissFocus = FocusNode();
   bool _showFocusHighlight = false;
 
-  void _revealFocusedDismissal() {
+  void _revealReloadFocus() {
     // Reloading can move the notice or resize its scroll view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
-      FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_dismissFocus.hasPrimaryFocus) return;
-      final dismissContext = _dismissFocus.context;
-      if (dismissContext == null) return;
-      _revealFocus(dismissContext);
+      final focusManager = FocusManager.instance;
+      focusManager.applyFocusChangesIfNeeded();
+      final focus = focusManager.primaryFocus;
+      if (focus != _dismissFocus && focus != widget.retryFocus) return;
+      final target = focus?.context;
+      if (target != null && target.mounted) _revealFocus(target);
     });
   }
 

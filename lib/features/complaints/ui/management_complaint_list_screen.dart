@@ -438,6 +438,7 @@ Future<void> _focusComplaintHeader(FocusNode? focus) async {
   final end = viewport.getOffsetToReveal(box, 1).offset;
   if (pixels < end || pixels > start) {
     // When the header cannot fit, show the room and tenant first.
-    await Scrollable.ensureVisible(target, alignment: end > start ? 0 : 1);
+    final alignToStart = pixels > start || end > start;
+    await Scrollable.ensureVisible(target, alignment: alignToStart ? 0 : 1);
   }
 }
