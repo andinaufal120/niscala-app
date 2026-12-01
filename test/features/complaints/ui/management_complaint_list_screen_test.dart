@@ -344,41 +344,47 @@ void main() {
       expect(currentPath(tester), '/keluhan/c2');
     });
 
-    testWidgets('Shift+Tab restores filters after reading the first row', (
-      tester,
-    ) async {
-      final description = List.filled(10, longDescription).join(' ');
-      await _open(
+    for (final backwards in [false, true]) {
+      final key = backwards ? 'Shift+Tab' : 'Tab';
+      testWidgets('$key restores filters after reading the only row', (
         tester,
-        _repo([makeComplaint(description: description)]),
-        largeText: true,
-      );
-      final filter = find.text('Selesai');
-      Focus.of(tester.element(filter)).requestFocus();
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
+      ) async {
+        final description = List.filled(10, longDescription).join(' ');
+        await _open(
+          tester,
+          _repo([makeComplaint(description: description)]),
+          largeText: true,
+        );
+        final lastFilter = find.text('Selesai');
+        Focus.of(tester.element(lastFilter)).requestFocus();
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
 
-      final firstRow = find.text('Kamar 08 · Budi Santoso');
-      final focus = Focus.of(tester.element(firstRow));
-      expect(focus.hasPrimaryFocus, isTrue);
-      final scroll = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
-      final position = scroll.position;
-      position.jumpTo(position.pixels + position.viewportDimension * 1.8);
-      await tester.pumpAndSettle();
-      expect(filter, findsNothing);
-      expect(focus.hasPrimaryFocus, isTrue);
+        final firstRow = find.text('Kamar 08 · Budi Santoso');
+        final focus = Focus.of(tester.element(firstRow));
+        expect(focus.hasPrimaryFocus, isTrue);
+        final scroll = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        final position = scroll.position;
+        position.jumpTo(position.pixels + position.viewportDimension * 1.8);
+        await tester.pumpAndSettle();
+        expect(lastFilter, findsNothing);
+        expect(focus.hasPrimaryFocus, isTrue);
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle();
+        if (backwards)
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (backwards)
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
 
-      expect(filter.hitTestable(), findsOneWidget);
-      expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
-    });
+        final filter = backwards ? lastFilter : find.text('Semua');
+        expect(filter.hitTestable(), findsOneWidget);
+        expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
+      });
+    }
 
     testWidgets('Tab reveals the next header after scrolling below it', (
       tester,
@@ -659,6 +665,7 @@ void main() {
             'Atap kamar mandi bocor deras.',
           ]),
         );
+        await expectMeetsA11yGuidelines(tester);
       } finally {
         semantics.dispose();
       }

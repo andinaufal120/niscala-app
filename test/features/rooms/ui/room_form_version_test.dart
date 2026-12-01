@@ -283,6 +283,29 @@ void main() {
       expect(dismiss.hitTestable(), findsOneWidget);
     });
 
+    testWidgets('dismissing a failed reload notice focuses the retry action', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo, largeText: true);
+      repo.getScript.queue.add(const ApiFailure.network());
+      await _submitEdit(tester);
+      tester.view.physicalSize = const Size(1080, 900);
+      await tester.pumpAndSettle();
+
+      final dismiss = find.text('Tutup');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      final retry = find.text('Coba lagi');
+      expect(dismiss, findsNothing);
+      expect(Focus.of(tester.element(retry)).hasPrimaryFocus, isTrue);
+      expect(retry.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a failed reload preserves focus on the back button', (
       tester,
     ) async {
