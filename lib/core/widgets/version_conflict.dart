@@ -21,6 +21,7 @@ class _ConflictNotice {
   _ConflictNotice(this.message);
 
   final String message;
+  bool revealed = false;
 }
 
 class _VersionConflict extends Notifier<_ConflictNotice?> {
@@ -68,7 +69,6 @@ class VersionConflictNotice extends ConsumerStatefulWidget {
 
 class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
   final _noticeFocus = FocusNode();
-  _ConflictNotice? _shownNotice;
 
   @override
   void dispose() {
@@ -80,17 +80,18 @@ class _VersionConflictNoticeState extends ConsumerState<VersionConflictNotice> {
   Widget build(BuildContext context) {
     final provider = _versionConflictProvider((widget.resource, widget.id));
     final notice = ref.watch(provider);
-    if (notice != null && _shownNotice != notice) {
+    if (notice == null) return const SizedBox.shrink();
+    if (!notice.revealed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || ref.read(provider) != notice) return;
+        if (!mounted || notice.revealed || ref.read(provider) != notice) return;
+        // The detail and its reload error share this occurrence.
+        notice.revealed = true;
         final position = Scrollable.maybeOf(context)?.position;
         if (position != null) position.jumpTo(position.minScrollExtent);
         if (ModalRoute.isCurrentOf(context) == false) return;
         _noticeFocus.requestFocus();
       });
     }
-    _shownNotice = notice;
-    if (notice == null) return const SizedBox.shrink();
 
     final colors = Theme.of(context).colorScheme;
     return Padding(

@@ -117,28 +117,33 @@ class _ComplaintRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final classification = complaint.classification;
     final state = complaint.classificationState;
+    final theme = Theme.of(context);
+    final titleStyle =
+        ListTileTheme.of(context).titleTextStyle ??
+        theme.listTileTheme.titleTextStyle ??
+        theme.textTheme.bodyLarge!;
+    final fontSize =
+        titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
+    final enlarged =
+        MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
+    final roomAndTenant = Text(
+      'Kamar ${complaint.room.number} · ${complaint.tenantName}',
+    );
+    final description = Text(
+      complaint.description,
+      maxLines: enlarged ? null : 3,
+      overflow: enlarged ? TextOverflow.visible : TextOverflow.ellipsis,
+      style: enlarged ? titleStyle : null,
+    );
     return Card(
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.go('/keluhan/${complaint.id}'),
-          title: Builder(
-            builder: (context) {
-              final fontSize = DefaultTextStyle.of(context).style.fontSize!;
-              final enlarged =
-                  MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
-              return Text(
-                complaint.description,
-                maxLines: enlarged ? null : 3,
-                overflow: enlarged
-                    ? TextOverflow.visible
-                    : TextOverflow.ellipsis,
-              );
-            },
-          ),
+          title: enlarged ? roomAndTenant : description,
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Kamar ${complaint.room.number} · ${complaint.tenantName}'),
+              if (!enlarged) roomAndTenant,
               Text(
                 '${complaint.property.name} · '
                 '${formatDate(complaint.createdAt.toLocal())}',
@@ -154,13 +159,14 @@ class _ComplaintRow extends StatelessWidget {
                   else if (classification != null) ...[
                     Text(
                       classification.category,
-                      style: Theme.of(context).textTheme.labelLarge,
+                      style: theme.textTheme.labelLarge,
                     ),
                     ComplaintBadge.urgency(classification.urgency),
                   ] else if (state != null)
                     ComplaintBadge.classification(state),
                 ],
               ),
+              if (enlarged) ...[const SizedBox(height: 8), description],
             ],
           ),
         ),
