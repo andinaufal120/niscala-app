@@ -161,9 +161,10 @@ class _VersionConflictNoticeState
   }
 
   void _dismiss(_VersionConflict conflict) {
-    final restoreKeyboardFocus =
-        _dismissFocus.hasPrimaryFocus &&
-        _dismissFocus.highlightMode == FocusHighlightMode.traditional;
+    final restoreKeyboardFocus = _dismissFocus.hasPrimaryFocus;
+    if (restoreKeyboardFocus && widget.retryFocus.context?.mounted == true) {
+      widget.retryFocus.requestFocus();
+    }
     conflict.dismiss();
     if (!restoreKeyboardFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -171,20 +172,17 @@ class _VersionConflictNoticeState
       final focusManager = FocusManager.instance;
       focusManager.applyFocusChangesIfNeeded();
       final scope = FocusScope.of(context);
-      var restored = focusManager.primaryFocus;
+      final restored = focusManager.primaryFocus;
       if (restored == null || restored is FocusScopeNode) {
-        if (widget.retryFocus.context?.mounted != true) {
-          scope.nextFocus();
-          return;
-        }
-        restored = widget.retryFocus;
-        restored.requestFocus();
+        scope.nextFocus();
+        return;
       }
       final restoredContext = restored.context;
       if (restoredContext == null ||
           !restoredContext.mounted ||
-          restored.enclosingScope != scope)
+          restored.enclosingScope != scope) {
         return;
+      }
       Scrollable.ensureVisible(
         restoredContext,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,

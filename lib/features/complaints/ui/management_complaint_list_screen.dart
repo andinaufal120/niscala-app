@@ -54,6 +54,41 @@ class _ManagementComplaintListScreenState
     super.dispose();
   }
 
+  KeyEventResult _handleFilterTab(
+    BuildContext filterContext,
+    KeyEvent event,
+    GlobalKey<_ComplaintRowState> lastRow,
+  ) {
+    if (!_isTraversalTab(event) ||
+        !HardwareKeyboard.instance.isShiftPressed ||
+        !_firstFilterFocus.hasPrimaryFocus ||
+        lastRow.currentState != null) {
+      return KeyEventResult.ignored;
+    }
+    unawaited(_focusLastRow(Scrollable.of(filterContext).position, lastRow));
+    return KeyEventResult.handled;
+  }
+
+  Future<void> _focusLastRow(
+    ScrollPosition position,
+    GlobalKey<_ComplaintRowState> lastRow,
+  ) async {
+    final visitedExtents = <double>{};
+    while (lastRow.currentState == null) {
+      // A lazy list revises the estimated extent as more rows are laid out.
+      final extent = position.maxScrollExtent;
+      if (!extent.isFinite || !visitedExtents.add(extent)) return;
+      position.jumpTo(extent);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted ||
+          ModalRoute.isCurrentOf(context) == false ||
+          !_rowKeys.containsValue(lastRow)) {
+        return;
+      }
+    }
+    await _focusComplaintHeader(lastRow.currentState?._tileFocus);
+  }
+
   @override
   Widget build(BuildContext context) {
     final complaints = ref.watch(complaintListProvider);
@@ -98,20 +133,30 @@ class _ManagementComplaintListScreenState
           ListView(
             padding: const EdgeInsets.all(NiscalaSpacing.gutter),
             children: [
-              FilterChipRow(
-                chips: [
-                  for (final (label, status) in _filters)
-                    ChoiceChip(
-                      label: Text(label),
-                      focusNode: switch (status) {
-                        null => _firstFilterFocus,
-                        ComplaintStatus.done => _lastFilterFocus,
-                        _ => null,
-                      },
-                      selected: _filter == status,
-                      onSelected: (_) => setState(() => _filter = status),
-                    ),
-                ],
+              Builder(
+                builder: (filterContext) => Focus(
+                  canRequestFocus: false,
+                  includeSemantics: false,
+                  onKeyEvent: enlarged && rowKeys.isNotEmpty
+                      ? (_, event) =>
+                            _handleFilterTab(filterContext, event, rowKeys.last)
+                      : null,
+                  child: FilterChipRow(
+                    chips: [
+                      for (final (label, status) in _filters)
+                        ChoiceChip(
+                          label: Text(label),
+                          focusNode: switch (status) {
+                            null => _firstFilterFocus,
+                            ComplaintStatus.done => _lastFilterFocus,
+                            _ => null,
+                          },
+                          selected: _filter == status,
+                          onSelected: (_) => setState(() => _filter = status),
+                        ),
+                    ],
+                  ),
+                ),
               ),
               formGap,
               if (shown.isEmpty)
@@ -188,17 +233,12 @@ class _ComplaintRowState extends State<_ComplaintRow> {
   }
 
   KeyEventResult _handleTab(FocusNode _, KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    if ((event is! KeyDownEvent && event is! KeyRepeatEvent) ||
-        event.logicalKey != LogicalKeyboardKey.tab ||
-        keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed ||
+    if (!_isTraversalTab(event) ||
         !_tileFocus.hasPrimaryFocus ||
         !widget.enlarged) {
       return KeyEventResult.ignored;
     }
-    final backwards = keyboard.isShiftPressed;
+    final backwards = HardwareKeyboard.instance.isShiftPressed;
     final neighbor = backwards ? widget.previous : widget.next;
     final wrappingFilter = widget.wrappingFilter;
     final filter = backwards
@@ -226,26 +266,17 @@ class _ComplaintRowState extends State<_ComplaintRow> {
       await WidgetsBinding.instance.endOfFrame;
     }
     if (!mounted || !_tileFocus.hasPrimaryFocus) return;
-    final focus = filter ?? neighbor?.currentState?._tileFocus;
-    final target = focus?.context;
-    if (focus == null || target == null || !target.mounted) return;
-    focus.requestFocus();
-    if (filter != null) {
-      await Scrollable.ensureVisible(
-        target,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+    if (filter == null) {
+      await _focusComplaintHeader(neighbor?.currentState?._tileFocus);
       return;
     }
-    final box = target.findRenderObject();
-    final viewport = RenderAbstractViewport.maybeOf(box);
-    if (box == null || viewport == null) return;
-    final pixels = Scrollable.of(target).position.pixels;
-    final start = viewport.getOffsetToReveal(box, 0).offset;
-    final end = viewport.getOffsetToReveal(box, 1).offset;
-    if (pixels < end || pixels > start) {
-      await Scrollable.ensureVisible(target, alignment: 1);
-    }
+    final target = filter.context;
+    if (target == null || !target.mounted) return;
+    filter.requestFocus();
+    await Scrollable.ensureVisible(
+      target,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
   }
 
   @override
@@ -334,5 +365,29 @@ class _ComplaintRowState extends State<_ComplaintRow> {
         ),
       ),
     );
+  }
+}
+
+bool _isTraversalTab(KeyEvent event) {
+  final keyboard = HardwareKeyboard.instance;
+  return (event is KeyDownEvent || event is KeyRepeatEvent) &&
+      event.logicalKey == LogicalKeyboardKey.tab &&
+      !keyboard.isControlPressed &&
+      !keyboard.isAltPressed &&
+      !keyboard.isMetaPressed;
+}
+
+Future<void> _focusComplaintHeader(FocusNode? focus) async {
+  final target = focus?.context;
+  if (focus == null || target == null || !target.mounted) return;
+  focus.requestFocus();
+  final box = target.findRenderObject();
+  final viewport = RenderAbstractViewport.maybeOf(box);
+  if (box == null || viewport == null) return;
+  final pixels = Scrollable.of(target).position.pixels;
+  final start = viewport.getOffsetToReveal(box, 0).offset;
+  final end = viewport.getOffsetToReveal(box, 1).offset;
+  if (pixels < end || pixels > start) {
+    await Scrollable.ensureVisible(target, alignment: 1);
   }
 }
