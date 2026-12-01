@@ -158,11 +158,15 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     if (!mounted) return;
     if (failure == null) {
       _finish();
-    } else if (isVersionConflict(failure)) {
+    } else if (widget.propertyId != null && isVersionConflict(failure)) {
       _refresh();
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(
+        ref,
+        VersionedResource.property,
+        widget.propertyId!,
+        failure,
+      );
       context.pop();
-      showVersionConflict(messenger, failure);
     } else {
       _showFailure(failure);
     }

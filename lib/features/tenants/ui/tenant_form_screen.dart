@@ -411,9 +411,8 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
         return;
       }
       _refresh(tenantId);
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(ref, VersionedResource.tenant, tenantId, failure);
       context.go('/properti/${widget.propertyId}/penyewa/$tenantId');
-      showVersionConflict(messenger, failure);
     }
   }
 

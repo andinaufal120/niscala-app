@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/failure_dialog.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/managers/data/manager_repository.dart';
 import 'package:niscala/features/managers/ui/manager_widgets.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
@@ -81,17 +82,21 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
         title: 'Rincian Pengelola',
         subtitle: property?.name,
       ),
-      body: manager.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      body: VersionConflictBody(
+        resource: VersionedResource.manager,
+        id: widget.managerId,
+        child: manager.when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
+          error: (error, _) => ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () =>
+                ref.invalidate(managerDetailProvider(widget.managerId)),
+          ),
+          data: _details,
         ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () =>
-              ref.invalidate(managerDetailProvider(widget.managerId)),
-        ),
-        data: _details,
       ),
     );
   }

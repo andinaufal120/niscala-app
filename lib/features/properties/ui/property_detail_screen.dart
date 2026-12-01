@@ -14,6 +14,7 @@ import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala_api/api.dart';
 
@@ -107,17 +108,21 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
             ),
         ],
       ),
-      body: property.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      body: VersionConflictBody(
+        resource: VersionedResource.property,
+        id: widget.propertyId,
+        child: property.when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
+          error: (error, _) => ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () =>
+                ref.invalidate(propertyDetailProvider(widget.propertyId)),
+          ),
+          data: (p) => _details(context, p, isOwner),
         ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () =>
-              ref.invalidate(propertyDetailProvider(widget.propertyId)),
-        ),
-        data: (p) => _details(context, p, isOwner),
       ),
     );
   }

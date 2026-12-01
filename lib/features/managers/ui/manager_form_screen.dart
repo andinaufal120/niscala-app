@@ -238,9 +238,8 @@ class _ManagerFormState extends ConsumerState<_ManagerForm> {
         return;
       }
       _refresh(manager.id);
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(ref, VersionedResource.manager, manager.id, failure);
       context.go('/properti/${widget.propertyId}/pengelola/${manager.id}');
-      showVersionConflict(messenger, failure);
     }
   }
 

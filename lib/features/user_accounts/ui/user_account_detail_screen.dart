@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/failure_dialog.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/account/data/account_repository.dart';
 import 'package:niscala/features/user_accounts/data/user_account_repository.dart';
 import 'package:niscala/features/user_accounts/status_labels.dart';
@@ -30,16 +31,20 @@ class UserAccountDetailScreen extends ConsumerWidget {
     final account = ref.watch(userAccountDetailProvider(accountId));
     return Scaffold(
       appBar: const DetailAppBar(title: 'Rincian Akun'),
-      body: account.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      body: VersionConflictBody(
+        resource: VersionedResource.userAccount,
+        id: accountId,
+        child: account.when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
+          error: (error, _) => ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
+          ),
+          data: (account) => _Details(account: account),
         ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(userAccountDetailProvider(accountId)),
-        ),
-        data: (account) => _Details(account: account),
       ),
     );
   }

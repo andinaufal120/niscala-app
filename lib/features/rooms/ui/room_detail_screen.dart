@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala/features/rooms/data/room_repository.dart';
 import 'package:niscala/features/rooms/ui/room_widgets.dart';
@@ -105,16 +106,20 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             ),
         ],
       ),
-      body: room.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      body: VersionConflictBody(
+        resource: VersionedResource.room,
+        id: widget.roomId,
+        child: room.when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
+          error: (error, _) => ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
+          ),
+          data: (r) => _details(context, r),
         ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
-        ),
-        data: (r) => _details(context, r),
       ),
     );
   }
