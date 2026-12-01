@@ -283,6 +283,40 @@ void main() {
       expect(dismiss.hitTestable(), findsOneWidget);
     });
 
+    testWidgets('a longer reload error keeps the focused retry visible', (
+      tester,
+    ) async {
+      final repo = conflictingRepo();
+      await _pumpEdit(tester, repo, largeText: true);
+      repo.getScript.queue.addAll([
+        const ApiFailure(code: 'UNKNOWN_CODE'),
+        const ApiFailure.network(),
+      ]);
+      await _submitEdit(tester);
+      tester.view.physicalSize = const Size(1080, 900);
+      await tester.pumpAndSettle();
+
+      final retry = find.text('Coba lagi');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(retry)).hasPrimaryFocus, isTrue);
+      expect(retry.hitTestable(), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+        ),
+        findsOneWidget,
+      );
+      expect(Focus.of(tester.element(retry)).hasPrimaryFocus, isTrue);
+      expect(retry.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('dismissing a failed reload notice focuses the retry action', (
       tester,
     ) async {
