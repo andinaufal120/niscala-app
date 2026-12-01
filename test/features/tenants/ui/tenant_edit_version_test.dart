@@ -168,13 +168,16 @@ void main() {
       await _pumpEdit(tester, repo);
       await _submit(tester);
 
-      await tapVisible(tester, find.text('Hapus Penyewa'));
-      await tapVisible(tester, find.text('Hapus'));
+      final delete = find.text('Hapus Penyewa');
+      expect(delete.hitTestable(), findsOneWidget);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
       expect(repo.deleted, ['t1']);
 
       final dismiss = find.text('Tutup');
-      await tester.ensureVisible(dismiss);
-      await tester.pumpAndSettle();
+      expect(dismiss.hitTestable(), findsOneWidget);
       await tester.tap(dismiss);
       await tester.pumpAndSettle();
       expect(find.text(_conflictMessage), findsNothing);
