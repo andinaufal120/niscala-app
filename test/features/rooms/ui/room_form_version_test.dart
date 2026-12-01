@@ -187,6 +187,39 @@ void main() {
       expect(find.textContaining('Rp950.000'), findsOneWidget);
     });
 
+    testWidgets(
+      'a taller title after reload keeps the focused dismissal visible',
+      (tester) async {
+        final repo = conflictingRepo();
+        await _pumpEdit(tester, repo, largeText: true);
+        final reload = Completer<void>();
+        repo.getScript.gate = reload;
+        await _submitEdit(tester);
+        tester.view.physicalSize = const Size(1080, 900);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final dismiss = find.text('Tutup');
+        expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+        expect(dismiss.hitTestable(), findsOneWidget);
+
+        final initialBarHeight = tester.getSize(find.byType(AppBar)).height;
+        const number = '112B';
+        repo.rooms[0] = _room(version: 5, number: number);
+        reload.complete();
+        await tester.pumpAndSettle();
+
+        expect(appBarTitle('Kamar $number'), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(AppBar)).height,
+          greaterThan(initialBarHeight),
+        );
+        expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+        expect(dismiss.hitTestable(), findsOneWidget);
+      },
+    );
+
     for (final control in [_conflictMessage, 'Tutup']) {
       testWidgets('a failed reload preserves focus on $control', (
         tester,

@@ -323,12 +323,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      expect(find.text('Kamar 09 · Dewi'), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       final nextRow = find.text('Kamar 09 · Dewi');
       expect(nextRow.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(nextRow)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(currentPath(tester), '/keluhan/c2');
@@ -502,6 +512,35 @@ void main() {
       expect(label, contains('Pipa dan air'));
       expect(label, contains('Tinggi'));
       expect(label, isNot(contains('Lampu kamar sering mati.')));
+    });
+
+    testWidgets('large text merges triage and description into one action', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _open(tester, _repo([_sample().first]), largeText: true);
+
+        final description = find.text('Atap kamar mandi bocor deras.');
+        final row = find.ancestor(
+          of: description,
+          matching: find.byType(MergeSemantics),
+        );
+        final data = tester.getSemantics(row).getSemanticsData();
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(
+          data.label,
+          stringContainsInOrder([
+            'Kamar 12 · Dewi Lestari',
+            'Baru',
+            'Pipa dan air',
+            'Tinggi',
+            'Atap kamar mandi bocor deras.',
+          ]),
+        );
+      } finally {
+        semantics.dispose();
+      }
     });
 
     testWidgets('the merged reading of a withheld row has the note', (
