@@ -215,6 +215,27 @@ void main() {
       expect(find.text('Terjadi kesalahan. Coba lagi.'), findsNothing);
     });
 
+    testWidgets('a repeat conflict brings the notice back into view', (
+      tester,
+    ) async {
+      final repo = conflictingRepo()..updateScript.queue.add(_conflict);
+      await _pumpEdit(tester, repo, largeText: true);
+      await _submitEdit(tester);
+      final notice = find.text(_conflictMessage);
+      expect(notice.hitTestable(), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Hapus Kamar'));
+      await tester.pumpAndSettle();
+      expect(notice.hitTestable(), findsNothing);
+
+      goTo(tester, '/properti/p1/kamar/r1/ubah');
+      await tester.pumpAndSettle();
+      await _submitEdit(tester);
+
+      expect(notice.hitTestable(), findsOneWidget);
+      expect(repo.updatedVersions, [3, 3]);
+    });
+
     testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
