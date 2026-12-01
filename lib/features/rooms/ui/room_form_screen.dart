@@ -268,6 +268,7 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
 
   void _finish() {
     final id = widget.roomId;
+    if (id != null) clearVersionConflict(ref, VersionedResource.room, id);
     _refresh();
     final messenger = ScaffoldMessenger.of(context);
     context.pop();

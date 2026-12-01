@@ -124,6 +124,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       return;
     }
     if (!mounted) return;
+    clearVersionConflict(ref, VersionedResource.userAccount, widget.accountId);
     _refresh();
     context.go('/admin/${widget.accountId}');
   }

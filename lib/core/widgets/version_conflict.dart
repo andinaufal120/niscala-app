@@ -33,7 +33,15 @@ void showVersionConflict(
   ref.read(_versionConflictProvider((resource, id)).notifier).show(failure);
 }
 
-/// Shows a persistent edit conflict above this record's detail content.
+void clearVersionConflict(
+  WidgetRef ref,
+  VersionedResource resource,
+  String id,
+) {
+  ref.invalidate(_versionConflictProvider((resource, id)));
+}
+
+/// Shows a persistent edit conflict in this record's scrollable detail.
 class VersionConflictBody extends ConsumerWidget {
   const VersionConflictBody({
     super.key,
@@ -50,12 +58,13 @@ class VersionConflictBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = _versionConflictProvider((resource, id));
     final message = ref.watch(provider);
+    if (message == null) return child;
+
     final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (message != null)
-          ColoredBox(
+    return NestedScrollView(
+      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        SliverToBoxAdapter(
+          child: ColoredBox(
             color: colors.secondaryContainer,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -88,8 +97,9 @@ class VersionConflictBody extends ConsumerWidget {
               ),
             ),
           ),
-        Expanded(child: child),
+        ),
       ],
+      body: child,
     );
   }
 }

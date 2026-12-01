@@ -197,6 +197,7 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
 
   void _finish() {
     final id = widget.propertyId;
+    if (id != null) clearVersionConflict(ref, VersionedResource.property, id);
     _refresh();
     final messenger = ScaffoldMessenger.of(context);
     context.pop();
