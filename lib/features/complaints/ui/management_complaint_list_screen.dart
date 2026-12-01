@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,13 @@ class _ManagementComplaintListScreenState
   /// Null shows every complaint.
   ComplaintStatus? _filter;
   var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
+  final _lastFilterFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _lastFilterFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +101,9 @@ class _ManagementComplaintListScreenState
                   for (final (label, status) in _filters)
                     ChoiceChip(
                       label: Text(label),
+                      focusNode: status == _filters.last.$2
+                          ? _lastFilterFocus
+                          : null,
                       selected: _filter == status,
                       onSelected: (_) => setState(() => _filter = status),
                     ),
@@ -107,6 +118,7 @@ class _ManagementComplaintListScreenState
                     key: rowKeys[i],
                     previous: i > 0 ? rowKeys[i - 1] : null,
                     next: i + 1 < shown.length ? rowKeys[i + 1] : null,
+                    precedingFilter: i == 0 ? _lastFilterFocus : null,
                     complaint: shown[i],
                     enlarged: enlarged,
                     titleStyle: titleStyle,
@@ -140,6 +152,7 @@ class _ComplaintRow extends StatefulWidget {
     required super.key,
     required this.previous,
     required this.next,
+    required this.precedingFilter,
     required this.complaint,
     required this.enlarged,
     required this.titleStyle,
@@ -147,6 +160,7 @@ class _ComplaintRow extends StatefulWidget {
 
   final GlobalKey<_ComplaintRowState>? previous;
   final GlobalKey<_ComplaintRowState>? next;
+  final FocusNode? precedingFilter;
   final ComplaintSummary complaint;
   final bool enlarged;
   final TextStyle titleStyle;
@@ -177,32 +191,47 @@ class _ComplaintRowState extends State<_ComplaintRow> {
     }
     final backwards = keyboard.isShiftPressed;
     final neighbor = backwards ? widget.previous : widget.next;
-    if (neighbor == null) return KeyEventResult.ignored;
-    unawaited(_focusNeighbor(neighbor, backwards: backwards));
+    final filter = backwards ? widget.precedingFilter : null;
+    if (neighbor == null && filter == null) return KeyEventResult.ignored;
+    unawaited(_focusNeighbor(neighbor, filter: filter, backwards: backwards));
     return KeyEventResult.handled;
   }
 
   Future<void> _focusNeighbor(
-    GlobalKey<_ComplaintRowState> neighbor, {
+    GlobalKey<_ComplaintRowState>? neighbor, {
+    required FocusNode? filter,
     required bool backwards,
   }) async {
-    if (neighbor.currentState == null) {
+    if (filter != null) {
+      final position = Scrollable.of(context).position;
+      position.jumpTo(position.minScrollExtent);
+      await WidgetsBinding.instance.endOfFrame;
+    } else if (neighbor?.currentState == null) {
       // The adjacent row can be outside the build range of a tall description.
       await Scrollable.ensureVisible(context, alignment: backwards ? 0 : 1);
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || !_tileFocus.hasPrimaryFocus) return;
     }
-    final focus = neighbor.currentState?._tileFocus;
+    if (!mounted || !_tileFocus.hasPrimaryFocus) return;
+    final focus = filter ?? neighbor?.currentState?._tileFocus;
     final target = focus?.context;
     if (focus == null || target == null || !target.mounted) return;
     focus.requestFocus();
-    await Scrollable.ensureVisible(
-      target,
-      alignment: 1,
-      alignmentPolicy: backwards
-          ? ScrollPositionAlignmentPolicy.explicit
-          : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-    );
+    if (filter != null) {
+      await Scrollable.ensureVisible(
+        target,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      return;
+    }
+    final box = target.findRenderObject();
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (box == null || viewport == null) return;
+    final pixels = Scrollable.of(target).position.pixels;
+    final start = viewport.getOffsetToReveal(box, 0).offset;
+    final end = viewport.getOffsetToReveal(box, 1).offset;
+    if (pixels < end || pixels > start) {
+      await Scrollable.ensureVisible(target, alignment: 1);
+    }
   }
 
   @override
