@@ -160,7 +160,8 @@ class _VersionConflictNoticeState
   }
 
   void _dismiss(_VersionConflict conflict) {
-    final restoreKeyboardFocus = _dismissFocus.hasPrimaryFocus;
+    final restoreKeyboardFocus =
+        _noticeFocus.hasPrimaryFocus || _dismissFocus.hasPrimaryFocus;
     if (restoreKeyboardFocus && widget.retryFocus.context?.mounted == true) {
       widget.retryFocus.requestFocus();
     }

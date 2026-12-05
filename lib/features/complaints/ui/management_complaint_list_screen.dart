@@ -61,8 +61,7 @@ class _ManagementComplaintListScreenState
   ) {
     if (!_isTraversalTab(event) ||
         !HardwareKeyboard.instance.isShiftPressed ||
-        !_firstFilterFocus.hasPrimaryFocus ||
-        lastRow.currentState != null) {
+        !_firstFilterFocus.hasPrimaryFocus) {
       return KeyEventResult.ignored;
     }
     unawaited(_focusLastRow(Scrollable.of(filterContext).position, lastRow));
@@ -289,12 +288,9 @@ class _ComplaintRowState extends State<_ComplaintRow> {
     }
     final backwards = HardwareKeyboard.instance.isShiftPressed;
     final neighbor = backwards ? widget.previous : widget.next;
-    final wrappingFilter = widget.wrappingFilter;
     final filter = backwards
         ? widget.precedingFilter
-        : wrappingFilter?.context?.mounted != true
-        ? wrappingFilter
-        : null;
+        : widget.wrappingFilter;
     if (neighbor == null && filter == null) return KeyEventResult.ignored;
     unawaited(_focusNeighbor(neighbor, filter: filter, backwards: backwards));
     return KeyEventResult.handled;
