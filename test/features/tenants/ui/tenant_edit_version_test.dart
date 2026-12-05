@@ -220,6 +220,35 @@ void main() {
       expect(edit.hitTestable(), findsOneWidget);
     });
 
+    testWidgets('tapping Tutup reveals the previously focused edit button', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      goTo(tester, '/properti/p1/penyewa/t1');
+      await tester.pumpAndSettle();
+      final edit = find.text('Ubah Data Penyewa');
+      await tester.ensureVisible(edit);
+      final editFocus = Focus.of(tester.element(edit));
+      editFocus.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _submit(tester);
+
+      final notice = find.text(_conflictMessage);
+      final dismiss = find.text('Tutup');
+      expect(Focus.of(tester.element(notice)).hasPrimaryFocus, isTrue);
+      expect(dismiss.hitTestable(), findsOneWidget);
+      expect(edit.hitTestable(), findsNothing);
+
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+
+      expect(notice, findsNothing);
+      expect(editFocus.hasPrimaryFocus, isTrue);
+      expect(edit.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('dismissal reveals restored focus above the viewport', (
       tester,
     ) async {

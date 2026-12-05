@@ -420,6 +420,85 @@ void main() {
       expect(currentPath(tester), '/keluhan/c2');
     });
 
+    testWidgets('Tab from the last complaint reveals the mounted filter', (
+      tester,
+    ) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([makeComplaint(description: description)]),
+        largeText: true,
+      );
+      final firstFilter = find.text('Semua', skipOffstage: false);
+      final lastHeading = find.text('Kamar 08 · Budi Santoso');
+      final scrollable = find.byType(Scrollable).first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final headingFocus = Focus.of(tester.element(lastHeading));
+      headingFocus.requestFocus();
+      await tester.pumpAndSettle();
+
+      // Put the first filter just above the viewport, still mounted.
+      position.jumpTo(
+        position.pixels +
+            tester.getBottomLeft(firstFilter).dy -
+            tester.getTopLeft(scrollable).dy +
+            24,
+      );
+      await tester.pumpAndSettle();
+      expect(headingFocus.hasPrimaryFocus, isTrue);
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(firstFilter, findsOneWidget);
+      expect(firstFilter.hitTestable(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(firstFilter)).hasPrimaryFocus, isTrue);
+      expect(firstFilter.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Shift+Tab reveals the mounted last complaint header', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', tenantName: 'Adi'),
+          makeComplaint(id: 'c2', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      tester.view.physicalSize = const Size(1080, 3000);
+      await tester.pumpAndSettle();
+      final lastHeading = find.text('Kamar 08 · Dewi', skipOffstage: false);
+      final firstFilter = find.text('Semua', skipOffstage: false);
+      final scrollable = find.byType(Scrollable).first;
+      Focus.of(tester.element(firstFilter)).requestFocus();
+      await tester.pumpAndSettle();
+
+      // Shrink the viewport enough to leave the last header mounted just
+      // beyond its bottom edge.
+      final bottom = tester.getBottomLeft(scrollable).dy;
+      final headingTop = tester.getTopLeft(lastHeading).dy;
+      final size = tester.view.physicalSize;
+      tester.view.physicalSize = Size(
+        size.width,
+        size.height - (bottom - headingTop + 24) * tester.view.devicePixelRatio,
+      );
+      await tester.pumpAndSettle();
+      expect(firstFilter.hitTestable(), findsOneWidget);
+      expect(lastHeading, findsOneWidget);
+      expect(lastHeading.hitTestable(), findsNothing);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      expect(lastHeading.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a newer Tab cancels the pending reverse wrap', (tester) async {
       final description = List.filled(10, longDescription).join(' ');
       await _open(
