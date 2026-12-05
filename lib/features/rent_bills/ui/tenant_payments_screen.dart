@@ -107,9 +107,6 @@ class _BillCard extends StatelessWidget {
     final theme = Theme.of(context);
     final status = bill.payment.status;
     final reason = bill.payment.rejectionReason;
-    final canPayCash =
-        !bill.canUploadReceipt &&
-        (status == PaymentStatus.unpaid || status == PaymentStatus.rejected);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(NiscalaSpacing.l),
@@ -150,7 +147,6 @@ class _BillCard extends StatelessWidget {
                     ),
                   if (status == PaymentStatus.rejected && reason != null)
                     Text('Alasan ditolak: $reason'),
-                  if (canPayCash) const Text('Bayar tunai ke pengelola kost'),
                 ],
               ),
             ),
