@@ -214,7 +214,9 @@ class _NotificationDetailScreenState
             FilledButton(
               onPressed: () => forManagement
                   ? context.push('/pembayaran/tagihan/${bill.rentBillId}')
-                  : context.go('/penyewa/pembayaran'),
+                  : context.push(
+                      '/penyewa/pembayaran/tagihan/${bill.rentBillId}',
+                    ),
               child: const Text('Lihat tagihan'),
             ),
           ],

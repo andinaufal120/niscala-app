@@ -129,7 +129,7 @@ class _BillSection extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => context.go(_payments),
+              onPressed: () => context.go('$_payments?tab=riwayat'),
               child: const Text(_history),
             ),
           ),
