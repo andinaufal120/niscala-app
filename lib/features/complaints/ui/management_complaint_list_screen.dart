@@ -320,7 +320,9 @@ class _ComplaintRowState extends State<_ComplaintRow> {
     filter.requestFocus();
     await Scrollable.ensureVisible(
       target,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      alignmentPolicy: backwards
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+          : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
     );
   }
 
