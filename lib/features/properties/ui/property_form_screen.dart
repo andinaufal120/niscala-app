@@ -147,9 +147,10 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     );
     var failure = await _attempt(input);
     if (failure?.code == 'REAUTHENTICATION_REQUIRED') {
+      if (!mounted) return;
       // The button is idle while the dialog waits for the password, so it
       // does not spin behind the dialog.
-      if (mounted) setState(() => _busy = false);
+      setState(() => _busy = false);
       final reauthenticated = await showReauthDialog(context, ref);
       if (!reauthenticated || !mounted) return;
       setState(() => _busy = true);
