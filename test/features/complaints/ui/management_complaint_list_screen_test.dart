@@ -347,6 +347,61 @@ void main() {
       expect(currentPath(tester), '/keluhan/c2');
     });
 
+    testWidgets('Tab from a distant last complaint focuses the first filter', (
+      tester,
+    ) async {
+      final focusManager = FocusManager.instance;
+      final originalStrategy = focusManager.highlightStrategy;
+      addTearDown(() => focusManager.highlightStrategy = originalStrategy);
+      focusManager.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+      const paragraph =
+          'Atap kamar mandi bocor saat hujan. Air mengalir sampai pintu kamar '
+          'dan lantai menjadi licin. Mohon periksa talang di atas kamar mandi. '
+          'Ember sudah penuh dua kali sejak pagi. Akhir laporan. ';
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(
+            id: 'c1',
+            description: paragraph * 10,
+            classification: makeComplaintClassification(
+              category: 'Bangunan',
+              urgency: ComplaintUrgency.high,
+            ),
+          ),
+          makeComplaint(
+            id: 'c2',
+            description: 'Pintu rusak.',
+            roomNumber: '09',
+            tenantName: 'Dewi',
+          ),
+        ]),
+        largeText: true,
+      );
+      final firstFilter = find.text('Semua');
+      Focus.of(tester.element(firstFilter)).requestFocus();
+      await tester.pumpAndSettle();
+
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      final firstHeading = find.text('Kamar 08 · Budi Santoso');
+      expect(Focus.of(tester.element(firstHeading)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final lastHeading = find.text('Kamar 09 · Dewi');
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      expect(find.text('Semua', skipOffstage: false), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(firstFilter.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(firstFilter)).hasPrimaryFocus, isTrue);
+    });
+
     for (final backwards in [false, true]) {
       final key = backwards ? 'Shift+Tab' : 'Tab';
       testWidgets('$key restores filters after reading the only row', (
