@@ -108,6 +108,31 @@ void main() {
   });
 
   group('choosing the source', () {
+    testWidgets('keeps both choices above the bottom system inset', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      final s = _setup();
+      await _open(tester, s);
+
+      await tester.tap(find.text(photoTileText));
+      await tester.pumpAndSettle();
+
+      final safeBottom = tester.view.physicalSize.height - 48;
+      for (final label in [cameraChoice, galleryChoice]) {
+        final tile = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(ListTile),
+        );
+        expect(
+          tester.getRect(tile).bottom,
+          lessThanOrEqualTo(safeBottom),
+          reason: '$label must stay above the bottom system inset',
+        );
+      }
+    });
+
     testWidgets('the tile offers the camera and the gallery', (tester) async {
       final s = _setup();
       await _open(tester, s);
