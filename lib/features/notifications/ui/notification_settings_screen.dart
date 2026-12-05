@@ -114,12 +114,16 @@ class _NotificationSettingsScreenState
             SwitchListTile(
               title: Text(notificationCategoryLabels[item.category]!),
               value: item.pushEnabled,
-              onChanged: (value) => setState(() => item.pushEnabled = value),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => item.pushEnabled = value),
             ),
             if (item.category == NotificationCategory.newComplaint)
               _UrgencyChoices(
                 scope: item.urgencyScope,
-                onChanged: (scope) => setState(() => item.urgencyScope = scope),
+                onChanged: _saving
+                    ? null
+                    : (scope) => setState(() => item.urgencyScope = scope),
               ),
           ],
           if (message != null) ...[
@@ -143,7 +147,7 @@ class _UrgencyChoices extends StatelessWidget {
   const _UrgencyChoices({required this.scope, required this.onChanged});
 
   final NotificationUrgencyScope? scope;
-  final ValueChanged<NotificationUrgencyScope> onChanged;
+  final ValueChanged<NotificationUrgencyScope>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -159,16 +163,18 @@ class _UrgencyChoices extends StatelessWidget {
           RadioGroup<NotificationUrgencyScope>(
             groupValue: scope ?? NotificationUrgencyScope.allUrgencies,
             onChanged: (value) {
-              if (value != null) onChanged(value);
+              if (value != null) onChanged?.call(value);
             },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 RadioListTile<NotificationUrgencyScope>(
+                  enabled: onChanged != null,
                   value: NotificationUrgencyScope.allUrgencies,
                   title: const Text('Semua urgensi'),
                 ),
                 RadioListTile<NotificationUrgencyScope>(
+                  enabled: onChanged != null,
                   value: NotificationUrgencyScope.highOnly,
                   title: const Text('Hanya urgensi tinggi'),
                 ),
