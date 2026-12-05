@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/api_providers.dart';
@@ -18,6 +19,8 @@ import 'package:niscala/features/lease/ui/lease_card.dart';
 import 'package:niscala/features/subscription/data/subscription_repository.dart';
 import 'package:niscala/features/subscription/subscription_labels.dart';
 import 'package:niscala_api/api.dart';
+
+const _tenantSupportEmail = 'hello@niscala.andinaufal.com';
 
 /// Ends the session. The server-side logout is best effort: the device is
 /// signed out even when the request fails.
@@ -123,6 +126,17 @@ class AccountScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (role == UserRole.tenant) ...[
+                    const SizedBox(height: NiscalaSpacing.l),
+                    ActionCardRow(
+                      icon: Icons.help_outline,
+                      title: 'Bantuan',
+                      subtitle: 'Hubungi dukungan melalui email',
+                      trailingIcon: Icons.open_in_new,
+                      hint: 'Membuka aplikasi email',
+                      onTap: () => _openTenantSupport(context, ref),
+                    ),
+                  ],
                   if (canDeleteAccount) ...[
                     const SizedBox(height: NiscalaSpacing.l),
                     ActionCardRow(
@@ -190,6 +204,41 @@ class AccountScreen extends ConsumerWidget {
         message: 'Tidak dapat membuka halaman. Coba lagi.',
       );
     }
+  }
+
+  Future<void> _openTenantSupport(BuildContext context, WidgetRef ref) async {
+    var opened = false;
+    try {
+      opened = await ref
+          .read(externalLinkOpenerProvider)
+          .open(Uri(scheme: 'mailto', path: _tenantSupportEmail));
+    } on PlatformException {
+      // The email app could not open the draft.
+    }
+    if (opened || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Semantics(
+          header: true,
+          child: const Text('Aplikasi email tidak bisa dibuka'),
+        ),
+        content: const Text(_tenantSupportEmail),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+          FilledButton(
+            onPressed: () => Clipboard.setData(
+              const ClipboardData(text: _tenantSupportEmail),
+            ),
+            child: const Text('Salin alamat email'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// The password and Google rows of the Keamanan section. The password is

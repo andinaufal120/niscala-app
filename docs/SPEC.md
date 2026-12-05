@@ -180,7 +180,7 @@ Tenant *Beranda*: a greeting with the tenant's name and, for each active lease, 
 *Akun (Account)*, for every role: profile; security (Google and local password, active devices (UC-37), change password (UC-38)); help; notifications; log out. Every role except Admin also has *Kebijakan Privasi (Privacy policy)*, which opens `https://niscala.andinaufal.com/privacy/` in the browser, and *Hapus Akun (Delete account)* (UC-39). In addition:
 - Owner: *Langganan (Subscription)*.
 - Manager: their assigned properties, read-only.
-- Tenant: room and lease details of each active lease (UC-01).
+- Tenant: room and lease details of each active lease (UC-01). *Bantuan (Help)* opens an email draft to `hello@niscala.andinaufal.com`.
 
 ## 7. Account access
 
@@ -463,3 +463,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 23-11-2026 | UC-32 rewritten for Google Play Billing: the purchase sheet, verification of the purchase token by the API and the order outcomes; TBD-3 removed because the backend decided it. | NKMA-78 |
 | 23-11-2026 | The invitation QR screen raises the screen brightness while it is open (UC-18, also used by UC-27). | — |
 | 23-11-2026 | *Akun* has *Kebijakan Privasi*, which opens the policy published at https://niscala.andinaufal.com/privacy/ in the browser (§6a). | — |
+| 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |
