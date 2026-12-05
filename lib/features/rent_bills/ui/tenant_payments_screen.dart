@@ -30,8 +30,9 @@ class _TenantPaymentsScreenState extends ConsumerState<TenantPaymentsScreen> {
   Widget build(BuildContext context) {
     final provider = _history ? paidRentBillsProvider : activeRentBillsProvider;
     final bills = ref.watch(provider);
-    // A failed lease request only hides the room of each bill.
-    final showPlace = (ref.watch(myLeasesProvider).value?.length ?? 0) > 1;
+    final leases = ref.watch(myLeasesProvider);
+    final leaseCount = leases.value?.length;
+    final showPlace = leaseCount == null ? leases.hasError : leaseCount > 1;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
