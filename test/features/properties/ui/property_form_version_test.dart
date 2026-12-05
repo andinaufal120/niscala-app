@@ -18,7 +18,7 @@ const _password = 'Kata sandi (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _reauthRequired = ApiFailure(code: 'REAUTHENTICATION_REQUIRED');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Property _melati({int version = 3, String name = 'Kos Melati'}) =>
     makeProperty(id: 'p1', name: name, version: version);
@@ -147,7 +147,7 @@ void main() {
       expect(find.byType(PropertyFormScreen), findsNothing);
       expect(find.byType(PropertyDetailScreen), findsOneWidget);
       expect(currentPath(tester), '/properti/p1');
-      expect(find.widgetWithText(SnackBar, _conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
     });
 
@@ -188,17 +188,33 @@ void main() {
       expect(currentPath(tester), '/properti/p1');
     });
 
-    testWidgets(
-      'shows the message in a snack bar on the screen it returns to',
-      (tester) async {
-        await _pumpEdit(tester, conflictingRepo());
+    testWidgets('shows the message in a banner on the screen it returns to', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
 
-        await _submit(tester);
+      await _submit(tester);
 
-        expect(snackBar(_conflictMessage), findsOneWidget);
-        expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
-      },
-    );
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
+    });
+
+    testWidgets('keeps the conflict visible until Tutup is tapped', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
+
+      await _submit(tester);
+      final destination = currentPath(tester);
+      await tester.pumpAndSettle(const Duration(minutes: 1));
+
+      expect(find.text(_conflictMessage), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_conflictMessage), findsNothing);
+      expect(currentPath(tester), destination);
+    });
 
     testWidgets('shows the message once and shows no success snack bar', (
       tester,
@@ -246,9 +262,9 @@ void main() {
       repo.properties[0] = _melati(version: 5, name: 'Kos Terbaru');
       await _submit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text(_conflictMessage), findsNothing);
       goTo(tester, '/properti/p1/ubah');
       await tester.pumpAndSettle();
       expect(labeledTextField(tester, _name).controller!.text, 'Kos Terbaru');
@@ -257,23 +273,40 @@ void main() {
       expect(repo.updatedVersions, [3, 5]);
     });
 
-    testWidgets('meets the accessibility guidelines with the snack bar', (
+    for (final largeText in [false, true]) {
+      testWidgets('explains a failed detail reload at large text: $largeText', (
+        tester,
+      ) async {
+        final repo = conflictingRepo();
+        await _pumpEdit(tester, repo, largeText: largeText);
+        repo.getScript.queue.add(const ApiFailure.network());
+
+        await _submit(tester);
+
+        expect(find.text(_conflictMessage), findsOneWidget);
+        expect(find.text('Coba lagi'), findsOneWidget);
+        await expectMeetsA11yGuidelines(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
       await _pumpEdit(tester, conflictingRepo());
 
       await _submit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       await expectMeetsA11yGuidelines(tester);
     });
 
-    testWidgets('fits at large text size with the snack bar', (tester) async {
+    testWidgets('fits at large text size with the banner', (tester) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
 
       await _submit(tester);
 
-      expect(snackBar(_conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

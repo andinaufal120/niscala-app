@@ -8,11 +8,11 @@ import 'package:niscala/core/navigation.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
 import 'package:niscala/core/widgets/danger_button.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
-import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala/features/rooms/data/room_repository.dart';
 import 'package:niscala/features/rooms/ui/room_widgets.dart';
@@ -105,21 +105,17 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             ),
         ],
       ),
-      body: room.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
-        ),
-        data: (r) => _details(context, r),
+      body: VersionedDetail(
+        record: room,
+        resource: VersionedResource.room,
+        id: widget.roomId,
+        onRetry: () => ref.invalidate(roomDetailProvider(widget.roomId)),
+        data: (r, notice) => _details(context, r, notice),
       ),
     );
   }
 
-  Widget _details(BuildContext context, Room r) {
+  Widget _details(BuildContext context, Room r, Widget notice) {
     final theme = Theme.of(context);
     final lease = r.lease;
     final length = r.lengthM;
@@ -129,6 +125,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          notice,
           if (!r.editable) ...[
             StatusBadge(
               label: 'Hanya bisa dilihat',

@@ -9,10 +9,10 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
 import 'package:niscala/core/widgets/danger_button.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
-import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/failure_dialog.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/dashboard/data/dashboard_repository.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala/features/rooms/data/room_repository.dart';
@@ -44,21 +44,17 @@ class TenantDetailScreen extends ConsumerWidget {
     final tenant = ref.watch(tenantDetailProvider(tenantId));
     return Scaffold(
       appBar: DetailAppBar(title: 'Rincian Penyewa', subtitle: property?.name),
-      body: tenant.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(tenantDetailProvider(tenantId)),
-        ),
-        data: (t) => _details(context, t),
+      body: VersionedDetail(
+        record: tenant,
+        resource: VersionedResource.tenant,
+        id: tenantId,
+        onRetry: () => ref.invalidate(tenantDetailProvider(tenantId)),
+        data: (t, notice) => _details(context, t, notice),
       ),
     );
   }
 
-  Widget _details(BuildContext context, Tenant t) {
+  Widget _details(BuildContext context, Tenant t, Widget notice) {
     final theme = Theme.of(context);
     final lease = t.lease;
     final email = t.email;
@@ -67,6 +63,7 @@ class TenantDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          notice,
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

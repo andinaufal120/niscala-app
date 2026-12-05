@@ -229,6 +229,7 @@ class _ManagerFormState extends ConsumerState<_ManagerForm> {
       }
       await repository.update(manager.id, input, version: manager.version);
       if (!mounted) return;
+      clearVersionConflict(ref, VersionedResource.manager, manager.id);
       _refresh(manager.id);
       context.go('/properti/${widget.propertyId}/pengelola/${manager.id}');
     } on ApiFailure catch (failure) {
@@ -238,9 +239,8 @@ class _ManagerFormState extends ConsumerState<_ManagerForm> {
         return;
       }
       _refresh(manager.id);
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(ref, VersionedResource.manager, manager.id, failure);
       context.go('/properti/${widget.propertyId}/pengelola/${manager.id}');
-      showVersionConflict(messenger, failure);
     }
   }
 

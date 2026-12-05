@@ -234,11 +234,10 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
     if (!mounted) return;
     if (failure == null) {
       _finish();
-    } else if (isVersionConflict(failure)) {
+    } else if (widget.roomId != null && isVersionConflict(failure)) {
       _refresh();
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(ref, VersionedResource.room, widget.roomId!, failure);
       context.pop();
-      showVersionConflict(messenger, failure);
     } else {
       _showFailure(failure);
     }
@@ -269,6 +268,7 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
 
   void _finish() {
     final id = widget.roomId;
+    if (id != null) clearVersionConflict(ref, VersionedResource.room, id);
     _refresh();
     final messenger = ScaffoldMessenger.of(context);
     context.pop();

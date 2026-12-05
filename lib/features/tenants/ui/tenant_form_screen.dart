@@ -402,6 +402,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
           .read(tenantRepositoryProvider)
           .update(tenantId, input, version: tenant.version);
       if (!mounted) return;
+      clearVersionConflict(ref, VersionedResource.tenant, tenantId);
       _refresh(tenantId);
       context.go('/properti/${widget.propertyId}/penyewa/$tenantId');
     } on ApiFailure catch (failure) {
@@ -411,9 +412,8 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
         return;
       }
       _refresh(tenantId);
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(ref, VersionedResource.tenant, tenantId, failure);
       context.go('/properti/${widget.propertyId}/penyewa/$tenantId');
-      showVersionConflict(messenger, failure);
     }
   }
 

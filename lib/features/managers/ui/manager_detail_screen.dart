@@ -9,10 +9,10 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
 import 'package:niscala/core/widgets/danger_button.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
-import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/failure_dialog.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
+import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/managers/data/manager_repository.dart';
 import 'package:niscala/features/managers/ui/manager_widgets.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
@@ -81,22 +81,17 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
         title: 'Rincian Pengelola',
         subtitle: property?.name,
       ),
-      body: manager.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () =>
-              ref.invalidate(managerDetailProvider(widget.managerId)),
-        ),
-        data: _details,
+      body: VersionedDetail(
+        record: manager,
+        resource: VersionedResource.manager,
+        id: widget.managerId,
+        onRetry: () => ref.invalidate(managerDetailProvider(widget.managerId)),
+        data: (manager, notice) => _details(manager, notice),
       ),
     );
   }
 
-  Widget _details(Manager manager) {
+  Widget _details(Manager manager, Widget notice) {
     final theme = Theme.of(context);
     final nickname = manager.nickname;
     final active = manager.accountStatus == ManagerAccountStatus.active;
@@ -107,6 +102,7 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          notice,
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

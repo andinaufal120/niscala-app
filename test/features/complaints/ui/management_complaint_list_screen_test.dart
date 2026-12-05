@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
@@ -230,6 +232,492 @@ void main() {
   });
 
   group('rows', () {
+    const longDescription =
+        'Atap bocor.\nAir menetes.\nLantai basah.\nMohon bantuan.';
+
+    RenderParagraph descriptionParagraph(
+      WidgetTester tester, [
+      String text = longDescription,
+    ]) => tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+
+    bool paintsWord(RenderParagraph paragraph, String word) {
+      final start = longDescription.indexOf(word);
+      return paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: start, extentOffset: start + word.length),
+          )
+          .isNotEmpty;
+    }
+
+    testWidgets('shows a three-line preview and opens the full complaint', (
+      tester,
+    ) async {
+      await _open(tester, _repo([makeComplaint(description: longDescription)]));
+
+      final paragraph = descriptionParagraph(tester);
+      expect(paintsWord(paragraph, 'Lantai'), isTrue);
+      expect(paintsWord(paragraph, 'Mohon'), isFalse);
+      expect(
+        semanticsLabelOf(tester, longDescription),
+        contains(longDescription),
+      );
+
+      await tester.tap(find.text(longDescription));
+      await tester.pumpAndSettle();
+      expect(find.byType(ManagementComplaintDetailScreen), findsOneWidget);
+      expect(find.text(longDescription), findsOneWidget);
+    });
+
+    for (final scale in [1.3, 2.0]) {
+      testWidgets('shows the full complaint in the row at $scale text size', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          _repo([
+            makeComplaint(
+              description: longDescription,
+              classification: makeComplaintClassification(
+                category: 'Bangunan',
+                urgency: ComplaintUrgency.high,
+              ),
+            ),
+          ]),
+          largeText: true,
+        );
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpAndSettle();
+
+        expect(paintsWord(descriptionParagraph(tester), 'bantuan.'), isTrue);
+        final previewTop = topOf(tester, find.text(longDescription));
+        expect(topOf(tester, statusBadge('Baru')), lessThan(previewTop));
+        expect(topOf(tester, statusBadge('Tinggi')), lessThan(previewTop));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Tab keeps triage visible on a long complaint', (tester) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(
+            id: 'c1',
+            description: description,
+            classification: makeComplaintClassification(
+              category: 'Bangunan',
+              urgency: ComplaintUrgency.high,
+            ),
+          ),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      Focus.of(tester.element(find.text('Selesai'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
+      expect(find.text('Kamar 09 · Dewi'), findsNothing);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final nextRow = find.text('Kamar 09 · Dewi');
+      expect(nextRow.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(nextRow)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Kamar 08 · Budi Santoso').hitTestable(),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), '/keluhan/c2');
+    });
+
+    testWidgets('Tab from a distant last complaint focuses the first filter', (
+      tester,
+    ) async {
+      final focusManager = FocusManager.instance;
+      final originalStrategy = focusManager.highlightStrategy;
+      addTearDown(() => focusManager.highlightStrategy = originalStrategy);
+      focusManager.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+      const paragraph =
+          'Atap kamar mandi bocor saat hujan. Air mengalir sampai pintu kamar '
+          'dan lantai menjadi licin. Mohon periksa talang di atas kamar mandi. '
+          'Ember sudah penuh dua kali sejak pagi. Akhir laporan. ';
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(
+            id: 'c1',
+            description: paragraph * 10,
+            classification: makeComplaintClassification(
+              category: 'Bangunan',
+              urgency: ComplaintUrgency.high,
+            ),
+          ),
+          makeComplaint(
+            id: 'c2',
+            description: 'Pintu rusak.',
+            roomNumber: '09',
+            tenantName: 'Dewi',
+          ),
+        ]),
+        largeText: true,
+      );
+      final firstFilter = find.text('Semua');
+      Focus.of(tester.element(firstFilter)).requestFocus();
+      await tester.pumpAndSettle();
+
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      final firstHeading = find.text('Kamar 08 · Budi Santoso');
+      expect(Focus.of(tester.element(firstHeading)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final lastHeading = find.text('Kamar 09 · Dewi');
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      expect(find.text('Semua', skipOffstage: false), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(firstFilter.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(firstFilter)).hasPrimaryFocus, isTrue);
+    });
+
+    for (final backwards in [false, true]) {
+      final key = backwards ? 'Shift+Tab' : 'Tab';
+      testWidgets('$key restores filters after reading the only row', (
+        tester,
+      ) async {
+        final description = List.filled(10, longDescription).join(' ');
+        await _open(
+          tester,
+          _repo([makeComplaint(description: description)]),
+          largeText: true,
+        );
+        final lastFilter = find.text('Selesai');
+        Focus.of(tester.element(lastFilter)).requestFocus();
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        final firstRow = find.text('Kamar 08 · Budi Santoso');
+        final focus = Focus.of(tester.element(firstRow));
+        expect(focus.hasPrimaryFocus, isTrue);
+        final scroll = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        final position = scroll.position;
+        position.jumpTo(position.pixels + position.viewportDimension * 1.8);
+        await tester.pumpAndSettle();
+        expect(lastFilter, findsNothing);
+        expect(focus.hasPrimaryFocus, isTrue);
+
+        if (backwards) {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (backwards) {
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        }
+        await tester.pumpAndSettle();
+
+        final filter = backwards ? lastFilter : find.text('Semua');
+        expect(filter.hitTestable(), findsOneWidget);
+        expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('Shift+Tab from the first filter reaches the last complaint', (
+      tester,
+    ) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', description: description),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      final lastHeading = find.text('Kamar 09 · Dewi');
+      expect(lastHeading, findsNothing);
+      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), '/keluhan/c2');
+    });
+
+    testWidgets('Tab from the last complaint reveals the mounted filter', (
+      tester,
+    ) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([makeComplaint(description: description)]),
+        largeText: true,
+      );
+      final firstFilter = find.text('Semua', skipOffstage: false);
+      final lastHeading = find.text('Kamar 08 · Budi Santoso');
+      final scrollable = find.byType(Scrollable).first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final headingFocus = Focus.of(tester.element(lastHeading));
+      headingFocus.requestFocus();
+      await tester.pumpAndSettle();
+
+      // Put the first filter just above the viewport, still mounted.
+      position.jumpTo(
+        position.pixels +
+            tester.getBottomLeft(firstFilter).dy -
+            tester.getTopLeft(scrollable).dy +
+            24,
+      );
+      await tester.pumpAndSettle();
+      expect(headingFocus.hasPrimaryFocus, isTrue);
+      expect(lastHeading.hitTestable(), findsOneWidget);
+      expect(firstFilter, findsOneWidget);
+      expect(firstFilter.hitTestable(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(firstFilter)).hasPrimaryFocus, isTrue);
+      expect(firstFilter.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets(
+      'Tab from the last complaint reveals the first filter sideways',
+      (tester) async {
+        await _open(tester, _repo([makeComplaint()]), largeText: true);
+        final firstFilter = find.text('Semua');
+        final lastFilter = find.text('Selesai');
+        final heading = find.text('Kamar 08 · Budi Santoso');
+        final firstFocus = Focus.of(tester.element(firstFilter));
+        firstFocus.requestFocus();
+        await tester.pumpAndSettle();
+
+        for (var i = 0; i < 3; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+        expect(Focus.of(tester.element(lastFilter)).hasPrimaryFocus, isTrue);
+        expect(lastFilter.hitTestable(), findsOneWidget);
+        expect(firstFilter.hitTestable(), findsNothing);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(heading)).hasPrimaryFocus, isTrue);
+        expect(heading.hitTestable(), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        expect(firstFocus.hasPrimaryFocus, isTrue);
+        expect(firstFilter.hitTestable(), findsOneWidget);
+      },
+    );
+
+    testWidgets('Shift+Tab reveals the mounted last complaint header', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', tenantName: 'Adi'),
+          makeComplaint(id: 'c2', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      tester.view.physicalSize = const Size(1080, 3000);
+      await tester.pumpAndSettle();
+      final lastHeading = find.text('Kamar 08 · Dewi', skipOffstage: false);
+      final firstFilter = find.text('Semua', skipOffstage: false);
+      final scrollable = find.byType(Scrollable).first;
+      Focus.of(tester.element(firstFilter)).requestFocus();
+      await tester.pumpAndSettle();
+
+      // Shrink the viewport enough to leave the last header mounted just
+      // beyond its bottom edge.
+      final bottom = tester.getBottomLeft(scrollable).dy;
+      final headingTop = tester.getTopLeft(lastHeading).dy;
+      final size = tester.view.physicalSize;
+      tester.view.physicalSize = Size(
+        size.width,
+        size.height - (bottom - headingTop + 24) * tester.view.devicePixelRatio,
+      );
+      await tester.pumpAndSettle();
+      expect(firstFilter.hitTestable(), findsOneWidget);
+      expect(lastHeading, findsOneWidget);
+      expect(lastHeading.hitTestable(), findsNothing);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
+      expect(lastHeading.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a newer Tab cancels the pending reverse wrap', (tester) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', description: description),
+          makeComplaint(id: 'c2', roomNumber: '09', tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      expect(find.text('Kamar 09 · Dewi'), findsNothing);
+      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final chip = find.widgetWithText(ChoiceChip, 'Baru');
+      expect(chip.hitTestable(), findsOneWidget);
+      final label = find.descendant(of: chip, matching: find.text('Baru'));
+      expect(Focus.of(tester.element(label)).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('Tab reveals the next header after scrolling below it', (
+      tester,
+    ) async {
+      final description = List.filled(10, longDescription).join(' ');
+      await _open(
+        tester,
+        _repo([
+          makeComplaint(id: 'c1', description: description, tenantName: 'Adi'),
+          makeComplaint(id: 'c2', description: description, tenantName: 'Dewi'),
+        ]),
+        largeText: true,
+      );
+      tester.view.physicalSize = const Size(1620, 1920);
+      await tester.pumpAndSettle();
+
+      final firstHeading = find.text('Kamar 08 · Adi');
+      final nextHeading = find.text('Kamar 08 · Dewi');
+      final focus = Focus.of(tester.element(firstHeading));
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+      final firstCard = find.ancestor(
+        of: firstHeading,
+        matching: find.byType(Card),
+      );
+      final scrollable = find.byType(Scrollable).first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final viewportTop = tester.getTopLeft(scrollable).dy;
+      position.jumpTo(
+        position.pixels + tester.getBottomLeft(firstCard).dy - viewportTop - 10,
+      );
+      await tester.pumpAndSettle();
+      position.jumpTo(
+        position.pixels +
+            tester.getBottomLeft(nextHeading).dy -
+            viewportTop +
+            10,
+      );
+      await tester.pumpAndSettle();
+
+      expect(nextHeading.hitTestable(), findsNothing);
+      expect(focus.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(nextHeading)).hasPrimaryFocus, isTrue);
+      expect(nextHeading.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets(
+      'the last line of a long enlarged complaint scrolls into view',
+      (tester) async {
+        const lastLine = 'Akhir.';
+        final description =
+            '${List.filled(12, longDescription).join('\n')}\n$lastLine';
+        await _open(
+          tester,
+          _repo([makeComplaint(description: description)]),
+          largeText: true,
+        );
+        bool lastLineIsVisible() {
+          final paragraph = descriptionParagraph(tester, description);
+          final box = paragraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: description.length - lastLine.length,
+                  extentOffset: description.length,
+                ),
+              )
+              .single;
+          return tester
+              .hitTestOnBinding(paragraph.localToGlobal(box.toRect().center))
+              .path
+              .any((entry) => entry.target == paragraph);
+        }
+
+        expect(lastLineIsVisible(), isFalse);
+        final scroll = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(lastLineIsVisible(), isTrue);
+      },
+    );
+
+    testWidgets('a short enlarged description has a 48 dp tap target', (
+      tester,
+    ) async {
+      const description = 'Pintu rusak.';
+      await _open(
+        tester,
+        _repo([makeComplaint(description: description)]),
+        largeText: true,
+      );
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      await tester.pumpAndSettle();
+
+      final target = find.ancestor(
+        of: find.text(description),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(find.byType(ManagementComplaintDetailScreen), findsOneWidget);
+    });
+
     testWidgets('shows every complaint in the order returned', (tester) async {
       await _open(tester, _repo());
 
@@ -376,6 +864,36 @@ void main() {
       expect(label, contains('Pipa dan air'));
       expect(label, contains('Tinggi'));
       expect(label, isNot(contains('Lampu kamar sering mati.')));
+    });
+
+    testWidgets('large text merges triage and description into one action', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _open(tester, _repo([_sample().first]), largeText: true);
+
+        final description = find.text('Atap kamar mandi bocor deras.');
+        final row = find.ancestor(
+          of: description,
+          matching: find.byType(MergeSemantics),
+        );
+        final data = tester.getSemantics(row).getSemanticsData();
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(
+          data.label,
+          stringContainsInOrder([
+            'Kamar 12 · Dewi Lestari',
+            'Baru',
+            'Pipa dan air',
+            'Tinggi',
+            'Atap kamar mandi bocor deras.',
+          ]),
+        );
+        await expectMeetsA11yGuidelines(tester);
+      } finally {
+        semantics.dispose();
+      }
     });
 
     testWidgets('the merged reading of a withheld row has the note', (

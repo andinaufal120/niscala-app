@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/error_messages.dart';
@@ -39,6 +43,56 @@ class _ManagementComplaintListScreenState
     extends ConsumerState<ManagementComplaintListScreen> {
   /// Null shows every complaint.
   ComplaintStatus? _filter;
+  var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
+  final _firstFilterFocus = FocusNode();
+  final _lastFilterFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _firstFilterFocus.dispose();
+    _lastFilterFocus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleFilterTab(
+    BuildContext filterContext,
+    KeyEvent event,
+    GlobalKey<_ComplaintRowState> lastRow,
+  ) {
+    if (!_isTraversalTab(event) ||
+        !HardwareKeyboard.instance.isShiftPressed ||
+        !_firstFilterFocus.hasPrimaryFocus) {
+      return KeyEventResult.ignored;
+    }
+    unawaited(_focusLastRow(Scrollable.of(filterContext).position, lastRow));
+    return KeyEventResult.handled;
+  }
+
+  Future<void> _focusLastRow(
+    ScrollPosition position,
+    GlobalKey<_ComplaintRowState> lastRow,
+  ) async {
+    // Let any newer focus input settle before changing the scroll position.
+    await WidgetsBinding.instance.endOfFrame;
+    final visitedExtents = <double>{};
+    while (_canFinishReverseTraversal(lastRow) &&
+        lastRow.currentState == null) {
+      // A lazy list revises the estimated extent as more rows are laid out.
+      final extent = position.maxScrollExtent;
+      if (!extent.isFinite || !visitedExtents.add(extent)) return;
+      position.jumpTo(extent);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (_canFinishReverseTraversal(lastRow)) {
+      await _focusComplaintHeader(lastRow.currentState?._tileFocus);
+    }
+  }
+
+  bool _canFinishReverseTraversal(GlobalKey<_ComplaintRowState> lastRow) =>
+      mounted &&
+      _firstFilterFocus.hasPrimaryFocus &&
+      ModalRoute.isCurrentOf(context) != false &&
+      _rowKeys.containsValue(lastRow);
 
   @override
   Widget build(BuildContext context) {
@@ -64,26 +118,65 @@ class _ManagementComplaintListScreenState
           for (final complaint in items)
             if (_filter == null || complaint.status == _filter) complaint,
         ];
+        final theme = Theme.of(context);
+        final titleStyle =
+            ListTileTheme.of(context).titleTextStyle ??
+            theme.listTileTheme.titleTextStyle ??
+            theme.textTheme.bodyLarge!;
+        final fontSize =
+            titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
+        final enlarged =
+            MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
+        final rowKeys = [
+          for (final complaint in shown)
+            _rowKeys[complaint.id] ?? GlobalKey<_ComplaintRowState>(),
+        ];
+        _rowKeys = {
+          for (var i = 0; i < shown.length; i++) shown[i].id: rowKeys[i],
+        };
         return _listPage(
           ListView(
             padding: const EdgeInsets.all(NiscalaSpacing.gutter),
             children: [
-              FilterChipRow(
-                chips: [
-                  for (final (label, status) in _filters)
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == status,
-                      onSelected: (_) => setState(() => _filter = status),
-                    ),
-                ],
+              _FilterFocus(
+                firstFilter: _firstFilterFocus,
+                onKeyEvent: enlarged && rowKeys.isNotEmpty
+                    ? (context, event) =>
+                          _handleFilterTab(context, event, rowKeys.last)
+                    : null,
+                child: FilterChipRow(
+                  chips: [
+                    for (final (label, status) in _filters)
+                      ChoiceChip(
+                        label: Text(label),
+                        focusNode: switch (status) {
+                          null => _firstFilterFocus,
+                          ComplaintStatus.done => _lastFilterFocus,
+                          _ => null,
+                        },
+                        selected: _filter == status,
+                        onSelected: (_) => setState(() => _filter = status),
+                      ),
+                  ],
+                ),
               ),
               formGap,
               if (shown.isEmpty)
                 Text(_emptyFilter, style: Theme.of(context).textTheme.bodyLarge)
               else
-                for (final complaint in shown) ...[
-                  _ComplaintRow(complaint: complaint),
+                for (var i = 0; i < shown.length; i++) ...[
+                  _ComplaintRow(
+                    key: rowKeys[i],
+                    previous: i > 0 ? rowKeys[i - 1] : null,
+                    next: i + 1 < shown.length ? rowKeys[i + 1] : null,
+                    precedingFilter: i == 0 ? _lastFilterFocus : null,
+                    wrappingFilter: i == shown.length - 1
+                        ? _firstFilterFocus
+                        : null,
+                    complaint: shown[i],
+                    enlarged: enlarged,
+                    titleStyle: titleStyle,
+                  ),
                   const SizedBox(height: 8),
                 ],
             ],
@@ -106,56 +199,263 @@ Scaffold _listPage(Widget body) => Scaffold(
   ),
 );
 
-/// One complaint: its message, the room and tenant, the property and the
-/// date, and its status and classification.
-class _ComplaintRow extends StatelessWidget {
-  const _ComplaintRow({required this.complaint});
+class _FilterFocus extends StatefulWidget {
+  const _FilterFocus({
+    required this.firstFilter,
+    required this.onKeyEvent,
+    required this.child,
+  });
 
-  final ComplaintSummary complaint;
+  final FocusNode firstFilter;
+  final KeyEventResult Function(BuildContext, KeyEvent)? onKeyEvent;
+  final Widget child;
+
+  @override
+  State<_FilterFocus> createState() => _FilterFocusState();
+}
+
+class _FilterFocusState extends State<_FilterFocus>
+    with AutomaticKeepAliveClientMixin<_FilterFocus> {
+  // Reverse Tab can lay out the destination several viewports away.
+  @override
+  bool get wantKeepAlive => widget.firstFilter.hasPrimaryFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.firstFilter.addListener(updateKeepAlive);
+  }
+
+  @override
+  void dispose() {
+    widget.firstFilter.removeListener(updateKeepAlive);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    return Focus(
+      canRequestFocus: false,
+      includeSemantics: false,
+      onKeyEvent: (_, event) =>
+          widget.onKeyEvent?.call(context, event) ?? KeyEventResult.ignored,
+      child: widget.child,
+    );
+  }
+}
+
+/// One complaint: its message, the room and tenant, the property and the
+/// date, and its status and classification.
+class _ComplaintRow extends StatefulWidget {
+  const _ComplaintRow({
+    required super.key,
+    required this.previous,
+    required this.next,
+    required this.precedingFilter,
+    required this.wrappingFilter,
+    required this.complaint,
+    required this.enlarged,
+    required this.titleStyle,
+  });
+
+  final GlobalKey<_ComplaintRowState>? previous;
+  final GlobalKey<_ComplaintRowState>? next;
+  final FocusNode? precedingFilter;
+  final FocusNode? wrappingFilter;
+  final ComplaintSummary complaint;
+  final bool enlarged;
+  final TextStyle titleStyle;
+
+  @override
+  State<_ComplaintRow> createState() => _ComplaintRowState();
+}
+
+class _ComplaintRowState extends State<_ComplaintRow>
+    with AutomaticKeepAliveClientMixin<_ComplaintRow> {
+  final _tileFocus = FocusNode();
+
+  // A traversal jump can lay out the destination far from the focused row.
+  @override
+  bool get wantKeepAlive => widget.enlarged && _tileFocus.hasPrimaryFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _tileFocus.addListener(updateKeepAlive);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ComplaintRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enlarged != oldWidget.enlarged) updateKeepAlive();
+  }
+
+  @override
+  void dispose() {
+    _tileFocus.removeListener(updateKeepAlive);
+    _tileFocus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleTab(FocusNode _, KeyEvent event) {
+    if (!_isTraversalTab(event) ||
+        !_tileFocus.hasPrimaryFocus ||
+        !widget.enlarged) {
+      return KeyEventResult.ignored;
+    }
+    final backwards = HardwareKeyboard.instance.isShiftPressed;
+    final neighbor = backwards ? widget.previous : widget.next;
+    final filter = backwards
+        ? widget.precedingFilter
+        : widget.wrappingFilter;
+    if (neighbor == null && filter == null) return KeyEventResult.ignored;
+    unawaited(_focusNeighbor(neighbor, filter: filter, backwards: backwards));
+    return KeyEventResult.handled;
+  }
+
+  Future<void> _focusNeighbor(
+    GlobalKey<_ComplaintRowState>? neighbor, {
+    required FocusNode? filter,
+    required bool backwards,
+  }) async {
+    if (filter != null) {
+      final position = Scrollable.of(context).position;
+      position.jumpTo(position.minScrollExtent);
+      await WidgetsBinding.instance.endOfFrame;
+    } else if (neighbor?.currentState == null) {
+      // The adjacent row can be outside the build range of a tall description.
+      await Scrollable.ensureVisible(context, alignment: backwards ? 0 : 1);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted || !_tileFocus.hasPrimaryFocus) return;
+    if (filter == null) {
+      await _focusComplaintHeader(neighbor?.currentState?._tileFocus);
+      return;
+    }
+    final target = filter.context;
+    if (target == null || !target.mounted) return;
+    filter.requestFocus();
+    await Scrollable.ensureVisible(
+      target,
+      alignmentPolicy: backwards
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+          : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final complaint = widget.complaint;
+    final enlarged = widget.enlarged;
     final classification = complaint.classification;
     final state = complaint.classificationState;
-    return Card(
-      child: MergeSemantics(
-        child: ListTile(
-          onTap: () => context.go('/keluhan/${complaint.id}'),
-          title: Text(
-            complaint.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+    final theme = Theme.of(context);
+    final roomAndTenant = Text(
+      'Kamar ${complaint.room.number} · ${complaint.tenantName}',
+    );
+    final description = Text(
+      complaint.description,
+      maxLines: enlarged ? null : 3,
+      overflow: enlarged ? TextOverflow.visible : TextOverflow.ellipsis,
+      style: enlarged ? widget.titleStyle : null,
+    );
+    void openComplaint() => context.go('/keluhan/${complaint.id}');
+    final tile = ListTile(
+      focusNode: _tileFocus,
+      onTap: openComplaint,
+      title: enlarged ? roomAndTenant : description,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!enlarged) roomAndTenant,
+          Text(
+            '${complaint.property.name} · '
+            '${formatDate(complaint.createdAt.toLocal())}',
           ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text('Kamar ${complaint.room.number} · ${complaint.tenantName}'),
-              Text(
-                '${complaint.property.name} · '
-                '${formatDate(complaint.createdAt.toLocal())}',
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ComplaintBadge.status(complaint.status),
-                  if (complaint.classificationWithheld)
-                    const Text(_withheld)
-                  else if (classification != null) ...[
-                    Text(
-                      classification.category,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    ComplaintBadge.urgency(classification.urgency),
-                  ] else if (state != null)
-                    ComplaintBadge.classification(state),
-                ],
-              ),
+              ComplaintBadge.status(complaint.status),
+              if (complaint.classificationWithheld)
+                const Text(_withheld)
+              else if (classification != null) ...[
+                Text(
+                  classification.category,
+                  style: theme.textTheme.labelLarge,
+                ),
+                ComplaintBadge.urgency(classification.urgency),
+              ] else if (state != null)
+                ComplaintBadge.classification(state),
             ],
           ),
+        ],
+      ),
+    );
+    return Focus(
+      canRequestFocus: false,
+      includeSemantics: false,
+      onKeyEvent: _handleTab,
+      child: Card(
+        child: MergeSemantics(
+          child: enlarged
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    tile,
+                    InkWell(
+                      onTap: openComplaint,
+                      canRequestFocus: false,
+                      excludeFromSemantics: true,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: kMinInteractiveDimension,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            NiscalaSpacing.l,
+                            NiscalaSpacing.xs,
+                            NiscalaSpacing.xxl,
+                            NiscalaSpacing.s,
+                          ),
+                          child: description,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : tile,
         ),
       ),
     );
+  }
+}
+
+bool _isTraversalTab(KeyEvent event) {
+  final keyboard = HardwareKeyboard.instance;
+  return (event is KeyDownEvent || event is KeyRepeatEvent) &&
+      event.logicalKey == LogicalKeyboardKey.tab &&
+      !keyboard.isControlPressed &&
+      !keyboard.isAltPressed &&
+      !keyboard.isMetaPressed;
+}
+
+Future<void> _focusComplaintHeader(FocusNode? focus) async {
+  final target = focus?.context;
+  if (focus == null || target == null || !target.mounted) return;
+  focus.requestFocus();
+  final box = target.findRenderObject();
+  final viewport = RenderAbstractViewport.maybeOf(box);
+  if (box == null || viewport == null) return;
+  final pixels = Scrollable.of(target).position.pixels;
+  final start = viewport.getOffsetToReveal(box, 0).offset;
+  final end = viewport.getOffsetToReveal(box, 1).offset;
+  if (pixels < end || pixels > start) {
+    // When the header cannot fit, show the room and tenant first.
+    final alignToStart = pixels > start || end > start;
+    await Scrollable.ensureVisible(target, alignment: alignToStart ? 0 : 1);
   }
 }

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:niscala/core/api/api_failure.dart';
@@ -16,7 +19,7 @@ const _name = 'Nama lengkap (wajib)';
 const _phone = 'Nomor telepon (wajib)';
 const _conflict = ApiFailure(code: 'RESOURCE_VERSION_CONFLICT');
 const _conflictMessage =
-    'Data ini sudah diubah oleh pengguna lain. Data terbaru sudah dimuat ulang.';
+    'Data ini sudah diubah oleh pengguna lain. Perubahan Anda belum tersimpan.';
 
 Tenant _tenant({int version = 3, String name = 'Budi Santoso'}) => makeTenant(
   id: 't1',
@@ -130,17 +133,149 @@ void main() {
       expect(currentPath(tester), '/properti/p1/penyewa/t1');
     });
 
-    testWidgets(
-      'shows the message in a snack bar on the screen it returns to',
-      (tester) async {
-        await _pumpEdit(tester, conflictingRepo());
+    testWidgets('shows the message in a banner on the screen it returns to', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
 
-        await _submit(tester);
+      await _submit(tester);
 
-        expect(find.widgetWithText(SnackBar, _conflictMessage), findsOneWidget);
-        expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
-      },
-    );
+      expect(find.text(_conflictMessage), findsOneWidget);
+      expect(messageOfCode('RESOURCE_VERSION_CONFLICT'), _conflictMessage);
+    });
+
+    testWidgets('keeps the conflict visible until Tutup is tapped', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo());
+
+      await _submit(tester);
+      final destination = currentPath(tester);
+      await tester.pumpAndSettle(const Duration(minutes: 1));
+
+      expect(find.text(_conflictMessage), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_conflictMessage), findsNothing);
+      expect(currentPath(tester), destination);
+    });
+
+    testWidgets('dismissing the notice leaves a pending deletion active', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = conflictingRepo()..deleteScript.gate = gate;
+      await _pumpEdit(tester, repo);
+      await _submit(tester);
+
+      final delete = find.text('Hapus Penyewa');
+      expect(delete.hitTestable(), findsOneWidget);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, ['t1']);
+
+      final dismiss = find.text('Tutup');
+      expect(dismiss.hitTestable(), findsOneWidget);
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(find.text(_conflictMessage), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/properti/p1/penyewa');
+    });
+
+    testWidgets('a conflict returns keyboard focus to the visible notice', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      goTo(tester, '/properti/p1/penyewa/t1');
+      await tester.pumpAndSettle();
+      final edit = find.text('Ubah Data Penyewa');
+      await tester.ensureVisible(edit);
+      Focus.of(tester.element(edit)).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _submit(tester);
+
+      final notice = find.text(_conflictMessage);
+      expect(notice.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(notice)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final dismiss = find.text('Tutup');
+      expect(dismiss.hitTestable(), findsOneWidget);
+      expect(Focus.of(tester.element(dismiss)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(notice, findsNothing);
+      expect(Focus.of(tester.element(edit)).hasPrimaryFocus, isTrue);
+      expect(edit.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('tapping Tutup reveals the previously focused edit button', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      goTo(tester, '/properti/p1/penyewa/t1');
+      await tester.pumpAndSettle();
+      final edit = find.text('Ubah Data Penyewa');
+      await tester.ensureVisible(edit);
+      final editFocus = Focus.of(tester.element(edit));
+      editFocus.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _submit(tester);
+
+      final notice = find.text(_conflictMessage);
+      final dismiss = find.text('Tutup');
+      expect(Focus.of(tester.element(notice)).hasPrimaryFocus, isTrue);
+      expect(dismiss.hitTestable(), findsOneWidget);
+      expect(edit.hitTestable(), findsNothing);
+
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+
+      expect(notice, findsNothing);
+      expect(editFocus.hasPrimaryFocus, isTrue);
+      expect(edit.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('dismissal reveals restored focus above the viewport', (
+      tester,
+    ) async {
+      await _pumpEdit(tester, conflictingRepo(), largeText: true);
+      await _submit(tester);
+
+      final room = find.text('Kamar 08');
+      final roomFocus = Focus.of(tester.element(room));
+      roomFocus.requestFocus();
+      await tester.pumpAndSettle();
+      final dismiss = find.text('Tutup');
+      Focus.of(tester.element(dismiss)).requestFocus();
+      await tester.pumpAndSettle();
+
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(room.hitTestable(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(roomFocus.hasPrimaryFocus, isTrue);
+      expect(room.hitTestable(), findsOneWidget);
+    });
 
     testWidgets('shows the message once and shows no success snack bar', (
       tester,
@@ -184,9 +319,9 @@ void main() {
       repo.tenants[0] = _tenant(version: 5, name: 'Budi Terbaru');
       await _submit(tester);
 
-      await tester.pump(const Duration(seconds: 10));
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text(_conflictMessage), findsNothing);
       goTo(tester, '/properti/p1/penyewa/t1/ubah');
       await tester.pumpAndSettle();
       expect(labeledTextField(tester, _name).controller!.text, 'Budi Terbaru');
@@ -195,23 +330,40 @@ void main() {
       expect(repo.updatedVersions, [3, 5]);
     });
 
-    testWidgets('meets the accessibility guidelines with the snack bar', (
+    for (final largeText in [false, true]) {
+      testWidgets('explains a failed detail reload at large text: $largeText', (
+        tester,
+      ) async {
+        final repo = conflictingRepo();
+        await _pumpEdit(tester, repo, largeText: largeText);
+        repo.getScript.queue.add(const ApiFailure.network());
+
+        await _submit(tester);
+
+        expect(find.text(_conflictMessage), findsOneWidget);
+        expect(find.text('Coba lagi'), findsOneWidget);
+        await expectMeetsA11yGuidelines(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('meets the accessibility guidelines with the banner', (
       tester,
     ) async {
       await _pumpEdit(tester, conflictingRepo());
 
       await _submit(tester);
 
-      expect(find.widgetWithText(SnackBar, _conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       await expectMeetsA11yGuidelines(tester);
     });
 
-    testWidgets('fits at large text size with the snack bar', (tester) async {
+    testWidgets('fits at large text size with the banner', (tester) async {
       await _pumpEdit(tester, conflictingRepo(), largeText: true);
 
       await _submit(tester);
 
-      expect(find.widgetWithText(SnackBar, _conflictMessage), findsOneWidget);
+      expect(find.text(_conflictMessage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

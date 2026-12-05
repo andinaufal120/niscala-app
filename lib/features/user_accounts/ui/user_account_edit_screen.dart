@@ -114,12 +114,17 @@ class _EditFormState extends ConsumerState<_EditForm> {
         return;
       }
       _refresh();
-      final messenger = ScaffoldMessenger.of(context);
+      showVersionConflict(
+        ref,
+        VersionedResource.userAccount,
+        widget.accountId,
+        failure,
+      );
       context.go('/admin/${widget.accountId}');
-      showVersionConflict(messenger, failure);
       return;
     }
     if (!mounted) return;
+    clearVersionConflict(ref, VersionedResource.userAccount, widget.accountId);
     _refresh();
     context.go('/admin/${widget.accountId}');
   }
