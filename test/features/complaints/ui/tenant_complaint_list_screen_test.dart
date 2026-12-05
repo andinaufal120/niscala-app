@@ -608,16 +608,45 @@ void main() {
       expect(find.text(mawar), findsNothing);
     });
 
-    testWidgets('still lists the complaints when the leases fail to load', (
+    testWidgets('distinguishes similar complaints when leases fail to load', (
       tester,
     ) async {
       final leases = FakeLeaseRepository(leases: makeTwoLeases())
         ..script.always = const ApiFailure.network();
-      await pumpComplaintApp(tester, _repo(twoPlaces()), leases: leases);
+      const description = 'Lampu kamar mati.';
+      final repo = _repo([
+        makeComplaint(id: 'c1', description: description),
+        makeComplaint(
+          id: 'c2',
+          description: description,
+          propertyName: 'Kos Mawar',
+          roomNumber: '12',
+          roomId: 'r2',
+        ),
+        makeComplaint(id: 'c3', status: ComplaintStatus.done),
+      ]);
+      await pumpComplaintApp(tester, repo, leases: leases);
 
-      expect(find.text('Keran air bocor di Melati.'), findsOneWidget);
       expect(find.byType(ErrorView), findsNothing);
-      expect(find.text(melati), findsNothing);
+      expect(find.text(description), findsNWidgets(2));
+      for (final place in [melati, mawar]) {
+        final card = find.ancestor(
+          of: find.text(place),
+          matching: find.byType(Card),
+        );
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.text(description)),
+          findsOneWidget,
+        );
+      }
+      await expectMeetsA11yGuidelines(tester);
+
+      await tester.tap(filterChip('Selesai'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(melati), findsOneWidget);
+      expect(find.text(mawar), findsNothing);
     });
 
     testWidgets('meets the guidelines', (tester) async {
