@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
@@ -608,16 +609,45 @@ void main() {
       expect(find.text(mawar), findsNothing);
     });
 
-    testWidgets('still lists the complaints when the leases fail to load', (
+    testWidgets('distinguishes similar complaints when leases fail to load', (
       tester,
     ) async {
       final leases = FakeLeaseRepository(leases: makeTwoLeases())
         ..script.always = const ApiFailure.network();
-      await pumpComplaintApp(tester, _repo(twoPlaces()), leases: leases);
+      const description = 'Lampu kamar mati.';
+      final repo = _repo([
+        makeComplaint(id: 'c1', description: description),
+        makeComplaint(
+          id: 'c2',
+          description: description,
+          propertyName: 'Kos Mawar',
+          roomNumber: '12',
+          roomId: 'r2',
+        ),
+        makeComplaint(id: 'c3', status: ComplaintStatus.done),
+      ]);
+      await pumpComplaintApp(tester, repo, leases: leases);
 
-      expect(find.text('Keran air bocor di Melati.'), findsOneWidget);
       expect(find.byType(ErrorView), findsNothing);
-      expect(find.text(melati), findsNothing);
+      expect(find.text(description), findsNWidgets(2));
+      for (final place in [melati, mawar]) {
+        final card = find.ancestor(
+          of: find.text(place),
+          matching: find.byType(Card),
+        );
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.text(description)),
+          findsOneWidget,
+        );
+      }
+      await expectMeetsA11yGuidelines(tester);
+
+      await tester.tap(filterChip('Selesai'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(melati), findsOneWidget);
+      expect(find.text(mawar), findsNothing);
     });
 
     testWidgets('meets the guidelines', (tester) async {
@@ -798,6 +828,52 @@ void main() {
   });
 
   group('accessibility', () {
+    testWidgets('shows the full complaint and opens it at large text size', (
+      tester,
+    ) async {
+      const description =
+          'Air merembes dari langit-langit kamar mandi setiap kali hujan. '
+          'Lantai menjadi licin, terutama di depan pintu kamar.';
+      await pumpComplaintApp(
+        tester,
+        _repo([makeComplaint(id: 'long', description: description)]),
+        largeText: true,
+      );
+
+      final text = find.text(description);
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      final start = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 1),
+      );
+      final end = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: description.length - 1,
+          extentOffset: description.length,
+        ),
+      );
+      expect(start, isNotEmpty);
+      expect(end, isNotEmpty);
+      expect(end.last.top, greaterThan(start.first.top));
+      expect(end.last.bottom, lessThanOrEqualTo(paragraph.size.height));
+
+      await Scrollable.ensureVisible(tester.element(text), alignment: 1);
+      await tester.pumpAndSettle();
+
+      final lastGlyph = paragraph.localToGlobal(end.last.toRect().center);
+      final list = find.descendant(
+        of: find.byType(TenantComplaintListScreen),
+        matching: find.byType(ListView),
+      );
+      expect(tester.getRect(list).contains(lastGlyph), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await tester.tapAt(lastGlyph);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+      expect(currentPath(tester), '/penyewa/keluhan/long');
+    });
+
     final states = <String, FakeComplaintRepository Function()>{
       'loaded': _repo,
       'with a single complaint': () => _repo([_sample().first]),

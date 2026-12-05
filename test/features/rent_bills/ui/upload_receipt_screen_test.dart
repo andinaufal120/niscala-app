@@ -754,24 +754,25 @@ void main() {
 
     Future<({FakeRentBillRepository repo, FakeImageChooser picker})> conflicted(
       WidgetTester tester, {
-      required bool stillUploadable,
+      RentBill? refreshedBill,
+      ApiFailure failure = conflict,
     }) async {
       final s = _setup();
-      s.repo.uploadScript.queue.add(conflict);
+      s.repo.uploadScript.queue.add(failure);
       await _open(tester, s);
       await _pick(tester, s.picker, jpegFile());
-      if (!stillUploadable) {
-        s.repo.bills[0] = makeRentBill(
-          id: 'b1',
-          status: PaymentStatus.awaitingVerification,
-        );
+      if (refreshedBill != null) {
+        s.repo.bills[0] = refreshedBill;
       }
       await _submit(tester);
       return s;
     }
 
+    RentBill awaitingVerification() =>
+        makeRentBill(status: PaymentStatus.awaitingVerification);
+
     testWidgets('loads the bill again', (tester) async {
-      final s = await conflicted(tester, stillUploadable: false);
+      final s = await conflicted(tester, refreshedBill: awaitingVerification());
 
       expect(s.repo.getCalls, 2);
     });
@@ -779,7 +780,7 @@ void main() {
     testWidgets('hides the upload actions when the bill is no longer open', (
       tester,
     ) async {
-      await conflicted(tester, stillUploadable: false);
+      await conflicted(tester, refreshedBill: awaitingVerification());
 
       for (final label in [_camera, _gallery, _send, 'Salin nomor rekening']) {
         expect(find.text(label), findsNothing, reason: label);
@@ -787,19 +788,92 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tells to pay cash when the bill is no longer open', (
+    for (final (status, label) in [
+      (PaymentStatus.awaitingVerification, 'Menunggu Verifikasi'),
+      (PaymentStatus.paid, 'Lunas'),
+    ]) {
+      for (final withoutBankAccount in [false, true]) {
+        final accountState = withoutBankAccount ? 'without' : 'with';
+        testWidgets(
+          'shows $label after a conflict $accountState a bank account',
+          (tester) async {
+            final s = await conflicted(
+              tester,
+              refreshedBill: makeRentBill(
+                status: status,
+                withoutBankAccount: withoutBankAccount,
+              ),
+            );
+
+            expect(s.repo.getCalls, 2);
+            expect(find.text(label), findsOneWidget);
+            expect(find.textContaining(_cashHint), findsNothing);
+            expect(
+              find.text(errorMessage('RENT_BILL_NOT_UPLOADABLE')),
+              findsOneWidget,
+            );
+            expect(currentPath(tester), uploadPath('b1'));
+          },
+        );
+      }
+    }
+
+    testWidgets('a missing-bank conflict never tells a tenant to repay', (
       tester,
     ) async {
-      await conflicted(tester, stillUploadable: false);
+      await conflicted(
+        tester,
+        failure: const ApiFailure(
+          code: 'PROPERTY_BANK_ACCOUNT_MISSING',
+          statusCode: 409,
+        ),
+        refreshedBill: makeRentBill(
+          status: PaymentStatus.paid,
+          withoutBankAccount: true,
+        ),
+      );
 
-      expect(find.textContaining(_cashHint), findsAtLeastNWidgets(1));
-      expect(currentPath(tester), uploadPath('b1'));
+      expect(find.text('Lunas'), findsOneWidget);
+      expect(
+        find.text(errorMessage('PROPERTY_BANK_ACCOUNT_MISSING')),
+        findsOneWidget,
+      );
+      expect(find.textContaining(_cashHint), findsNothing);
     });
+
+    testWidgets('tells to pay cash when the open bill loses its bank account', (
+      tester,
+    ) async {
+      await conflicted(
+        tester,
+        refreshedBill: makeRentBill(withoutBankAccount: true),
+      );
+
+      expect(find.textContaining(_cashHint), findsOneWidget);
+      expect(find.text(_send), findsNothing);
+    });
+
+    testWidgets(
+      'an open but ineligible bill with an account shows the conflict',
+      (tester) async {
+        await conflicted(
+          tester,
+          refreshedBill: makeRentBill(canUploadReceipt: false),
+        );
+
+        expect(
+          find.text(errorMessage('RENT_BILL_NOT_UPLOADABLE')),
+          findsOneWidget,
+        );
+        expect(find.textContaining(_cashHint), findsNothing);
+        expect(find.text(_send), findsNothing);
+      },
+    );
 
     testWidgets('keeps the controls when the bill can still be uploaded to', (
       tester,
     ) async {
-      final s = await conflicted(tester, stillUploadable: true);
+      final s = await conflicted(tester);
 
       expect(s.repo.getCalls, 2);
       for (final label in [_camera, _gallery, _send]) {
@@ -828,7 +902,7 @@ void main() {
     testWidgets('meets the accessibility guidelines after the refresh', (
       tester,
     ) async {
-      await conflicted(tester, stillUploadable: false);
+      await conflicted(tester, refreshedBill: awaitingVerification());
 
       await expectMeetsA11yGuidelines(tester);
     });
@@ -844,8 +918,12 @@ void main() {
             isCurrent: false,
             withoutBankAccount: true,
           ),
-      'a current bill the API marks not uploadable': () =>
-          makeRentBill(isCurrent: true, canUploadReceipt: false),
+      'a rejected bill of a property without a bank account': () =>
+          makeRentBill(
+            status: PaymentStatus.rejected,
+            rejectionReason: 'Foto buram.',
+            withoutBankAccount: true,
+          ),
     };
     for (final entry in cases.entries) {
       testWidgets('${entry.key} hides the transfer and upload actions', (
@@ -872,6 +950,19 @@ void main() {
         expect(find.textContaining(_cashHint), findsAtLeastNWidgets(1));
       });
     }
+
+    testWidgets('shows status for an ineligible unpaid bill with an account', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _setup(bills: [makeRentBill(canUploadReceipt: false)]),
+      );
+
+      expect(find.text('Belum Bayar'), findsOneWidget);
+      expect(find.textContaining(_cashHint), findsNothing);
+      expect(find.text(_send), findsNothing);
+    });
 
     testWidgets('a bill that can be uploaded to has no cash hint', (
       tester,

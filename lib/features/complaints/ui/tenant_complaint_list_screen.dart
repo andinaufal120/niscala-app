@@ -49,8 +49,9 @@ class _TenantComplaintListScreenState
   @override
   Widget build(BuildContext context) {
     final complaints = ref.watch(complaintListProvider);
-    // A failed lease request only hides the room of each complaint.
-    final showPlace = (ref.watch(myLeasesProvider).value?.length ?? 0) > 1;
+    final leases = ref.watch(myLeasesProvider);
+    final leaseCount = leases.value?.length;
+    final showPlace = leaseCount == null ? leases.hasError : leaseCount > 1;
     // The Ajukan action keeps its place in every state, so the header does not
     // change size. It is shown only when there are complaints.
     final ajukan = FilledButton(
@@ -155,11 +156,7 @@ class _ComplaintRow extends StatelessWidget {
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.go('/penyewa/keluhan/${complaint.id}'),
-          title: Text(
-            complaint.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: Text(complaint.description),
           subtitle: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

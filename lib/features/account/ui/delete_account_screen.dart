@@ -22,7 +22,8 @@ const _outcomeHeading = 'Yang akan terjadi';
 const _outcomes = [
   'Profil, email, dan metode masuk dihapus.',
   'Semua perangkat dikeluarkan.',
-  'Catatan transaksi dapat disimpan sesuai kewajiban hukum.',
+  'Tagihan, bukti pembayaran, dan keluhan tetap disimpan oleh pengelola '
+      'properti tanpa menyebut identitas Anda.',
 ];
 const _ownerOutcome =
     'Data properti Anda dihapus permanen 90 hari setelah akun dihapus.';

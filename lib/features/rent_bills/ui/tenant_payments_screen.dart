@@ -24,8 +24,9 @@ class TenantPaymentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = history ? paidRentBillsProvider : activeRentBillsProvider;
     final bills = ref.watch(provider);
-    // A failed lease request only hides the room of each bill.
-    final showPlace = (ref.watch(myLeasesProvider).value?.length ?? 0) > 1;
+    final leases = ref.watch(myLeasesProvider);
+    final leaseCount = leases.value?.length;
+    final showPlace = leaseCount == null ? leases.hasError : leaseCount > 1;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,9 +102,6 @@ class _BillCard extends StatelessWidget {
     final theme = Theme.of(context);
     final status = bill.payment.status;
     final reason = bill.payment.rejectionReason;
-    final canPayCash =
-        !bill.canUploadReceipt &&
-        (status == PaymentStatus.unpaid || status == PaymentStatus.rejected);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(NiscalaSpacing.l),
@@ -144,7 +142,6 @@ class _BillCard extends StatelessWidget {
                     ),
                   if (status == PaymentStatus.rejected && reason != null)
                     Text('Alasan ditolak: $reason'),
-                  if (canPayCash) const Text('Bayar tunai ke pengelola kost'),
                 ],
               ),
             ),
