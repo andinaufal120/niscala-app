@@ -156,11 +156,7 @@ class _ComplaintRow extends StatelessWidget {
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.go('/penyewa/keluhan/${complaint.id}'),
-          title: Text(
-            complaint.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: Text(complaint.description),
           subtitle: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
