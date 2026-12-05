@@ -457,6 +457,37 @@ void main() {
       expect(firstFilter.hitTestable(), findsOneWidget);
     });
 
+    testWidgets(
+      'Tab from the last complaint reveals the first filter sideways',
+      (tester) async {
+        await _open(tester, _repo([makeComplaint()]), largeText: true);
+        final firstFilter = find.text('Semua');
+        final lastFilter = find.text('Selesai');
+        final heading = find.text('Kamar 08 · Budi Santoso');
+        final firstFocus = Focus.of(tester.element(firstFilter));
+        firstFocus.requestFocus();
+        await tester.pumpAndSettle();
+
+        for (var i = 0; i < 3; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+        expect(Focus.of(tester.element(lastFilter)).hasPrimaryFocus, isTrue);
+        expect(lastFilter.hitTestable(), findsOneWidget);
+        expect(firstFilter.hitTestable(), findsNothing);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(heading)).hasPrimaryFocus, isTrue);
+        expect(heading.hitTestable(), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        expect(firstFocus.hasPrimaryFocus, isTrue);
+        expect(firstFilter.hitTestable(), findsOneWidget);
+      },
+    );
+
     testWidgets('Shift+Tab reveals the mounted last complaint header', (
       tester,
     ) async {
