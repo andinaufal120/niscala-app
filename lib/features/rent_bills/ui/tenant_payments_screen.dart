@@ -15,20 +15,14 @@ import 'package:niscala_api/api.dart';
 const _payments = '/penyewa/pembayaran';
 
 /// The tenant's rent bills: the ones that still need action, or the paid ones.
-class TenantPaymentsScreen extends ConsumerStatefulWidget {
-  const TenantPaymentsScreen({super.key});
+class TenantPaymentsScreen extends ConsumerWidget {
+  const TenantPaymentsScreen({super.key, this.history = false});
+
+  final bool history;
 
   @override
-  ConsumerState<TenantPaymentsScreen> createState() =>
-      _TenantPaymentsScreenState();
-}
-
-class _TenantPaymentsScreenState extends ConsumerState<TenantPaymentsScreen> {
-  var _history = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = _history ? paidRentBillsProvider : activeRentBillsProvider;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = history ? paidRentBillsProvider : activeRentBillsProvider;
     final bills = ref.watch(provider);
     // A failed lease request only hides the room of each bill.
     final showPlace = (ref.watch(myLeasesProvider).value?.length ?? 0) > 1;
@@ -50,13 +44,13 @@ class _TenantPaymentsScreenState extends ConsumerState<TenantPaymentsScreen> {
               children: [
                 ChoiceChip(
                   label: const Text('Tagihan aktif'),
-                  selected: !_history,
-                  onSelected: (_) => setState(() => _history = false),
+                  selected: !history,
+                  onSelected: (_) => context.go(_payments),
                 ),
                 ChoiceChip(
                   label: const Text('Riwayat'),
-                  selected: _history,
-                  onSelected: (_) => setState(() => _history = true),
+                  selected: history,
+                  onSelected: (_) => context.go('$_payments?tab=riwayat'),
                 ),
               ],
             ),
@@ -73,7 +67,7 @@ class _TenantPaymentsScreenState extends ConsumerState<TenantPaymentsScreen> {
               ),
               data: (items) => items.isEmpty
                   ? EmptyState(
-                      message: _history
+                      message: history
                           ? 'Belum ada riwayat pembayaran.'
                           : 'Tidak ada tagihan aktif.',
                     )

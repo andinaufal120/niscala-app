@@ -46,6 +46,7 @@ import 'package:niscala/features/rent_bills/ui/receipt_view_screen.dart';
 import 'package:niscala/features/rent_bills/ui/rent_bill_detail_screen.dart';
 import 'package:niscala/features/rent_bills/ui/tenant_payment_history_screen.dart';
 import 'package:niscala/features/rent_bills/ui/tenant_payments_screen.dart';
+import 'package:niscala/features/rent_bills/ui/tenant_rent_bill_detail_screen.dart';
 import 'package:niscala/features/rent_bills/ui/upload_receipt_screen.dart';
 import 'package:niscala/features/rooms/ui/room_detail_screen.dart';
 import 'package:niscala/features/rooms/ui/room_form_screen.dart';
@@ -701,18 +702,39 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
           ]),
-          _nestedBranch(_tenantPayments, const TenantPaymentsScreen(), [
-            _subPage(
-              path: 'unggah/:id',
-              builder: (context, state) =>
-                  UploadReceiptScreen(billId: state.pathParameters['id']!),
-            ),
-            _subPage(
-              path: 'bukti/:id',
-              builder: (context, state) =>
-                  ReceiptViewScreen(billId: state.pathParameters['id']!),
-            ),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: _tenantPayments,
+                builder: (context, state) => TenantPaymentsScreen(
+                  history: state.uri.queryParameters['tab'] == 'riwayat',
+                ),
+                routes: [
+                  _subPage(
+                    path: 'tagihan/:id',
+                    builder: (context, state) {
+                      final id = state.pathParameters['id']!;
+                      return TenantRentBillDetailScreen(
+                        key: ValueKey(id),
+                        billId: id,
+                      );
+                    },
+                  ),
+                  _subPage(
+                    path: 'unggah/:id',
+                    builder: (context, state) => UploadReceiptScreen(
+                      billId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  _subPage(
+                    path: 'bukti/:id',
+                    builder: (context, state) =>
+                        ReceiptViewScreen(billId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _accountBranch('/penyewa/akun', showLease: true),
         ],
       ),
