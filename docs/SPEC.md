@@ -180,7 +180,7 @@ Tenant *Beranda*: a greeting with the tenant's name and, for each active lease, 
 *Akun (Account)*, for every role: profile; security (Google and local password, active devices (UC-37), change password (UC-38)); help; notifications; log out. Every role except Admin also has *Kebijakan Privasi (Privacy policy)*, which opens `https://niscala.andinaufal.com/privacy/` in the browser, and *Hapus Akun (Delete account)* (UC-39). In addition:
 - Owner: *Langganan (Subscription)*.
 - Manager: their assigned properties, read-only.
-- Tenant: room and lease details of each active lease (UC-01).
+- Tenant: room and lease details of each active lease (UC-01). *Bantuan (Help)* opens an email draft to `hello@niscala.andinaufal.com`.
 
 ## 7. Account access
 
@@ -465,3 +465,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 23-11-2026 | *Akun* has *Kebijakan Privasi*, which opens the policy published at https://niscala.andinaufal.com/privacy/ in the browser (§6a). | — |
 | 05-12-2026 | UC-05 limits cash guidance to bills that still need payment and have no bank account, and shows the refreshed bill status if upload becomes unavailable. | NKMA-129 |
 | 05-12-2026 | UC-06 specifies that the Tenant notification action opens the current detail for the named bill. | NKMA-130 |
+| 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |

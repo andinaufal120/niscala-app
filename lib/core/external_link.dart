@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// The published privacy policy page.
 final privacyPolicyUri = Uri.parse('https://niscala.andinaufal.com/privacy/');
 
-/// Opens web pages in the browser outside the app.
+/// Opens links in other apps.
 abstract interface class ExternalLinkOpener {
   /// Opens [uri] in an app outside Niscala. Returns whether it was opened.
   Future<bool> open(Uri uri);
