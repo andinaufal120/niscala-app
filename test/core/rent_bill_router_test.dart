@@ -7,6 +7,7 @@ const _paths = [
   '/penyewa/pembayaran',
   '/penyewa/pembayaran/unggah/b1',
   '/penyewa/pembayaran/bukti/b1',
+  '/penyewa/pembayaran/tagihan/b1',
 ];
 
 SessionState _signedIn(UserRole role, {bool verified = true}) =>

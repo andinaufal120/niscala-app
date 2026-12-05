@@ -33,11 +33,11 @@ Notification _receipt({String id = 'n1', bool read = false}) {
   );
 }
 
-Notification _bill(NotificationType type) {
+Notification _bill(NotificationType type, {String billId = 'b1'}) {
   final place = makeNotificationPlace();
   return makeNotification(
     type: type,
-    rentBill: makeNotificationRentBill(),
+    rentBill: makeNotificationRentBill(rentBillId: billId),
     tenant: place.tenant,
     room: place.room,
     property: place.property,
@@ -69,6 +69,7 @@ Future<void> _openDetail(
   WidgetTester tester,
   FakeNotificationRepository repo, {
   UserRole role = _owner,
+  FakeRentBillRepository? rentBills,
   String id = 'n1',
   bool settle = true,
   bool largeText = false,
@@ -76,6 +77,7 @@ Future<void> _openDetail(
   tester,
   repo,
   role: role,
+  rentBills: rentBills,
   path: notificationPath(role, id),
   settle: settle,
   largeText: largeText,
@@ -511,15 +513,40 @@ void main() {
       NotificationType.billOverdue,
       NotificationType.paymentStatusChanged,
     ]) {
-      testWidgets('Lihat tagihan of $type opens the payments of a tenant', (
+      testWidgets('Lihat tagihan of $type opens the specific tenant bill', (
         tester,
       ) async {
-        await _openDetail(tester, _repo([_bill(type)]), role: _tenant);
+        final rentBills = FakeRentBillRepository(
+          bills: [
+            makeRentBill(),
+            makeRentBill(
+              id: 'notified-bill',
+              amount: 970000,
+              status: PaymentStatus.paid,
+            ),
+          ],
+        );
+        await _openDetail(
+          tester,
+          _repo([_bill(type, billId: 'notified-bill')]),
+          role: _tenant,
+          rentBills: rentBills,
+        );
 
         await tester.tap(buttonLabelled('Lihat tagihan'));
         await tester.pumpAndSettle();
 
-        expect(currentPath(tester), '/penyewa/pembayaran');
+        expect(pushedPath(tester), '/penyewa/pembayaran/tagihan/notified-bill');
+        expect(rentBills.calls, contains('get:notified-bill'));
+        expect(find.text('Rp970.000'), findsOneWidget);
+        expect(find.text('Lunas'), findsOneWidget);
+        expect(find.text('Rp800.000'), findsNothing);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(currentPath(tester), notificationPath(_tenant, 'n1'));
+        expect(appBarTitle('Detail Notifikasi'), findsOneWidget);
       });
     }
 

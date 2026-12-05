@@ -386,14 +386,28 @@ void main() {
       expect(find.text(_history), findsOneWidget);
     });
 
-    testWidgets('opens the payments tab from the history link', (tester) async {
-      await _open(tester);
+    testWidgets('opens Riwayat directly from the history link', (tester) async {
+      final bills = FakeRentBillRepository(
+        bills: [
+          makeRentBill(id: 'unpaid', amount: 800000),
+          makeRentBill(id: 'paid', amount: 910000, status: PaymentStatus.paid),
+        ],
+      );
+      await _open(tester, rentBills: bills);
 
       await tester.tap(find.text(_history));
       await tester.pumpAndSettle();
 
-      expect(currentPath(tester), '/penyewa/pembayaran');
       expect(find.byType(TenantPaymentsScreen), findsOneWidget);
+      expect(bills.listedStatuses.last, [PaymentStatus.paid]);
+      expect(find.text('Rp910.000'), findsOneWidget);
+      expect(find.text('Rp800.000'), findsNothing);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Riwayat'))
+            .selected,
+        isTrue,
+      );
     });
 
     testWidgets('shows a progress indicator while the bills load', (
