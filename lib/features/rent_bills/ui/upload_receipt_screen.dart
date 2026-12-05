@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
+import 'package:niscala/features/rent_bills/payment_labels.dart';
 import 'package:niscala_api/api.dart';
 
 const _chooseFirst = 'Pilih bukti transfer terlebih dahulu.';
@@ -24,8 +25,8 @@ const _tooLarge = ApiFailure(code: 'RECEIPT_TOO_LARGE');
 /// is shown in a banner.
 const _fileFailures = {'RECEIPT_TYPE_INVALID', 'RECEIPT_TOO_LARGE'};
 
-/// Sends the transfer receipt of one bill. A bill that cannot be uploaded to
-/// only shows the amount and tells the tenant to pay cash.
+/// Sends a transfer receipt for one bill and shows the current status when
+/// upload is unavailable.
 class UploadReceiptScreen extends ConsumerStatefulWidget {
   const UploadReceiptScreen({super.key, required this.billId});
 
@@ -68,7 +69,9 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
 
   Future<void> _submit() async {
     final file = _file;
-    if (_busy) return;
+    if (_busy || ref.read(rentBillDetailProvider(widget.billId)).isLoading) {
+      return;
+    }
     if (file == null) {
       setState(() => _fileError = _chooseFirst);
       return;
@@ -117,7 +120,7 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
       child: Scaffold(
         appBar: const DetailAppBar(title: 'Unggah Bukti'),
         body: bill.when(
-          skipLoadingOnReload: true,
+          skipLoadingOnRefresh: false,
           loading: () => const Center(
             child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
           ),
@@ -136,6 +139,10 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
     final account = bill.bankAccount;
     final theme = Theme.of(context);
     final canUpload = bill.canUploadReceipt && account != null;
+    final status = bill.payment.status;
+    final showCashGuidance =
+        account == null &&
+        (status == PaymentStatus.unpaid || status == PaymentStatus.rejected);
     final body = SingleChildScrollView(
       padding: const EdgeInsets.all(NiscalaSpacing.gutter),
       child: Column(
@@ -160,17 +167,15 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
                   style: theme.textTheme.bodySmall,
                 ),
                 if (canUpload)
-                  _CopyButton(label: 'Salin jumlah', text: '${bill.amount}'),
+                  _CopyButton(label: 'Salin jumlah', text: '${bill.amount}')
+                else
+                  PaymentBadge(status),
               ],
             ),
           ),
           formGap,
-          if (account == null || !bill.canUploadReceipt)
-            const Text(
-              'Transfer tidak tersedia untuk tagihan ini. '
-              'Bayar tunai ke pengelola kost.',
-            )
-          else ...[
+          if (showCashGuidance) const Text('Bayar tunai ke pengelola kost.'),
+          if (canUpload) ...[
             SectionCard(
               title: 'Rekening tujuan',
               child: Column(
