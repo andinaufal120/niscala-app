@@ -181,16 +181,45 @@ void main() {
       expect(find.text(mawar), findsNothing);
     });
 
-    testWidgets('still lists the bills when the leases fail to load', (
+    testWidgets('distinguishes similar bills when the leases fail to load', (
       tester,
     ) async {
       final leases = severalLeases()
         ..script.always = const ApiFailure.network();
-      await pumpRentBillApp(tester, twoPlaces(), leases: leases);
+      final repo = FakeRentBillRepository(
+        bills: [
+          makeRentBill(id: 'b1'),
+          makeRentBill(
+            id: 'b2',
+            propertyName: 'Kos Mawar',
+            roomNumber: '12',
+            roomId: 'r2',
+          ),
+          makeRentBill(id: 'b3', status: PaymentStatus.paid),
+        ],
+      );
+      await pumpRentBillApp(tester, repo, leases: leases);
 
-      expect(find.text('Rp800.000'), findsOneWidget);
       expect(find.byType(ErrorView), findsNothing);
-      expect(find.text(melati), findsNothing);
+      expect(find.text('Rp800.000'), findsNWidgets(2));
+      for (final place in [melati, mawar]) {
+        final card = find.ancestor(
+          of: find.text(place),
+          matching: find.byType(Card),
+        );
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.text('Rp800.000')),
+          findsOneWidget,
+        );
+      }
+      await expectMeetsA11yGuidelines(tester);
+
+      await tester.tap(find.text(_history));
+      await tester.pumpAndSettle();
+
+      expect(inBill('Rp800.000', find.text(melati)), findsOneWidget);
+      expect(find.text(mawar), findsNothing);
     });
 
     testWidgets('meets the guidelines', (tester) async {
@@ -891,50 +920,42 @@ void main() {
   });
 
   group('cash hint', () {
-    testWidgets('an unpaid bill that cannot be uploaded to tells to pay cash', (
-      tester,
-    ) async {
+    testWidgets('an ineligible unpaid bill has no cash hint', (tester) async {
       await pumpRentBillApp(tester, sampleRepo());
 
-      expect(inBill('Rp820.000', find.text(_cashHint)), findsOneWidget);
+      expect(inBill('Rp820.000', find.text(_cashHint)), findsNothing);
     });
 
-    testWidgets(
-      'a rejected bill that cannot be uploaded to tells to pay cash',
-      (tester) async {
-        await pumpRentBillApp(
-          tester,
-          FakeRentBillRepository(
-            bills: [
-              makeRentBill(
-                status: PaymentStatus.rejected,
-                rejectionReason: 'Foto buram.',
-                canUploadReceipt: false,
-                daysOverdue: 9,
-              ),
-            ],
-          ),
-        );
+    testWidgets('an ineligible rejected bill has no cash hint', (tester) async {
+      await pumpRentBillApp(
+        tester,
+        FakeRentBillRepository(
+          bills: [
+            makeRentBill(
+              status: PaymentStatus.rejected,
+              rejectionReason: 'Foto buram.',
+              canUploadReceipt: false,
+              daysOverdue: 9,
+            ),
+          ],
+        ),
+      );
 
-        expect(find.text(_cashHint), findsOneWidget);
-        expect(find.text(_reupload), findsNothing);
-      },
-    );
+      expect(find.text(_cashHint), findsNothing);
+      expect(find.text(_reupload), findsNothing);
+    });
 
-    testWidgets(
-      'a current bill with canUploadReceipt false tells to pay cash',
-      (tester) async {
-        await pumpRentBillApp(
-          tester,
-          FakeRentBillRepository(
-            bills: [makeRentBill(isCurrent: true, canUploadReceipt: false)],
-          ),
-        );
+    testWidgets('an ineligible current bill has no cash hint', (tester) async {
+      await pumpRentBillApp(
+        tester,
+        FakeRentBillRepository(
+          bills: [makeRentBill(isCurrent: true, canUploadReceipt: false)],
+        ),
+      );
 
-        expect(find.text(_cashHint), findsOneWidget);
-        expect(find.text(_transfer), findsNothing);
-      },
-    );
+      expect(find.text(_cashHint), findsNothing);
+      expect(find.text(_transfer), findsNothing);
+    });
 
     testWidgets('an earlier bill with canUploadReceipt true has no cash hint', (
       tester,
@@ -956,7 +977,7 @@ void main() {
     });
 
     testWidgets(
-      'an overdue earlier bill without bank account tells to pay cash',
+      'an overdue bill does not imply cash payment from its summary',
       (tester) async {
         await pumpRentBillApp(
           tester,
@@ -971,25 +992,22 @@ void main() {
           ),
         );
 
-        expect(find.text(_cashHint), findsOneWidget);
+        expect(find.text(_cashHint), findsNothing);
         expect(find.text(_transfer), findsNothing);
       },
     );
 
-    testWidgets(
-      'a bill of a property without a bank account tells to pay cash',
-      (tester) async {
-        await pumpRentBillApp(
-          tester,
-          FakeRentBillRepository(
-            bills: [makeRentBill(withoutBankAccount: true)],
-          ),
-        );
+    testWidgets('an unpaid bill does not imply cash payment from its summary', (
+      tester,
+    ) async {
+      await pumpRentBillApp(
+        tester,
+        FakeRentBillRepository(bills: [makeRentBill(withoutBankAccount: true)]),
+      );
 
-        expect(find.text(_cashHint), findsOneWidget);
-        expect(find.text(_transfer), findsNothing);
-      },
-    );
+      expect(find.text(_cashHint), findsNothing);
+      expect(find.text(_transfer), findsNothing);
+    });
 
     testWidgets('a bill that can be uploaded to has no cash hint', (
       tester,

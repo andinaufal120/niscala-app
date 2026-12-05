@@ -233,11 +233,11 @@ List of bills/payments with status (§5), period, amount and due date. Filters: 
 
 **UC-05 Upload transfer receipt** (FR-07) · Tenant · from a bill that is *Belum Bayar* or *Ditolak*, on *Pembayaran* or *Beranda* → *Unggah Bukti (Upload receipt)*
 The screen shows the property's bank account and the amount to transfer. Pick an image from the gallery or the camera → submit. Images only: JPG or PNG, at most 5 MB; anything else gets a field error. Camera photos are re-encoded to JPEG before upload, because many Android cameras save HEIC. On success the status becomes *Menunggu Verifikasi*.
-If the property has no bank account, the transfer and upload actions are hidden and the tenant is told to pay cash to management.
+If a bill still needs payment and the property has no bank account, hide transfer and upload actions and tell the tenant to pay cash to management. If an open upload becomes unavailable because the bill’s status changes, show the refreshed bill status and any applicable Indonesian error message.
 The upload action is shown only when the API marks the bill as uploadable. This includes overdue bills from earlier periods: whether a bill belongs to the current period does not affect the action. A file of the wrong type or over the size limit, and a bill that is no longer uploadable, show their own Indonesian message mapped from the error code.
 
 **UC-06 View notifications** (FR-08) · Tenant, Owner, Manager · *Akun → Notifikasi (Account → Notifications)*
-In-app list, newest first, unread ones marked, with the unread count and *Tandai semua dibaca (Mark all read)*. The API decides which notification types each role receives. Opening one marks it read and shows the facts it carries (period, amount, status and reason; complaint and handling note; tenant, room, property), with a path to the related bill or complaint. Empty state if none.
+In-app list, newest first, unread ones marked, with the unread count and *Tandai semua dibaca (Mark all read)*. The API decides which notification types each role receives. Opening one marks it read and shows the facts it carries (period, amount, status and reason; complaint and handling note; tenant, room, property), with a path to the related bill or complaint. For a Tenant, *Lihat tagihan (View bill)* opens the detail of the bill named in the notification and fetches its current data. Empty state if none.
 *Pengaturan Notifikasi (Notification settings)*: one push switch per category the API returns for the role; the new-complaint category also has a scope (all urgencies or high urgency only). Settings control push only; every notification still appears in the list.
 
 ### 8.2 Management (Pemilik Kost and Pengelola Kost)
@@ -463,4 +463,6 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 23-11-2026 | UC-32 rewritten for Google Play Billing: the purchase sheet, verification of the purchase token by the API and the order outcomes; TBD-3 removed because the backend decided it. | NKMA-78 |
 | 23-11-2026 | The invitation QR screen raises the screen brightness while it is open (UC-18, also used by UC-27). | — |
 | 23-11-2026 | *Akun* has *Kebijakan Privasi*, which opens the policy published at https://niscala.andinaufal.com/privacy/ in the browser (§6a). | — |
+| 05-12-2026 | UC-05 limits cash guidance to bills that still need payment and have no bank account, and shows the refreshed bill status if upload becomes unavailable. | NKMA-129 |
+| 05-12-2026 | UC-06 specifies that the Tenant notification action opens the current detail for the named bill. | NKMA-130 |
 | 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |

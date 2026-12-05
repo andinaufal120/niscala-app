@@ -32,6 +32,7 @@ Future<void> pumpNotificationApp(
   WidgetTester tester,
   FakeNotificationRepository repo, {
   UserRole role = UserRole.owner,
+  FakeRentBillRepository? rentBills,
   String? path,
   bool settle = true,
   bool largeText = false,
@@ -39,6 +40,7 @@ Future<void> pumpNotificationApp(
   final app = buildTestApp(
     store: InMemorySessionStore(storedSession(role: role)),
     notifications: repo,
+    rentBills: rentBills,
   );
   if (largeText) {
     await pumpAtLargeText(tester, app);

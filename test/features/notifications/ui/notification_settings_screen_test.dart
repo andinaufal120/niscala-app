@@ -493,6 +493,86 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
+    testWidgets('keeps tenant switches at the values being saved', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = _tenantRepo()..updateSettingsScript.gate = gate;
+      await _open(tester, repo, role: _tenant);
+
+      const billingLabel = 'Tagihan dan pengingat';
+      await tester.tap(switchTile(billingLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(_save);
+      await tester.pump();
+
+      await tester.tap(switchTile(billingLabel));
+      await tester.pump();
+      expect(isSwitchOn(tester, billingLabel), isFalse);
+      expect(repo.updateSettingsCalls, 1);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      final sentBilling = repo.updated.single.singleWhere(
+        (item) => item.category == NotificationCategory.billing,
+      );
+      expect(sentBilling.pushEnabled, isFalse);
+      expect(isSwitchOn(tester, billingLabel), isFalse);
+      expect(find.text(_saved), findsOneWidget);
+
+      await tester.tap(switchTile(billingLabel));
+      await tester.pumpAndSettle();
+      expect(isSwitchOn(tester, billingLabel), isTrue);
+    });
+
+    testWidgets(
+      'makes the management draft editable again after a failed save',
+      (tester) async {
+        final gate = Completer<void>();
+        final repo = _managementRepo()
+          ..updateSettingsScript.gate = gate
+          ..updateSettingsScript.queue.add(const ApiFailure.network());
+        await _open(tester, repo);
+
+        const overdueLabel = 'Tagihan terlambat';
+        const highOnlyLabel = 'Hanya urgensi tinggi';
+        await tester.tap(switchTile(overdueLabel));
+        await tester.pumpAndSettle();
+        await tester.tap(_save);
+        await tester.pump();
+
+        await tester.tap(find.text(highOnlyLabel));
+        await tester.tap(switchTile(overdueLabel));
+        await tester.pump();
+        expectRadio(tester, highOnlyLabel, selected: false);
+        expect(isSwitchOn(tester, overdueLabel), isFalse);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(messageOfCode('NETWORK_ERROR')), findsOneWidget);
+        expect(find.text(_saved), findsNothing);
+        expectRadio(tester, highOnlyLabel, selected: false);
+        expect(isSwitchOn(tester, overdueLabel), isFalse);
+
+        await tester.tap(find.text(highOnlyLabel));
+        await tester.tap(switchTile(overdueLabel));
+        await tester.pumpAndSettle();
+        await _tapSave(tester);
+
+        final retried = {
+          for (final item in repo.updated.last) item.category: item,
+        };
+        expect(
+          retried[NotificationCategory.newComplaint]!.urgencyScope,
+          NotificationUrgencyScope.highOnly,
+        );
+        expect(retried[NotificationCategory.overdueBill]!.pushEnabled, isTrue);
+        expect(repo.updateSettingsCalls, 2);
+        expect(find.text(_saved), findsOneWidget);
+      },
+    );
+
     testWidgets('sends one request for a double tap', (tester) async {
       final repo = _managementRepo()
         ..updateSettingsScript.gate = Completer<void>();

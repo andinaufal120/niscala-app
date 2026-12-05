@@ -5,8 +5,9 @@ import 'package:niscala/core/api/error_messages.dart';
 const _table = {
   'RECEIPT_TYPE_INVALID': 'Bukti transfer harus berupa gambar JPG atau PNG.',
   'RECEIPT_TOO_LARGE': 'Ukuran bukti transfer maksimal 5 MB.',
-  'RENT_BILL_NOT_UPLOADABLE': 'Bukti transfer untuk tagihan ini tidak bisa diunggah. Bayar tunai ke pengelola kost.',
-  'PROPERTY_BANK_ACCOUNT_MISSING': 'Properti ini belum memiliki rekening bank. Bayar tunai ke pengelola kost.',
+  'RENT_BILL_NOT_UPLOADABLE':
+      'Bukti transfer untuk tagihan ini tidak bisa diunggah.',
+  'PROPERTY_BANK_ACCOUNT_MISSING': 'Properti ini belum memiliki rekening bank.',
   'RENT_BILL_NOT_FOUND': 'Tagihan tidak ditemukan.',
   'RECEIPT_NOT_FOUND': 'Bukti transfer tidak ditemukan.',
 };

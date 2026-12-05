@@ -23,7 +23,8 @@ const _listHeading = 'Yang akan terjadi';
 const _items = [
   'Profil, email, dan metode masuk dihapus.',
   'Semua perangkat dikeluarkan.',
-  'Catatan transaksi dapat disimpan sesuai kewajiban hukum.',
+  'Tagihan, bukti pembayaran, dan keluhan tetap disimpan oleh pengelola '
+      'properti tanpa menyebut identitas Anda.',
 ];
 const _ownerItem =
     'Data properti Anda dihapus permanen 90 hari setelah akun dihapus.';
@@ -205,6 +206,19 @@ void main() {
       expect(
         tester.getTopLeft(find.text(_warning)).dy,
         lessThan(tester.getTopLeft(find.text(_listHeading)).dy),
+      );
+    });
+
+    testWidgets('explains retained records before confirmation for a tenant', (
+      tester,
+    ) async {
+      await _open(tester, role: UserRole.tenant);
+
+      final retainedRecords = find.text(_items.last);
+      expect(retainedRecords, findsOneWidget);
+      expect(
+        tester.getBottomLeft(retainedRecords).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy),
       );
     });
 
