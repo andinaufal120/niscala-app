@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
@@ -798,6 +799,52 @@ void main() {
   });
 
   group('accessibility', () {
+    testWidgets('shows the full complaint and opens it at large text size', (
+      tester,
+    ) async {
+      const description =
+          'Air merembes dari langit-langit kamar mandi setiap kali hujan. '
+          'Lantai menjadi licin, terutama di depan pintu kamar.';
+      await pumpComplaintApp(
+        tester,
+        _repo([makeComplaint(id: 'long', description: description)]),
+        largeText: true,
+      );
+
+      final text = find.text(description);
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      final start = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 1),
+      );
+      final end = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: description.length - 1,
+          extentOffset: description.length,
+        ),
+      );
+      expect(start, isNotEmpty);
+      expect(end, isNotEmpty);
+      expect(end.last.top, greaterThan(start.first.top));
+      expect(end.last.bottom, lessThanOrEqualTo(paragraph.size.height));
+
+      await Scrollable.ensureVisible(tester.element(text), alignment: 1);
+      await tester.pumpAndSettle();
+
+      final lastGlyph = paragraph.localToGlobal(end.last.toRect().center);
+      final list = find.descendant(
+        of: find.byType(TenantComplaintListScreen),
+        matching: find.byType(ListView),
+      );
+      expect(tester.getRect(list).contains(lastGlyph), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await tester.tapAt(lastGlyph);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+      expect(currentPath(tester), '/penyewa/keluhan/long');
+    });
+
     final states = <String, FakeComplaintRepository Function()>{
       'loaded': _repo,
       'with a single complaint': () => _repo([_sample().first]),
