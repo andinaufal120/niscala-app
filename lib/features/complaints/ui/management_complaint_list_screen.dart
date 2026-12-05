@@ -271,11 +271,29 @@ class _ComplaintRow extends StatefulWidget {
   State<_ComplaintRow> createState() => _ComplaintRowState();
 }
 
-class _ComplaintRowState extends State<_ComplaintRow> {
+class _ComplaintRowState extends State<_ComplaintRow>
+    with AutomaticKeepAliveClientMixin<_ComplaintRow> {
   final _tileFocus = FocusNode();
+
+  // A traversal jump can lay out the destination far from the focused row.
+  @override
+  bool get wantKeepAlive => widget.enlarged && _tileFocus.hasPrimaryFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _tileFocus.addListener(updateKeepAlive);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ComplaintRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enlarged != oldWidget.enlarged) updateKeepAlive();
+  }
 
   @override
   void dispose() {
+    _tileFocus.removeListener(updateKeepAlive);
     _tileFocus.dispose();
     super.dispose();
   }
@@ -328,6 +346,7 @@ class _ComplaintRowState extends State<_ComplaintRow> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final complaint = widget.complaint;
     final enlarged = widget.enlarged;
     final classification = complaint.classification;
