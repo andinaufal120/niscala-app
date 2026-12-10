@@ -70,6 +70,12 @@ String parameterToString(dynamic value) {
   if (value is EditableAccountStatus) {
     return EditableAccountStatusTypeTransformer().encode(value).toString();
   }
+  if (value is InstallmentPaymentStatus) {
+    return InstallmentPaymentStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is InstallmentRequestStatus) {
+    return InstallmentRequestStatusTypeTransformer().encode(value).toString();
+  }
   if (value is InvitationBlocker) {
     return InvitationBlockerTypeTransformer().encode(value).toString();
   }

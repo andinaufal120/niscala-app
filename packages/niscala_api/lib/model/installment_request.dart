@@ -1,0 +1,157 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+// @dart=2.18
+
+// ignore_for_file: unused_element, unused_import
+// ignore_for_file: always_put_required_named_parameters_first
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: lines_longer_than_80_chars
+
+part of niscala_api;
+
+class InstallmentRequest {
+  /// Returns a new [InstallmentRequest] instance.
+  InstallmentRequest({
+    required this.canDecide,
+    required this.id,
+    this.installments = const [],
+    required this.rentBillId,
+    this.revisions = const [],
+    required this.status,
+    required this.version,
+  });
+
+  bool canDecide;
+
+  String id;
+
+  List<Installment> installments;
+
+  String rentBillId;
+
+  List<InstallmentRevision> revisions;
+
+  InstallmentRequestStatus status;
+
+  int version;
+
+  @override
+  bool operator ==(Object other) => identical(this, other) || other is InstallmentRequest &&
+    other.canDecide == canDecide &&
+    other.id == id &&
+    _deepEquality.equals(other.installments, installments) &&
+    other.rentBillId == rentBillId &&
+    _deepEquality.equals(other.revisions, revisions) &&
+    other.status == status &&
+    other.version == version;
+
+  @override
+  int get hashCode =>
+    // ignore: unnecessary_parenthesis
+    (canDecide.hashCode) +
+    (id.hashCode) +
+    (installments.hashCode) +
+    (rentBillId.hashCode) +
+    (revisions.hashCode) +
+    (status.hashCode) +
+    (version.hashCode);
+
+  @override
+  String toString() => 'InstallmentRequest[canDecide=$canDecide, id=$id, installments=$installments, rentBillId=$rentBillId, revisions=$revisions, status=$status, version=$version]';
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+      json[r'canDecide'] = this.canDecide;
+      json[r'id'] = this.id;
+      json[r'installments'] = this.installments;
+      json[r'rentBillId'] = this.rentBillId;
+      json[r'revisions'] = this.revisions;
+      json[r'status'] = this.status;
+      json[r'version'] = this.version;
+    return json;
+  }
+
+  /// Returns a new [InstallmentRequest] instance and imports its values from
+  /// [value] if it's a [Map], null otherwise.
+  // ignore: prefer_constructors_over_static_methods
+  static InstallmentRequest? fromJson(dynamic value) {
+    if (value is Map) {
+      final json = value.cast<String, dynamic>();
+
+      // Ensure that the map contains the required keys.
+      // Note 1: the values aren't checked for validity beyond being non-null.
+      // Note 2: this code is stripped in release mode!
+      assert(() {
+        requiredKeys.forEach((key) {
+          assert(json.containsKey(key), 'Required key "InstallmentRequest[$key]" is missing from JSON.');
+          assert(json[key] != null, 'Required key "InstallmentRequest[$key]" has a null value in JSON.');
+        });
+        return true;
+      }());
+
+      return InstallmentRequest(
+        canDecide: mapValueOfType<bool>(json, r'canDecide')!,
+        id: mapValueOfType<String>(json, r'id')!,
+        installments: Installment.listFromJson(json[r'installments']),
+        rentBillId: mapValueOfType<String>(json, r'rentBillId')!,
+        revisions: InstallmentRevision.listFromJson(json[r'revisions']),
+        status: InstallmentRequestStatus.fromJson(json[r'status'])!,
+        version: mapValueOfType<int>(json, r'version')!,
+      );
+    }
+    return null;
+  }
+
+  static List<InstallmentRequest> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <InstallmentRequest>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = InstallmentRequest.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+
+  static Map<String, InstallmentRequest> mapFromJson(dynamic json) {
+    final map = <String, InstallmentRequest>{};
+    if (json is Map && json.isNotEmpty) {
+      json = json.cast<String, dynamic>(); // ignore: parameter_assignments
+      for (final entry in json.entries) {
+        final value = InstallmentRequest.fromJson(entry.value);
+        if (value != null) {
+          map[entry.key] = value;
+        }
+      }
+    }
+    return map;
+  }
+
+  // maps a json object with a list of InstallmentRequest-objects as value to a dart map
+  static Map<String, List<InstallmentRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+    final map = <String, List<InstallmentRequest>>{};
+    if (json is Map && json.isNotEmpty) {
+      // ignore: parameter_assignments
+      json = json.cast<String, dynamic>();
+      for (final entry in json.entries) {
+        map[entry.key] = InstallmentRequest.listFromJson(entry.value, growable: growable,);
+      }
+    }
+    return map;
+  }
+
+  /// The list of required keys that must be present in a JSON.
+  static const requiredKeys = <String>{
+    'canDecide',
+    'id',
+    'installments',
+    'rentBillId',
+    'revisions',
+    'status',
+    'version',
+  };
+}
+

@@ -25,6 +25,16 @@ const _billTypes = {
   NotificationType.cashPaymentRecorded,
 };
 
+const _installmentTypes = {
+  NotificationType.installmentRequestSubmitted,
+  NotificationType.installmentRequestDecided,
+  NotificationType.installmentDueDateReminder,
+  NotificationType.installmentOverdue,
+  NotificationType.installmentPaymentChanged,
+  NotificationType.installmentReceiptUploaded,
+  NotificationType.installmentCashPaymentRecorded,
+};
+
 const _complaintTypes = {
   NotificationType.complaintStatusChanged,
   NotificationType.complaintSubmitted,
@@ -209,14 +219,20 @@ class _NotificationDetailScreenState
               ),
             ),
           ],
-          if (bill != null && _billTypes.contains(n.type)) ...[
+          if (bill != null &&
+              (_billTypes.contains(n.type) ||
+                  _installmentTypes.contains(n.type))) ...[
             const SizedBox(height: NiscalaSpacing.m),
             FilledButton(
-              onPressed: () => forManagement
-                  ? context.push('/pembayaran/tagihan/${bill.rentBillId}')
-                  : context.push(
-                      '/penyewa/pembayaran/tagihan/${bill.rentBillId}',
-                    ),
+              onPressed: () {
+                final scope = forManagement ? '' : '/penyewa';
+                final query = _installmentTypes.contains(n.type)
+                    ? '?cicilan=1'
+                    : '';
+                context.push(
+                  '$scope/pembayaran/tagihan/${bill.rentBillId}$query',
+                );
+              },
               child: const Text('Lihat tagihan'),
             ),
           ],

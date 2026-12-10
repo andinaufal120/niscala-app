@@ -40,11 +40,33 @@ const _fieldLabels = {
   'file': 'Bukti transfer',
   'reason': 'Alasan penolakan',
   'receivedOn': 'Tanggal diterima',
+  'installments': 'Jadwal cicilan',
+  'amount': 'Jumlah pembayaran',
   'method': 'Metode pembayaran',
   'status': 'Status',
 };
 
 const _messages = {
+  'INSTALLMENT_REVIEW_FORBIDDEN':
+      'Anda hanya dapat melihat permintaan cicilan di properti ini.',
+  'INSTALLMENT_PAYMENT_NOT_FOUND': 'Pembayaran cicilan tidak ditemukan.',
+  'INSTALLMENT_PLAN_NOT_FOUND': 'Jadwal cicilan belum tersedia.',
+  'INSTALLMENT_REQUEST_NOT_FOUND': 'Permintaan cicilan tidak ditemukan.',
+  'INSTALLMENT_BILL_NOT_ELIGIBLE': 'Tagihan ini belum dapat dijadikan cicilan. Periksa status pembayaran tagihan.',
+  'INSTALLMENT_DUE_DATE_PASSED': 'Usulan memuat tanggal yang sudah lewat. Minta penyewa memperbarui usulan.',
+  'INSTALLMENT_PAYMENT_EXCEEDS_BALANCE':
+      'Jumlah pembayaran melebihi sisa tagihan.',
+  'INSTALLMENT_PAYMENT_NOT_PENDING': 'Bukti transfer ini sudah diperiksa.',
+  'INSTALLMENT_PAYMENT_NOT_RECORDED':
+      'Pembayaran ini belum tercatat atau sudah dibatalkan.',
+  'INSTALLMENT_PLAN_ACTIVE': 'Tagihan ini memiliki jadwal cicilan. Buka detail cicilan untuk melanjutkan.',
+  'INSTALLMENT_REQUEST_ALREADY_PENDING':
+      'Sudah ada permintaan cicilan yang menunggu keputusan.',
+  'INSTALLMENT_REQUEST_NOT_PENDING':
+      'Permintaan cicilan ini sudah ditutup atau diputuskan.',
+  'INSTALLMENT_REQUEST_STALE':
+      'Usulan sudah berubah. Muat ulang sebelum melanjutkan.',
+  'INSTALLMENT_SCHEDULE_INVALID': 'Isi minimal dua cicilan dengan tanggal berbeda dan total sesuai sisa tagihan.',
   'NETWORK_ERROR':
       'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
   'INTERNAL_ERROR': 'Terjadi kesalahan pada server. Coba lagi.',

@@ -115,6 +115,10 @@ final payableRentBillsProvider = FutureProvider.autoDispose
           .list(
             propertyId: propertyId,
             statuses: [PaymentStatus.unpaid, PaymentStatus.rejected],
+          )
+          .then(
+            (bills) =>
+                bills.where((bill) => bill.installmentPlan == null).toList(),
           ),
       retry: (_, _) => null,
     );

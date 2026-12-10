@@ -12,6 +12,10 @@ Name | Type | Description | Notes
 **complaint** | [**NotificationComplaint**](NotificationComplaint.md) |  | [optional] 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
 **id** | **String** |  | 
+**installmentPaymentId** | **String** |  | [optional] 
+**installmentPaymentStatus** | [**InstallmentPaymentStatus**](InstallmentPaymentStatus.md) |  | [optional] 
+**installmentRequestId** | **String** |  | [optional] 
+**installmentRequestStatus** | [**InstallmentRequestStatus**](InstallmentRequestStatus.md) |  | [optional] 
 **property** | [**PropertyRef**](PropertyRef.md) |  | [optional] 
 **read** | **bool** |  | 
 **rentBill** | [**NotificationRentBill**](NotificationRentBill.md) |  | [optional] 

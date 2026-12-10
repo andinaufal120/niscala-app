@@ -40,6 +40,7 @@ import 'package:niscala/features/properties/ui/property_form_screen.dart';
 import 'package:niscala/features/properties/ui/property_list_screen.dart';
 import 'package:niscala/features/rent_bills/ui/cash_payment_screen.dart';
 import 'package:niscala/features/rent_bills/ui/payment_overview_screen.dart';
+import 'package:niscala/features/rent_bills/ui/installment_request_queue_screen.dart';
 import 'package:niscala/features/rent_bills/ui/payment_pattern_screen.dart';
 import 'package:niscala/features/rent_bills/ui/payment_verification_list_screen.dart';
 import 'package:niscala/features/rent_bills/ui/receipt_view_screen.dart';
@@ -630,6 +631,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           _nestedBranch(_managementPayments, const PaymentOverviewScreen(), [
             _subPage(
+              path: 'cicilan',
+              builder: (context, state) =>
+                  const InstallmentRequestQueueScreen(),
+            ),
+            _subPage(
               path: 'verifikasi',
               builder: (context, state) => PaymentVerificationListScreen(
                 propertyId: state.uri.queryParameters['properti'],
@@ -659,6 +665,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: 'tagihan/:rentBillId',
               builder: (context, state) => RentBillDetailScreen(
                 billId: state.pathParameters['rentBillId']!,
+                showInstallments: state.uri.queryParameters['cicilan'] == '1',
               ),
             ),
           ]),
@@ -717,6 +724,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       return TenantRentBillDetailScreen(
                         key: ValueKey(id),
                         billId: id,
+                        showInstallments:
+                            state.uri.queryParameters['cicilan'] == '1',
                       );
                     },
                   ),

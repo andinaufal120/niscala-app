@@ -69,7 +69,11 @@ class NotificationsApi {
   /// List the caller's notifications, newest first, with the unread count.
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> listNotificationsWithHttpInfo() async {
+  ///
+  /// Parameters:
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<Response> listNotificationsWithHttpInfo({ String? xNiscalaInstallments, }) async {
     // ignore: prefer_const_declarations
     final path = r'/notifications';
 
@@ -79,6 +83,10 @@ class NotificationsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (xNiscalaInstallments != null) {
+      headerParams[r'X-Niscala-Installments'] = parameterToString(xNiscalaInstallments);
+    }
 
     const contentTypes = <String>[];
 
@@ -97,8 +105,12 @@ class NotificationsApi {
   /// List Notifications
   ///
   /// List the caller's notifications, newest first, with the unread count.
-  Future<NotificationList?> listNotifications() async {
-    final response = await listNotificationsWithHttpInfo();
+  ///
+  /// Parameters:
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<NotificationList?> listNotifications({ String? xNiscalaInstallments, }) async {
+    final response = await listNotificationsWithHttpInfo( xNiscalaInstallments: xNiscalaInstallments, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -117,7 +129,11 @@ class NotificationsApi {
   /// Mark all of the caller's notifications read.
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> markAllNotificationsReadWithHttpInfo() async {
+  ///
+  /// Parameters:
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<Response> markAllNotificationsReadWithHttpInfo({ String? xNiscalaInstallments, }) async {
     // ignore: prefer_const_declarations
     final path = r'/notifications/read-all';
 
@@ -127,6 +143,10 @@ class NotificationsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (xNiscalaInstallments != null) {
+      headerParams[r'X-Niscala-Installments'] = parameterToString(xNiscalaInstallments);
+    }
 
     const contentTypes = <String>[];
 
@@ -145,8 +165,12 @@ class NotificationsApi {
   /// Mark All Notifications Read
   ///
   /// Mark all of the caller's notifications read.
-  Future<void> markAllNotificationsRead() async {
-    final response = await markAllNotificationsReadWithHttpInfo();
+  ///
+  /// Parameters:
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<void> markAllNotificationsRead({ String? xNiscalaInstallments, }) async {
+    final response = await markAllNotificationsReadWithHttpInfo( xNiscalaInstallments: xNiscalaInstallments, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -161,7 +185,9 @@ class NotificationsApi {
   /// Parameters:
   ///
   /// * [String] notificationId (required):
-  Future<Response> markNotificationReadWithHttpInfo(String notificationId,) async {
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<Response> markNotificationReadWithHttpInfo(String notificationId, { String? xNiscalaInstallments, }) async {
     // ignore: prefer_const_declarations
     final path = r'/notifications/{notificationId}/read'
       .replaceAll('{notificationId}', notificationId);
@@ -172,6 +198,10 @@ class NotificationsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (xNiscalaInstallments != null) {
+      headerParams[r'X-Niscala-Installments'] = parameterToString(xNiscalaInstallments);
+    }
 
     const contentTypes = <String>[];
 
@@ -194,8 +224,10 @@ class NotificationsApi {
   /// Parameters:
   ///
   /// * [String] notificationId (required):
-  Future<Notification?> markNotificationRead(String notificationId,) async {
-    final response = await markNotificationReadWithHttpInfo(notificationId,);
+  ///
+  /// * [String] xNiscalaInstallments:
+  Future<Notification?> markNotificationRead(String notificationId, { String? xNiscalaInstallments, }) async {
+    final response = await markNotificationReadWithHttpInfo(notificationId,  xNiscalaInstallments: xNiscalaInstallments, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

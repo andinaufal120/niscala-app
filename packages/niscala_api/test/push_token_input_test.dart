@@ -16,6 +16,11 @@ void main() {
   // final instance = PushTokenInput();
 
   group('test PushTokenInput', () {
+    // bool supportsInstallments (default value: false)
+    test('to test the property `supportsInstallments`', () async {
+      // TODO
+    });
+
     // String token
     test('to test the property `token`', () async {
       // TODO

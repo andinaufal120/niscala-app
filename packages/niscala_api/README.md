@@ -93,6 +93,20 @@ Class | Method | HTTP request | Description
 *ComplaintsApi* | [**uploadComplaintPhoto**](doc//ComplaintsApi.md#uploadcomplaintphoto) | **PUT** /complaints/{complaintId}/photo | Upload Complaint Photo
 *DashboardApi* | [**getOccupancyDashboard**](doc//DashboardApi.md#getoccupancydashboard) | **GET** /occupancy-dashboard | Get Occupancy Dashboard
 *HealthApi* | [**getHealth**](doc//HealthApi.md#gethealth) | **GET** /health | Get Health
+*InstallmentPaymentsApi* | [**getInstallmentPlan**](doc//InstallmentPaymentsApi.md#getinstallmentplan) | **GET** /rent-bills/{rentBillId}/installment-plan | Get Installment Plan
+*InstallmentPaymentsApi* | [**getInstallmentReceipt**](doc//InstallmentPaymentsApi.md#getinstallmentreceipt) | **GET** /rent-bills/{rentBillId}/installment-payments/{paymentId}/receipt | Get Installment Receipt
+*InstallmentPaymentsApi* | [**recordInstallmentCash**](doc//InstallmentPaymentsApi.md#recordinstallmentcash) | **POST** /rent-bills/{rentBillId}/installment-payments/cash | Record Installment Cash
+*InstallmentPaymentsApi* | [**rejectInstallmentReceipt**](doc//InstallmentPaymentsApi.md#rejectinstallmentreceipt) | **POST** /rent-bills/{rentBillId}/installment-payments/{paymentId}/rejection | Reject Installment Receipt
+*InstallmentPaymentsApi* | [**uploadInstallmentReceipt**](doc//InstallmentPaymentsApi.md#uploadinstallmentreceipt) | **POST** /rent-bills/{rentBillId}/installment-payments/receipts | Upload Installment Receipt
+*InstallmentPaymentsApi* | [**verifyInstallmentReceipt**](doc//InstallmentPaymentsApi.md#verifyinstallmentreceipt) | **POST** /rent-bills/{rentBillId}/installment-payments/{paymentId}/verification | Verify Installment Receipt
+*InstallmentPaymentsApi* | [**voidInstallmentPayment**](doc//InstallmentPaymentsApi.md#voidinstallmentpayment) | **POST** /rent-bills/{rentBillId}/installment-payments/{paymentId}/void | Void Installment Payment
+*InstallmentRequestsApi* | [**approveInstallmentRequest**](doc//InstallmentRequestsApi.md#approveinstallmentrequest) | **POST** /rent-bills/{rentBillId}/installment-requests/{requestId}/approval | Approve Installment Request
+*InstallmentRequestsApi* | [**createInstallmentRequest**](doc//InstallmentRequestsApi.md#createinstallmentrequest) | **POST** /rent-bills/{rentBillId}/installment-requests | Create Installment Request
+*InstallmentRequestsApi* | [**declineInstallmentRequest**](doc//InstallmentRequestsApi.md#declineinstallmentrequest) | **POST** /rent-bills/{rentBillId}/installment-requests/{requestId}/decline | Decline Installment Request
+*InstallmentRequestsApi* | [**listBillInstallmentRequests**](doc//InstallmentRequestsApi.md#listbillinstallmentrequests) | **GET** /rent-bills/{rentBillId}/installment-requests | List Bill Installment Requests
+*InstallmentRequestsApi* | [**listPendingInstallmentRequests**](doc//InstallmentRequestsApi.md#listpendinginstallmentrequests) | **GET** /installment-requests | List Pending Installment Requests
+*InstallmentRequestsApi* | [**replaceInstallmentRequest**](doc//InstallmentRequestsApi.md#replaceinstallmentrequest) | **PUT** /rent-bills/{rentBillId}/installment-requests/{requestId} | Replace Installment Request
+*InstallmentRequestsApi* | [**withdrawInstallmentRequest**](doc//InstallmentRequestsApi.md#withdrawinstallmentrequest) | **POST** /rent-bills/{rentBillId}/installment-requests/{requestId}/withdrawal | Withdraw Installment Request
 *InvitationsApi* | [**acceptInvitation**](doc//InvitationsApi.md#acceptinvitation) | **POST** /invitations/acceptances | Accept Invitation
 *InvitationsApi* | [**activateInvitationWithGoogle**](doc//InvitationsApi.md#activateinvitationwithgoogle) | **POST** /invitations/activations/google | Activate Invitation With Google
 *InvitationsApi* | [**activateInvitationWithPassword**](doc//InvitationsApi.md#activateinvitationwithpassword) | **POST** /invitations/activations/password | Activate Invitation With Password
@@ -100,9 +114,11 @@ Class | Method | HTTP request | Description
 *InvitationsApi* | [**previewInvitationAcceptance**](doc//InvitationsApi.md#previewinvitationacceptance) | **POST** /invitations/acceptance-previews | Preview Invitation Acceptance
 *ManagersApi* | [**createManager**](doc//ManagersApi.md#createmanager) | **POST** /managers | Create Manager
 *ManagersApi* | [**deleteManager**](doc//ManagersApi.md#deletemanager) | **DELETE** /managers/{managerId} | Delete Manager
+*ManagersApi* | [**getInstallmentReviewPermission**](doc//ManagersApi.md#getinstallmentreviewpermission) | **GET** /managers/{managerId}/properties/{propertyId}/installment-review-permission | Get Installment Review Permission
 *ManagersApi* | [**getManager**](doc//ManagersApi.md#getmanager) | **GET** /managers/{managerId} | Get Manager
 *ManagersApi* | [**listManagers**](doc//ManagersApi.md#listmanagers) | **GET** /managers | List Managers
 *ManagersApi* | [**regenerateManagerInvitation**](doc//ManagersApi.md#regeneratemanagerinvitation) | **POST** /managers/{managerId}/invitation | Regenerate Manager Invitation
+*ManagersApi* | [**updateInstallmentReviewPermission**](doc//ManagersApi.md#updateinstallmentreviewpermission) | **PUT** /managers/{managerId}/properties/{propertyId}/installment-review-permission | Update Installment Review Permission
 *ManagersApi* | [**updateManager**](doc//ManagersApi.md#updatemanager) | **PUT** /managers/{managerId} | Update Manager
 *NotificationsApi* | [**getNotificationSettings**](doc//NotificationsApi.md#getnotificationsettings) | **GET** /me/notification-settings | Get Notification Settings
 *NotificationsApi* | [**listNotifications**](doc//NotificationsApi.md#listnotifications) | **GET** /notifications | List Notifications
@@ -192,6 +208,21 @@ Class | Method | HTTP request | Description
  - [FacilitySuggestionList](doc//FacilitySuggestionList.md)
  - [GoogleAuthInput](doc//GoogleAuthInput.md)
  - [Health](doc//Health.md)
+ - [Installment](doc//Installment.md)
+ - [InstallmentBalance](doc//InstallmentBalance.md)
+ - [InstallmentCashInput](doc//InstallmentCashInput.md)
+ - [InstallmentPayment](doc//InstallmentPayment.md)
+ - [InstallmentPaymentStatus](doc//InstallmentPaymentStatus.md)
+ - [InstallmentPlan](doc//InstallmentPlan.md)
+ - [InstallmentPlanSummary](doc//InstallmentPlanSummary.md)
+ - [InstallmentRequest](doc//InstallmentRequest.md)
+ - [InstallmentRequestList](doc//InstallmentRequestList.md)
+ - [InstallmentRequestReplacement](doc//InstallmentRequestReplacement.md)
+ - [InstallmentRequestStatus](doc//InstallmentRequestStatus.md)
+ - [InstallmentRequestVersion](doc//InstallmentRequestVersion.md)
+ - [InstallmentReviewPermission](doc//InstallmentReviewPermission.md)
+ - [InstallmentRevision](doc//InstallmentRevision.md)
+ - [InstallmentScheduleInput](doc//InstallmentScheduleInput.md)
  - [InvitationAcceptanceInput](doc//InvitationAcceptanceInput.md)
  - [InvitationAcceptancePreview](doc//InvitationAcceptancePreview.md)
  - [InvitationBlocker](doc//InvitationBlocker.md)

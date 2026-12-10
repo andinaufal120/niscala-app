@@ -36,6 +36,26 @@ void main() {
       // TODO
     });
 
+    // String installmentPaymentId
+    test('to test the property `installmentPaymentId`', () async {
+      // TODO
+    });
+
+    // InstallmentPaymentStatus installmentPaymentStatus
+    test('to test the property `installmentPaymentStatus`', () async {
+      // TODO
+    });
+
+    // String installmentRequestId
+    test('to test the property `installmentRequestId`', () async {
+      // TODO
+    });
+
+    // InstallmentRequestStatus installmentRequestStatus
+    test('to test the property `installmentRequestStatus`', () async {
+      // TODO
+    });
+
     // PropertyRef property
     test('to test the property `property`', () async {
       // TODO

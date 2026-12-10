@@ -16,6 +16,7 @@ import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/managers/data/manager_repository.dart';
 import 'package:niscala/features/managers/ui/manager_widgets.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/managers/ui/installment_review_permission_tile.dart';
 import 'package:niscala_api/api.dart';
 
 const _deleteMessage =
@@ -139,6 +140,16 @@ class _ManagerDetailScreenState extends ConsumerState<ManagerDetailScreen> {
               children: [
                 for (final property in manager.properties)
                   _Pair(label: property.name, value: property.address),
+                ExpansionTile(
+                  title: const Text('Izin keputusan cicilan'),
+                  children: [
+                    for (final property in manager.properties)
+                      InstallmentReviewPermissionTile(
+                        managerId: manager.id,
+                        property: property,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

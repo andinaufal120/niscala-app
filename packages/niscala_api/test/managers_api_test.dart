@@ -35,6 +35,15 @@ void main() {
       // TODO
     });
 
+    // Get Installment Review Permission
+    //
+    // Return whether this Manager can decide proposals on this property.
+    //
+    //Future<InstallmentReviewPermission> getInstallmentReviewPermission(String managerId, String propertyId) async
+    test('test getInstallmentReviewPermission', () async {
+      // TODO
+    });
+
     // Get Manager
     //
     // Return a manager's detail, with the invitation while not activated.
@@ -59,6 +68,15 @@ void main() {
     //
     //Future<ManagerInvitation> regenerateManagerInvitation(String managerId) async
     test('test regenerateManagerInvitation', () async {
+      // TODO
+    });
+
+    // Update Installment Review Permission
+    //
+    // Change this Manager's proposal review permission for this property.
+    //
+    //Future<InstallmentReviewPermission> updateInstallmentReviewPermission(String managerId, String propertyId, InstallmentReviewPermission installmentReviewPermission) async
+    test('test updateInstallmentReviewPermission', () async {
       // TODO
     });
 

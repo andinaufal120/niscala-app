@@ -22,4 +22,18 @@
     <string name="notification_tenantActivated_body">Buka aplikasi untuk melihat data penyewa.</string>
     <string name="notification_managerActivated_title">Pengelola mengaktifkan akun</string>
     <string name="notification_managerActivated_body">Buka aplikasi untuk melihat data pengelola.</string>
+    <string name="notification_installmentRequestSubmitted_title">Permintaan cicilan masuk</string>
+    <string name="notification_installmentRequestSubmitted_body">Buka aplikasi untuk melihat usulan cicilan.</string>
+    <string name="notification_installmentRequestDecided_title">Keputusan permintaan cicilan</string>
+    <string name="notification_installmentRequestDecided_body">Buka aplikasi untuk melihat keputusan atas usulan cicilan.</string>
+    <string name="notification_installmentDueDateReminder_title">Cicilan segera jatuh tempo</string>
+    <string name="notification_installmentDueDateReminder_body">Buka aplikasi untuk melihat jadwal cicilan.</string>
+    <string name="notification_installmentOverdue_title">Cicilan lewat jatuh tempo</string>
+    <string name="notification_installmentOverdue_body">Buka aplikasi untuk melihat cicilan yang belum dibayar.</string>
+    <string name="notification_installmentPaymentChanged_title">Status pembayaran cicilan berubah</string>
+    <string name="notification_installmentPaymentChanged_body">Buka aplikasi untuk melihat pembayaran cicilan.</string>
+    <string name="notification_installmentReceiptUploaded_title">Bukti transfer cicilan masuk</string>
+    <string name="notification_installmentReceiptUploaded_body">Buka aplikasi untuk memeriksa bukti transfer cicilan.</string>
+    <string name="notification_installmentCashPaymentRecorded_title">Pembayaran tunai cicilan dicatat</string>
+    <string name="notification_installmentCashPaymentRecorded_body">Buka aplikasi untuk melihat pembayaran tunai cicilan.</string>
 </resources>

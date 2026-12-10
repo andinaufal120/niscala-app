@@ -22,13 +22,13 @@ void main() {
       // TODO
     });
 
-    // True when the bill is unpaid or rejected and its property has a bank account. Describes the bill, not the caller's role.
+    // True for an ordinary unpaid or rejected bill whose property has a bank account. Describes the bill, not the caller's role.
     // bool canUploadReceipt
     test('to test the property `canUploadReceipt`', () async {
       // TODO
     });
 
-    // Days past the due date while unpaid or rejected, else 0.
+    // Days since the earliest past-due unpaid installment, or since the due date of an ordinary unpaid or rejected bill. Otherwise 0.
     // int daysOverdue
     test('to test the property `daysOverdue`', () async {
       // TODO
@@ -41,6 +41,11 @@ void main() {
 
     // String id
     test('to test the property `id`', () async {
+      // TODO
+    });
+
+    // InstallmentPlanSummary installmentPlan
+    test('to test the property `installmentPlan`', () async {
       // TODO
     });
 

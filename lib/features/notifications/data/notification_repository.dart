@@ -54,19 +54,29 @@ class ApiNotificationRepository implements NotificationRepository {
 
   final NotificationsApi notifications;
 
+  static const _installmentCapability = '1';
+
   @override
   Future<NotificationList> list() => _guard(() async {
-    return (await notifications.listNotifications())!;
+    return (await notifications.listNotifications(
+      xNiscalaInstallments: _installmentCapability,
+    ))!;
   });
 
   @override
   Future<Notification> markRead(String notificationId) => _guard(() async {
-    return (await notifications.markNotificationRead(notificationId))!;
+    return (await notifications.markNotificationRead(
+      notificationId,
+      xNiscalaInstallments: _installmentCapability,
+    ))!;
   });
 
   @override
-  Future<void> markAllRead() =>
-      _guard(() => notifications.markAllNotificationsRead());
+  Future<void> markAllRead() => _guard(
+    () => notifications.markAllNotificationsRead(
+      xNiscalaInstallments: _installmentCapability,
+    ),
+  );
 
   @override
   Future<NotificationSettings> settings() => _guard(() async {
@@ -84,7 +94,9 @@ class ApiNotificationRepository implements NotificationRepository {
 
   @override
   Future<void> registerPushToken(String token) => _guard(
-    () => notifications.registerPushToken(PushTokenInput(token: token)),
+    () => notifications.registerPushToken(
+      PushTokenInput(token: token, supportsInstallments: true),
+    ),
   );
 
   Future<T> _guard<T>(Future<T> Function() call) async {

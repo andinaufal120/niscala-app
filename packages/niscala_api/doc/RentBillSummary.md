@@ -9,10 +9,11 @@ import 'package:niscala_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **amount** | **int** | In rupiah. | 
-**canUploadReceipt** | **bool** | True when the bill is unpaid or rejected and its property has a bank account. Describes the bill, not the caller's role. | 
-**daysOverdue** | **int** | Days past the due date while unpaid or rejected, else 0. | 
+**canUploadReceipt** | **bool** | True for an ordinary unpaid or rejected bill whose property has a bank account. Describes the bill, not the caller's role. | 
+**daysOverdue** | **int** | Days since the earliest past-due unpaid installment, or since the due date of an ordinary unpaid or rejected bill. Otherwise 0. | 
 **dueDate** | [**DateTime**](DateTime.md) |  | 
 **id** | **String** |  | 
+**installmentPlan** | [**InstallmentPlanSummary**](InstallmentPlanSummary.md) |  | [optional] 
 **isCurrent** | **bool** | True when the billing period contains today in Asia/Jakarta. | 
 **payment** | [**Payment**](Payment.md) |  | 
 **periodEnd** | [**DateTime**](DateTime.md) |  | 

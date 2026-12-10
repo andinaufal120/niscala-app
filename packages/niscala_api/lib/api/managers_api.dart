@@ -121,6 +121,68 @@ class ManagersApi {
     }
   }
 
+  /// Get Installment Review Permission
+  ///
+  /// Return whether this Manager can decide proposals on this property.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] managerId (required):
+  ///
+  /// * [String] propertyId (required):
+  Future<Response> getInstallmentReviewPermissionWithHttpInfo(String managerId, String propertyId,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/managers/{managerId}/properties/{propertyId}/installment-review-permission'
+      .replaceAll('{managerId}', managerId)
+      .replaceAll('{propertyId}', propertyId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Get Installment Review Permission
+  ///
+  /// Return whether this Manager can decide proposals on this property.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] managerId (required):
+  ///
+  /// * [String] propertyId (required):
+  Future<InstallmentReviewPermission?> getInstallmentReviewPermission(String managerId, String propertyId,) async {
+    final response = await getInstallmentReviewPermissionWithHttpInfo(managerId, propertyId,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'InstallmentReviewPermission',) as InstallmentReviewPermission;
+    
+    }
+    return null;
+  }
+
   /// Get Manager
   ///
   /// Return a manager's detail, with the invitation while not activated.
@@ -290,6 +352,72 @@ class ManagersApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ManagerInvitation',) as ManagerInvitation;
+    
+    }
+    return null;
+  }
+
+  /// Update Installment Review Permission
+  ///
+  /// Change this Manager's proposal review permission for this property.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] managerId (required):
+  ///
+  /// * [String] propertyId (required):
+  ///
+  /// * [InstallmentReviewPermission] installmentReviewPermission (required):
+  Future<Response> updateInstallmentReviewPermissionWithHttpInfo(String managerId, String propertyId, InstallmentReviewPermission installmentReviewPermission,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/managers/{managerId}/properties/{propertyId}/installment-review-permission'
+      .replaceAll('{managerId}', managerId)
+      .replaceAll('{propertyId}', propertyId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = installmentReviewPermission;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Update Installment Review Permission
+  ///
+  /// Change this Manager's proposal review permission for this property.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] managerId (required):
+  ///
+  /// * [String] propertyId (required):
+  ///
+  /// * [InstallmentReviewPermission] installmentReviewPermission (required):
+  Future<InstallmentReviewPermission?> updateInstallmentReviewPermission(String managerId, String propertyId, InstallmentReviewPermission installmentReviewPermission,) async {
+    final response = await updateInstallmentReviewPermissionWithHttpInfo(managerId, propertyId, installmentReviewPermission,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'InstallmentReviewPermission',) as InstallmentReviewPermission;
     
     }
     return null;
