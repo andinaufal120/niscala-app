@@ -350,7 +350,7 @@ void main() {
 
       expect(h.request.method, 'PUT');
       expect(h.request.url.path, '/me/push-token');
-      expect(h.body, {'token': 'fcm-token-1'});
+      expect(h.body, {'token': 'fcm-token-1', 'supportsInstallments': true});
     });
 
     test('sends the token unchanged', () async {
@@ -358,7 +358,10 @@ void main() {
 
       await h.repository.registerPushToken('abc:APA91b-_/+=xyz');
 
-      expect(h.body, {'token': 'abc:APA91b-_/+=xyz'});
+      expect(h.body, {
+        'token': 'abc:APA91b-_/+=xyz',
+        'supportsInstallments': true,
+      });
     });
 
     test('keeps the code and status of a forbidden error', () async {
