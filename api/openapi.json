@@ -273,6 +273,29 @@
         "title": "Body_upload_complaint_photo",
         "type": "object"
       },
+      "Body_upload_installment_receipt": {
+        "properties": {
+          "amount": {
+            "description": "In rupiah.",
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "amount"
+        ],
+        "title": "Body_upload_installment_receipt",
+        "type": "object"
+      },
       "Body_upload_receipt": {
         "properties": {
           "file": {
@@ -1013,6 +1036,424 @@
           "status"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "Installment": {
+        "description": "One proposed amount and due date.",
+        "properties": {
+          "amount": {
+            "description": "In whole rupiah.",
+            "title": "Amount",
+            "type": "integer"
+          },
+          "dueDate": {
+            "format": "date",
+            "title": "Duedate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "dueDate"
+        ],
+        "title": "Installment",
+        "type": "object"
+      },
+      "InstallmentBalance": {
+        "description": "An approved installment with its allocated credit.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "dueDate": {
+            "format": "date",
+            "title": "Duedate",
+            "type": "string"
+          },
+          "paidAmount": {
+            "title": "Paidamount",
+            "type": "integer"
+          },
+          "remainingAmount": {
+            "title": "Remainingamount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dueDate",
+          "amount",
+          "paidAmount",
+          "remainingAmount"
+        ],
+        "title": "InstallmentBalance",
+        "type": "object"
+      },
+      "InstallmentCashInput": {
+        "description": "A cash amount and the date it was received.",
+        "properties": {
+          "amount": {
+            "description": "In rupiah.",
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "receivedOn": {
+            "description": "Not after today.",
+            "format": "date",
+            "title": "Receivedon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "receivedOn"
+        ],
+        "title": "InstallmentCashInput",
+        "type": "object"
+      },
+      "InstallmentPayment": {
+        "description": "One transfer receipt or cash entry in an installment payment history.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "receivedOn": {
+            "format": "date",
+            "title": "Receivedon",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InstallmentPaymentStatus"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "method",
+          "status",
+          "receivedOn"
+        ],
+        "title": "InstallmentPayment",
+        "type": "object"
+      },
+      "InstallmentPaymentStatus": {
+        "description": "The review or correction state of a payment entry.",
+        "enum": [
+          "awaitingVerification",
+          "recorded",
+          "rejected",
+          "voided"
+        ],
+        "title": "InstallmentPaymentStatus",
+        "type": "string"
+      },
+      "InstallmentPlan": {
+        "description": "The agreed schedule, allocations, and payment history for a rent bill.",
+        "properties": {
+          "canRecordCash": {
+            "title": "Canrecordcash",
+            "type": "boolean"
+          },
+          "canUploadReceipt": {
+            "title": "Canuploadreceipt",
+            "type": "boolean"
+          },
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentBalance"
+            },
+            "title": "Installments",
+            "type": "array"
+          },
+          "nextDueDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextduedate"
+          },
+          "overdueAmount": {
+            "description": "Past-due unpaid balance, in rupiah.",
+            "minimum": 0.0,
+            "title": "Overdueamount",
+            "type": "integer"
+          },
+          "paidAmount": {
+            "description": "Recorded credit, in rupiah.",
+            "minimum": 0.0,
+            "title": "Paidamount",
+            "type": "integer"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentPayment"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "remainingAmount": {
+            "description": "Unpaid balance, in rupiah.",
+            "minimum": 0.0,
+            "title": "Remainingamount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paidAmount",
+          "remainingAmount",
+          "overdueAmount",
+          "installments",
+          "payments",
+          "canUploadReceipt",
+          "canRecordCash"
+        ],
+        "title": "InstallmentPlan",
+        "type": "object"
+      },
+      "InstallmentPlanSummary": {
+        "description": "Balances and next unpaid date for an approved installment schedule.",
+        "properties": {
+          "nextDueDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextduedate"
+          },
+          "overdueAmount": {
+            "description": "Past-due unpaid balance, in rupiah.",
+            "minimum": 0.0,
+            "title": "Overdueamount",
+            "type": "integer"
+          },
+          "paidAmount": {
+            "description": "Recorded credit, in rupiah.",
+            "minimum": 0.0,
+            "title": "Paidamount",
+            "type": "integer"
+          },
+          "remainingAmount": {
+            "description": "Unpaid balance, in rupiah.",
+            "minimum": 0.0,
+            "title": "Remainingamount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paidAmount",
+          "remainingAmount",
+          "overdueAmount"
+        ],
+        "title": "InstallmentPlanSummary",
+        "type": "object"
+      },
+      "InstallmentRequest": {
+        "description": "A request with its current proposal and earlier versions.",
+        "properties": {
+          "canDecide": {
+            "title": "Candecide",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/Installment"
+            },
+            "title": "Installments",
+            "type": "array"
+          },
+          "rentBillId": {
+            "format": "uuid",
+            "title": "Rentbillid",
+            "type": "string"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentRevision"
+            },
+            "title": "Revisions",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InstallmentRequestStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rentBillId",
+          "status",
+          "version",
+          "installments",
+          "revisions",
+          "canDecide"
+        ],
+        "title": "InstallmentRequest",
+        "type": "object"
+      },
+      "InstallmentRequestList": {
+        "description": "Requests that are visible to the caller.",
+        "properties": {
+          "canSubmit": {
+            "default": false,
+            "title": "Cansubmit",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentRequest"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "InstallmentRequestList",
+        "type": "object"
+      },
+      "InstallmentRequestReplacement": {
+        "description": "A proposed replacement for the current pending schedule.",
+        "properties": {
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/Installment"
+            },
+            "title": "Installments",
+            "type": "array"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "installments"
+        ],
+        "title": "InstallmentRequestReplacement",
+        "type": "object"
+      },
+      "InstallmentRequestStatus": {
+        "description": "Where a proposal is in its review.",
+        "enum": [
+          "pending",
+          "approved",
+          "declined",
+          "withdrawn",
+          "closed"
+        ],
+        "title": "InstallmentRequestStatus",
+        "type": "string"
+      },
+      "InstallmentRequestVersion": {
+        "description": "The version the caller has read and wants to act on.",
+        "properties": {
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "InstallmentRequestVersion",
+        "type": "object"
+      },
+      "InstallmentReviewPermission": {
+        "description": "Whether a Manager assignment can approve and decline requests.",
+        "properties": {
+          "canDecide": {
+            "title": "Candecide",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canDecide"
+        ],
+        "title": "InstallmentReviewPermission",
+        "type": "object"
+      },
+      "InstallmentRevision": {
+        "description": "A saved schedule at a particular version.",
+        "properties": {
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/Installment"
+            },
+            "title": "Installments",
+            "type": "array"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "installments"
+        ],
+        "title": "InstallmentRevision",
+        "type": "object"
+      },
+      "InstallmentScheduleInput": {
+        "description": "A proposed schedule for the full outstanding bill.",
+        "properties": {
+          "installments": {
+            "items": {
+              "$ref": "#/components/schemas/Installment"
+            },
+            "title": "Installments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "installments"
+        ],
+        "title": "InstallmentScheduleInput",
         "type": "object"
       },
       "InvitationAcceptanceInput": {
@@ -1861,6 +2302,50 @@
             "title": "Id",
             "type": "string"
           },
+          "installmentPaymentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installmentpaymentid"
+          },
+          "installmentPaymentStatus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentPaymentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installmentRequestId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installmentrequestid"
+          },
+          "installmentRequestStatus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "property": {
             "anyOf": [
               {
@@ -2163,7 +2648,14 @@
           "receiptUploaded",
           "cashPaymentRecorded",
           "tenantActivated",
-          "managerActivated"
+          "managerActivated",
+          "installmentRequestSubmitted",
+          "installmentRequestDecided",
+          "installmentDueDateReminder",
+          "installmentOverdue",
+          "installmentPaymentChanged",
+          "installmentReceiptUploaded",
+          "installmentCashPaymentRecorded"
         ],
         "title": "NotificationType",
         "type": "string"
@@ -2972,6 +3464,11 @@
       "PushTokenInput": {
         "description": "The device push token of the current session.",
         "properties": {
+          "supportsInstallments": {
+            "default": false,
+            "title": "Supportsinstallments",
+            "type": "boolean"
+          },
           "token": {
             "maxLength": 1024,
             "minLength": 1,
@@ -3114,12 +3611,12 @@
             ]
           },
           "canUploadReceipt": {
-            "description": "True when the bill is unpaid or rejected and its property has a bank account. Describes the bill, not the caller's role.",
+            "description": "True for an ordinary unpaid or rejected bill whose property has a bank account. Describes the bill, not the caller's role.",
             "title": "Canuploadreceipt",
             "type": "boolean"
           },
           "daysOverdue": {
-            "description": "Days past the due date while unpaid or rejected, else 0.",
+            "description": "Days since the earliest past-due unpaid installment, or since the due date of an ordinary unpaid or rejected bill. Otherwise 0.",
             "minimum": 0.0,
             "title": "Daysoverdue",
             "type": "integer"
@@ -3133,6 +3630,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "installmentPlan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentPlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted when the bill has no approved installment schedule."
           },
           "isCurrent": {
             "description": "True when the billing period contains today in Asia/Jakarta.",
@@ -3214,12 +3722,12 @@
             "type": "integer"
           },
           "canUploadReceipt": {
-            "description": "True when the bill is unpaid or rejected and its property has a bank account. Describes the bill, not the caller's role.",
+            "description": "True for an ordinary unpaid or rejected bill whose property has a bank account. Describes the bill, not the caller's role.",
             "title": "Canuploadreceipt",
             "type": "boolean"
           },
           "daysOverdue": {
-            "description": "Days past the due date while unpaid or rejected, else 0.",
+            "description": "Days since the earliest past-due unpaid installment, or since the due date of an ordinary unpaid or rejected bill. Otherwise 0.",
             "minimum": 0.0,
             "title": "Daysoverdue",
             "type": "integer"
@@ -3233,6 +3741,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "installmentPlan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentPlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted when the bill has no approved installment schedule."
           },
           "isCurrent": {
             "description": "True when the billing period contains today in Asia/Jakarta.",
@@ -5837,6 +6356,58 @@
         "x-error-codes": []
       }
     },
+    "/installment-requests": {
+      "get": {
+        "description": "List pending proposals on properties the caller manages.",
+        "operationId": "list_pending_installment_requests",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequestList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List Pending Installment Requests",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN"
+        ]
+      }
+    },
     "/invitations/acceptance-previews": {
       "post": {
         "description": "Check whether the caller's account can accept an invitation.",
@@ -6675,6 +7246,188 @@
           "FORBIDDEN",
           "MANAGER_NOT_FOUND",
           "MANAGER_ALREADY_ACTIVE",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/managers/{managerId}/properties/{propertyId}/installment-review-permission": {
+      "get": {
+        "description": "Return whether this Manager can decide proposals on this property.",
+        "operationId": "get_installment_review_permission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "managerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Managerid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Propertyid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentReviewPermission"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: MANAGER_NOT_FOUND, PROPERTY_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get Installment Review Permission",
+        "tags": [
+          "managers"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "MANAGER_NOT_FOUND",
+          "PROPERTY_NOT_FOUND",
+          "VALIDATION_FAILED"
+        ]
+      },
+      "put": {
+        "description": "Change this Manager's proposal review permission for this property.",
+        "operationId": "update_installment_review_permission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "managerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Managerid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Propertyid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentReviewPermission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentReviewPermission"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: MANAGER_NOT_FOUND, PROPERTY_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update Installment Review Permission",
+        "tags": [
+          "managers"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "MANAGER_NOT_FOUND",
+          "PROPERTY_NOT_FOUND",
           "VALIDATION_FAILED"
         ]
       }
@@ -7586,6 +8339,24 @@
       "get": {
         "description": "List the caller's notifications, newest first, with the unread count.",
         "operationId": "list_notifications",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Niscala-Installments",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Niscala-Installments"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7630,7 +8401,8 @@
         "x-error-codes": [
           "ACCESS_TOKEN_INVALID",
           "EMAIL_NOT_VERIFIED",
-          "FORBIDDEN"
+          "FORBIDDEN",
+          "VALIDATION_FAILED"
         ]
       }
     },
@@ -7638,6 +8410,24 @@
       "post": {
         "description": "Mark all of the caller's notifications read.",
         "operationId": "mark_all_notifications_read",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Niscala-Installments",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Niscala-Installments"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -7675,7 +8465,8 @@
         "x-error-codes": [
           "ACCESS_TOKEN_INVALID",
           "EMAIL_NOT_VERIFIED",
-          "FORBIDDEN"
+          "FORBIDDEN",
+          "VALIDATION_FAILED"
         ]
       }
     },
@@ -7692,6 +8483,22 @@
               "format": "uuid",
               "title": "Notificationid",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Niscala-Installments",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Niscala-Installments"
             }
           }
         ],
@@ -9053,7 +9860,7 @@
                 }
               }
             },
-            "description": "Conflict: RENT_BILL_NOT_PAYABLE"
+            "description": "Conflict: INSTALLMENT_PLAN_ACTIVE, RENT_BILL_NOT_PAYABLE"
           }
         },
         "security": [
@@ -9070,8 +9877,1316 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PLAN_ACTIVE",
           "RENT_BILL_NOT_PAYABLE",
           "RECEIVED_ON_IN_FUTURE",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/cash": {
+      "post": {
+        "description": "Record cash and apply it to the earliest unpaid amounts.",
+        "operationId": "record_installment_cash",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentCashInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPayment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_PAYMENT_EXCEEDS_BALANCE"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record Installment Cash",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PAYMENT_EXCEEDS_BALANCE",
+          "RECEIVED_ON_IN_FUTURE",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/receipts": {
+      "post": {
+        "description": "Upload a receipt with the transfer amount, pending management review.",
+        "operationId": "upload_installment_receipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_installment_receipt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPayment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: PROPERTY_BANK_ACCOUNT_MISSING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upload Installment Receipt",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "PROPERTY_BANK_ACCOUNT_MISSING",
+          "RECEIPT_TOO_LARGE",
+          "RECEIPT_TYPE_INVALID",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/{paymentId}/receipt": {
+      "get": {
+        "description": "Return the proof of a single transfer.",
+        "operationId": "get_installment_receipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paymentid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PAYMENT_NOT_FOUND, INSTALLMENT_PLAN_NOT_FOUND, RECEIPT_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error: INTERNAL_ERROR"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get Installment Receipt",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PAYMENT_NOT_FOUND",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RECEIPT_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "VALIDATION_FAILED",
+          "INTERNAL_ERROR"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/{paymentId}/rejection": {
+      "post": {
+        "description": "Reject one receipt with a reason without crediting the transfer.",
+        "operationId": "reject_installment_receipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paymentid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptRejectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPayment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PAYMENT_NOT_FOUND, INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_PAYMENT_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reject Installment Receipt",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PAYMENT_NOT_FOUND",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PAYMENT_NOT_PENDING",
+          "REASON_REQUIRED",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/{paymentId}/verification": {
+      "post": {
+        "description": "Credit a transfer after verifying its receipt.",
+        "operationId": "verify_installment_receipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paymentid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPayment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PAYMENT_NOT_FOUND, INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_PAYMENT_EXCEEDS_BALANCE, INSTALLMENT_PAYMENT_NOT_PENDING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Verify Installment Receipt",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PAYMENT_NOT_FOUND",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PAYMENT_EXCEEDS_BALANCE",
+          "INSTALLMENT_PAYMENT_NOT_PENDING",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-payments/{paymentId}/void": {
+      "post": {
+        "description": "Reverse recorded credit while retaining the entry and void reason.",
+        "operationId": "void_installment_payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "paymentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paymentid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptRejectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPayment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PAYMENT_NOT_FOUND, INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_PAYMENT_NOT_RECORDED"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Void Installment Payment",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PAYMENT_NOT_FOUND",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PAYMENT_NOT_RECORDED",
+          "REASON_REQUIRED",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-plan": {
+      "get": {
+        "description": "Return the approved schedule, balances and individual payment entries.",
+        "operationId": "get_installment_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_PLAN_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get Installment Plan",
+        "tags": [
+          "installment-payments"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_PLAN_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-requests": {
+      "get": {
+        "description": "List all proposals for a visible bill.",
+        "operationId": "list_bill_installment_requests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequestList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: RENT_BILL_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List Bill Installment Requests",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "RENT_BILL_NOT_FOUND",
+          "VALIDATION_FAILED"
+        ]
+      },
+      "post": {
+        "description": "Propose a schedule for an outstanding bill.",
+        "operationId": "create_installment_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_BILL_NOT_ELIGIBLE, INSTALLMENT_REQUEST_ALREADY_PENDING"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create Installment Request",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_BILL_NOT_ELIGIBLE",
+          "INSTALLMENT_REQUEST_ALREADY_PENDING",
+          "INSTALLMENT_SCHEDULE_INVALID",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-requests/{requestId}": {
+      "put": {
+        "description": "Replace the current pending schedule while keeping its history.",
+        "operationId": "replace_installment_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requestid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentRequestReplacement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_REQUEST_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_REQUEST_NOT_PENDING, INSTALLMENT_REQUEST_STALE"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace Installment Request",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_REQUEST_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_REQUEST_NOT_PENDING",
+          "INSTALLMENT_REQUEST_STALE",
+          "INSTALLMENT_SCHEDULE_INVALID",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-requests/{requestId}/approval": {
+      "post": {
+        "description": "Approve the pending proposal and activate its schedule.",
+        "operationId": "approve_installment_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requestid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentRequestVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN, INSTALLMENT_REVIEW_FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_REQUEST_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_BILL_NOT_ELIGIBLE, INSTALLMENT_DUE_DATE_PASSED, INSTALLMENT_REQUEST_NOT_PENDING, INSTALLMENT_REQUEST_STALE"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Approve Installment Request",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_REVIEW_FORBIDDEN",
+          "INSTALLMENT_REQUEST_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_BILL_NOT_ELIGIBLE",
+          "INSTALLMENT_DUE_DATE_PASSED",
+          "INSTALLMENT_REQUEST_NOT_PENDING",
+          "INSTALLMENT_REQUEST_STALE",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-requests/{requestId}/decline": {
+      "post": {
+        "description": "Decline the pending proposal.",
+        "operationId": "decline_installment_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requestid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentRequestVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN, INSTALLMENT_REVIEW_FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_REQUEST_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_REQUEST_NOT_PENDING, INSTALLMENT_REQUEST_STALE"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Decline Installment Request",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_REVIEW_FORBIDDEN",
+          "INSTALLMENT_REQUEST_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_REQUEST_NOT_PENDING",
+          "INSTALLMENT_REQUEST_STALE",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/rent-bills/{rentBillId}/installment-requests/{requestId}/withdrawal": {
+      "post": {
+        "description": "Withdraw the Tenant's pending proposal.",
+        "operationId": "withdraw_installment_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rentBillId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rentbillid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requestid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallmentRequestVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: INSTALLMENT_REQUEST_NOT_FOUND, RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_REQUEST_NOT_PENDING, INSTALLMENT_REQUEST_STALE"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Withdraw Installment Request",
+        "tags": [
+          "installment-requests"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "INSTALLMENT_REQUEST_NOT_FOUND",
+          "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_REQUEST_NOT_PENDING",
+          "INSTALLMENT_REQUEST_STALE",
           "VALIDATION_FAILED"
         ]
       }
@@ -9234,7 +11349,7 @@
                 }
               }
             },
-            "description": "Conflict: PROPERTY_BANK_ACCOUNT_MISSING, RENT_BILL_NOT_UPLOADABLE"
+            "description": "Conflict: INSTALLMENT_PLAN_ACTIVE, PROPERTY_BANK_ACCOUNT_MISSING, RENT_BILL_NOT_UPLOADABLE"
           }
         },
         "security": [
@@ -9251,6 +11366,7 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PLAN_ACTIVE",
           "PROPERTY_BANK_ACCOUNT_MISSING",
           "RENT_BILL_NOT_UPLOADABLE",
           "RECEIPT_TOO_LARGE",
@@ -9334,7 +11450,7 @@
                 }
               }
             },
-            "description": "Conflict: RENT_BILL_NOT_AWAITING_VERIFICATION"
+            "description": "Conflict: INSTALLMENT_PLAN_ACTIVE, RENT_BILL_NOT_AWAITING_VERIFICATION"
           }
         },
         "security": [
@@ -9351,6 +11467,7 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PLAN_ACTIVE",
           "RENT_BILL_NOT_AWAITING_VERIFICATION",
           "REASON_REQUIRED",
           "VALIDATION_FAILED"
@@ -9423,6 +11540,16 @@
               }
             },
             "description": "Not Found: RENT_BILL_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INSTALLMENT_PLAN_ACTIVE"
           }
         },
         "security": [
@@ -9439,6 +11566,7 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PLAN_ACTIVE",
           "REASON_REQUIRED",
           "RECEIVED_ON_IN_FUTURE",
           "STATUS_UNCHANGED",
@@ -9511,7 +11639,7 @@
                 }
               }
             },
-            "description": "Conflict: RENT_BILL_NOT_AWAITING_VERIFICATION"
+            "description": "Conflict: INSTALLMENT_PLAN_ACTIVE, RENT_BILL_NOT_AWAITING_VERIFICATION"
           }
         },
         "security": [
@@ -9528,6 +11656,7 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "RENT_BILL_NOT_FOUND",
+          "INSTALLMENT_PLAN_ACTIVE",
           "RENT_BILL_NOT_AWAITING_VERIFICATION",
           "VALIDATION_FAILED"
         ]

@@ -145,7 +145,12 @@ class _BillCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (bill.canUploadReceipt) ...[
+            TextButton(
+              onPressed: () =>
+                  context.push('$_payments/tagihan/${bill.id}?cicilan=1'),
+              child: const Text('Lihat cicilan'),
+            ),
+            if (bill.canUploadReceipt && bill.installmentPlan == null) ...[
               const SizedBox(height: NiscalaSpacing.m),
               FilledButton(
                 onPressed: () => context.go('$_payments/unggah/${bill.id}'),
@@ -156,7 +161,8 @@ class _BillCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (status == PaymentStatus.awaitingVerification) ...[
+            if (bill.installmentPlan == null &&
+                status == PaymentStatus.awaitingVerification) ...[
               const SizedBox(height: NiscalaSpacing.m),
               OutlinedButton(
                 onPressed: () => context.go('$_payments/bukti/${bill.id}'),

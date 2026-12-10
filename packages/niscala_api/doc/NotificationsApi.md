@@ -63,7 +63,7 @@ This endpoint does not need any parameter.
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listNotifications**
-> NotificationList listNotifications()
+> NotificationList listNotifications(xNiscalaInstallments)
 
 List Notifications
 
@@ -80,9 +80,10 @@ import 'package:niscala_api/api.dart';
 //defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
 
 final api_instance = NotificationsApi();
+final xNiscalaInstallments = xNiscalaInstallments_example; // String | 
 
 try {
-    final result = api_instance.listNotifications();
+    final result = api_instance.listNotifications(xNiscalaInstallments);
     print(result);
 } catch (e) {
     print('Exception when calling NotificationsApi->listNotifications: $e\n');
@@ -90,7 +91,10 @@ try {
 ```
 
 ### Parameters
-This endpoint does not need any parameter.
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **xNiscalaInstallments** | **String**|  | [optional] 
 
 ### Return type
 
@@ -108,7 +112,7 @@ This endpoint does not need any parameter.
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **markAllNotificationsRead**
-> markAllNotificationsRead()
+> markAllNotificationsRead(xNiscalaInstallments)
 
 Mark All Notifications Read
 
@@ -125,16 +129,20 @@ import 'package:niscala_api/api.dart';
 //defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
 
 final api_instance = NotificationsApi();
+final xNiscalaInstallments = xNiscalaInstallments_example; // String | 
 
 try {
-    api_instance.markAllNotificationsRead();
+    api_instance.markAllNotificationsRead(xNiscalaInstallments);
 } catch (e) {
     print('Exception when calling NotificationsApi->markAllNotificationsRead: $e\n');
 }
 ```
 
 ### Parameters
-This endpoint does not need any parameter.
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **xNiscalaInstallments** | **String**|  | [optional] 
 
 ### Return type
 
@@ -152,7 +160,7 @@ void (empty response body)
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **markNotificationRead**
-> Notification markNotificationRead(notificationId)
+> Notification markNotificationRead(notificationId, xNiscalaInstallments)
 
 Mark Notification Read
 
@@ -170,9 +178,10 @@ import 'package:niscala_api/api.dart';
 
 final api_instance = NotificationsApi();
 final notificationId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final xNiscalaInstallments = xNiscalaInstallments_example; // String | 
 
 try {
-    final result = api_instance.markNotificationRead(notificationId);
+    final result = api_instance.markNotificationRead(notificationId, xNiscalaInstallments);
     print(result);
 } catch (e) {
     print('Exception when calling NotificationsApi->markNotificationRead: $e\n');
@@ -184,6 +193,7 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **notificationId** | **String**|  | 
+ **xNiscalaInstallments** | **String**|  | [optional] 
 
 ### Return type
 

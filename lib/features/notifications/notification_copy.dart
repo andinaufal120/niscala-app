@@ -29,6 +29,13 @@ String notificationTypeLabel(NotificationType type) => switch (type) {
   NotificationType.complaintSubmitted => 'Keluhan',
   NotificationType.tenantActivated ||
   NotificationType.managerActivated => 'Akun',
+  NotificationType.installmentRequestSubmitted ||
+  NotificationType.installmentRequestDecided ||
+  NotificationType.installmentDueDateReminder ||
+  NotificationType.installmentOverdue ||
+  NotificationType.installmentPaymentChanged ||
+  NotificationType.installmentReceiptUploaded ||
+  NotificationType.installmentCashPaymentRecorded => 'Cicilan',
   _ => throw ArgumentError.value(type, 'type', 'Unknown notification type'),
 };
 
@@ -55,6 +62,36 @@ NotificationText notificationText(
   NotificationType.cashPaymentRecorded => _cashPaymentRecorded(n),
   NotificationType.tenantActivated => _tenantActivated(n),
   NotificationType.managerActivated => _managerActivated(n),
+  NotificationType.installmentRequestSubmitted => (
+    title: 'Permintaan cicilan masuk',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentDueDateReminder => (
+    title: 'Cicilan segera jatuh tempo',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentOverdue => (
+    title: 'Cicilan lewat jatuh tempo',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentPaymentChanged => (
+    title: 'Status pembayaran cicilan berubah',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentReceiptUploaded => (
+    title: 'Bukti transfer cicilan masuk',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentCashPaymentRecorded => (
+    title: 'Pembayaran tunai cicilan dicatat',
+    body: _billLine(n.rentBill),
+  ),
+  NotificationType.installmentRequestDecided => (
+    title: n.installmentRequestStatus == InstallmentRequestStatus.approved
+        ? 'Permintaan cicilan disetujui'
+        : 'Permintaan cicilan ditolak',
+    body: _billLine(n.rentBill),
+  ),
   _ => throw ArgumentError.value(n.type, 'type', 'Unknown notification type'),
 };
 

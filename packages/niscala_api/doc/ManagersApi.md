@@ -11,9 +11,11 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**createManager**](ManagersApi.md#createmanager) | **POST** /managers | Create Manager
 [**deleteManager**](ManagersApi.md#deletemanager) | **DELETE** /managers/{managerId} | Delete Manager
+[**getInstallmentReviewPermission**](ManagersApi.md#getinstallmentreviewpermission) | **GET** /managers/{managerId}/properties/{propertyId}/installment-review-permission | Get Installment Review Permission
 [**getManager**](ManagersApi.md#getmanager) | **GET** /managers/{managerId} | Get Manager
 [**listManagers**](ManagersApi.md#listmanagers) | **GET** /managers | List Managers
 [**regenerateManagerInvitation**](ManagersApi.md#regeneratemanagerinvitation) | **POST** /managers/{managerId}/invitation | Regenerate Manager Invitation
+[**updateInstallmentReviewPermission**](ManagersApi.md#updateinstallmentreviewpermission) | **PUT** /managers/{managerId}/properties/{propertyId}/installment-review-permission | Update Installment Review Permission
 [**updateManager**](ManagersApi.md#updatemanager) | **PUT** /managers/{managerId} | Update Manager
 
 
@@ -102,6 +104,57 @@ Name | Type | Description  | Notes
 ### Return type
 
 void (empty response body)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getInstallmentReviewPermission**
+> InstallmentReviewPermission getInstallmentReviewPermission(managerId, propertyId)
+
+Get Installment Review Permission
+
+Return whether this Manager can decide proposals on this property.
+
+### Example
+```dart
+import 'package:niscala_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearerAuth
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = ManagersApi();
+final managerId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final propertyId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+
+try {
+    final result = api_instance.getInstallmentReviewPermission(managerId, propertyId);
+    print(result);
+} catch (e) {
+    print('Exception when calling ManagersApi->getInstallmentReviewPermission: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **managerId** | **String**|  | 
+ **propertyId** | **String**|  | 
+
+### Return type
+
+[**InstallmentReviewPermission**](InstallmentReviewPermission.md)
 
 ### Authorization
 
@@ -257,6 +310,59 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateInstallmentReviewPermission**
+> InstallmentReviewPermission updateInstallmentReviewPermission(managerId, propertyId, installmentReviewPermission)
+
+Update Installment Review Permission
+
+Change this Manager's proposal review permission for this property.
+
+### Example
+```dart
+import 'package:niscala_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearerAuth
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = ManagersApi();
+final managerId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final propertyId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final installmentReviewPermission = InstallmentReviewPermission(); // InstallmentReviewPermission | 
+
+try {
+    final result = api_instance.updateInstallmentReviewPermission(managerId, propertyId, installmentReviewPermission);
+    print(result);
+} catch (e) {
+    print('Exception when calling ManagersApi->updateInstallmentReviewPermission: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **managerId** | **String**|  | 
+ **propertyId** | **String**|  | 
+ **installmentReviewPermission** | [**InstallmentReviewPermission**](InstallmentReviewPermission.md)|  | 
+
+### Return type
+
+[**InstallmentReviewPermission**](InstallmentReviewPermission.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

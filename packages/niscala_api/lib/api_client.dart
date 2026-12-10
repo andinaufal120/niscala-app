@@ -252,6 +252,36 @@ class ApiClient {
           return GoogleAuthInput.fromJson(value);
         case 'Health':
           return Health.fromJson(value);
+        case 'Installment':
+          return Installment.fromJson(value);
+        case 'InstallmentBalance':
+          return InstallmentBalance.fromJson(value);
+        case 'InstallmentCashInput':
+          return InstallmentCashInput.fromJson(value);
+        case 'InstallmentPayment':
+          return InstallmentPayment.fromJson(value);
+        case 'InstallmentPaymentStatus':
+          return InstallmentPaymentStatusTypeTransformer().decode(value);
+        case 'InstallmentPlan':
+          return InstallmentPlan.fromJson(value);
+        case 'InstallmentPlanSummary':
+          return InstallmentPlanSummary.fromJson(value);
+        case 'InstallmentRequest':
+          return InstallmentRequest.fromJson(value);
+        case 'InstallmentRequestList':
+          return InstallmentRequestList.fromJson(value);
+        case 'InstallmentRequestReplacement':
+          return InstallmentRequestReplacement.fromJson(value);
+        case 'InstallmentRequestStatus':
+          return InstallmentRequestStatusTypeTransformer().decode(value);
+        case 'InstallmentRequestVersion':
+          return InstallmentRequestVersion.fromJson(value);
+        case 'InstallmentReviewPermission':
+          return InstallmentReviewPermission.fromJson(value);
+        case 'InstallmentRevision':
+          return InstallmentRevision.fromJson(value);
+        case 'InstallmentScheduleInput':
+          return InstallmentScheduleInput.fromJson(value);
         case 'InvitationAcceptanceInput':
           return InvitationAcceptanceInput.fromJson(value);
         case 'InvitationAcceptancePreview':

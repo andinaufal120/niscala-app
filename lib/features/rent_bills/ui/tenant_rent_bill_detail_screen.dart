@@ -9,15 +9,21 @@ import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
+import 'package:niscala/features/rent_bills/ui/installment_bill_section.dart';
 import 'package:niscala_api/api.dart';
 
 const _payments = '/penyewa/pembayaran';
 
 /// The current details and available payment actions for one tenant bill.
 class TenantRentBillDetailScreen extends ConsumerStatefulWidget {
-  const TenantRentBillDetailScreen({super.key, required this.billId});
+  const TenantRentBillDetailScreen({
+    super.key,
+    required this.billId,
+    this.showInstallments = false,
+  });
 
   final String billId;
+  final bool showInstallments;
 
   @override
   ConsumerState<TenantRentBillDetailScreen> createState() =>
@@ -59,16 +65,30 @@ class _TenantRentBillDetailScreenState
                     message: errorMessageFor(error),
                     onRetry: () => ref.invalidate(provider),
                   ),
-                  data: (bill) => _BillDetails(bill: bill),
+                  data: (bill) => _BillDetails(
+                    bill: bill,
+                    showInstallments: widget.showInstallments,
+                    onInstallmentChanged: () {
+                      ref.invalidate(provider);
+                      ref.invalidate(activeRentBillsProvider);
+                      ref.invalidate(paidRentBillsProvider);
+                    },
+                  ),
                 ),
     );
   }
 }
 
 class _BillDetails extends StatelessWidget {
-  const _BillDetails({required this.bill});
+  const _BillDetails({
+    required this.bill,
+    required this.showInstallments,
+    required this.onInstallmentChanged,
+  });
 
   final RentBill bill;
+  final bool showInstallments;
+  final VoidCallback onInstallmentChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +126,14 @@ class _BillDetails extends StatelessWidget {
             ],
           ),
         ),
-        if (bill.canUploadReceipt) ...[
+        const SizedBox(height: NiscalaSpacing.m),
+        InstallmentBillEntry(
+          bill: bill,
+          management: false,
+          initiallyExpanded: showInstallments,
+          onChanged: onInstallmentChanged,
+        ),
+        if (bill.canUploadReceipt && bill.installmentPlan == null) ...[
           const SizedBox(height: NiscalaSpacing.m),
           FilledButton(
             onPressed: () => context.push('$_payments/unggah/${bill.id}'),
@@ -117,7 +144,8 @@ class _BillDetails extends StatelessWidget {
             ),
           ),
         ],
-        if (status == PaymentStatus.awaitingVerification &&
+        if (bill.installmentPlan == null &&
+            status == PaymentStatus.awaitingVerification &&
             payment.hasReceipt) ...[
           const SizedBox(height: NiscalaSpacing.m),
           OutlinedButton(

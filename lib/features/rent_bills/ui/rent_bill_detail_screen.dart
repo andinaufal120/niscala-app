@@ -14,6 +14,7 @@ import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
+import 'package:niscala/features/rent_bills/ui/installment_bill_section.dart';
 import 'package:niscala/features/rent_bills/ui/payment_status_change_sheet.dart';
 import 'package:niscala/features/rent_bills/ui/receipt_rejection_sheet.dart';
 import 'package:niscala_api/api.dart';
@@ -24,9 +25,14 @@ const _changeLabel = 'Ubah Status';
 /// One bill: its amount, status and payment, its receipt and the history of its
 /// status changes. A bill awaiting verification can be verified or rejected.
 class RentBillDetailScreen extends ConsumerStatefulWidget {
-  const RentBillDetailScreen({super.key, required this.billId});
+  const RentBillDetailScreen({
+    super.key,
+    required this.billId,
+    this.showInstallments = false,
+  });
 
   final String billId;
+  final bool showInstallments;
 
   @override
   ConsumerState<RentBillDetailScreen> createState() =>
@@ -153,7 +159,7 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
 
   /// The actions of a loaded bill, or none while it loads or fails.
   Widget? _footer(RentBill? loaded) {
-    if (loaded == null) return null;
+    if (loaded == null || loaded.installmentPlan != null) return null;
     final changeButton = OutlinedButton(
       onPressed: () => _askChange(loaded),
       child: const Text(_changeLabel),
@@ -226,7 +232,14 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
                 const SizedBox(height: NiscalaSpacing.m),
               ],
               SectionCard(child: _Summary(bill: bill)),
-              if (bill.payment.hasReceipt) ...[
+              const SizedBox(height: NiscalaSpacing.m),
+              InstallmentBillEntry(
+                bill: bill,
+                management: true,
+                initiallyExpanded: widget.showInstallments,
+                onChanged: _reviewed,
+              ),
+              if (bill.installmentPlan == null && bill.payment.hasReceipt) ...[
                 const SizedBox(height: NiscalaSpacing.m),
                 SectionCard(
                   title: 'Bukti transfer',

@@ -148,6 +148,11 @@ class _PaymentOverviewScreenState extends ConsumerState<PaymentOverviewScreen> {
                   ),
                   child: const Text('Risiko Pembayaran'),
                 ),
+                const SizedBox(height: NiscalaSpacing.s),
+                OutlinedButton(
+                  onPressed: () => context.push('/pembayaran/cicilan'),
+                  child: const Text('Permintaan cicilan'),
+                ),
               ],
             ),
           ),

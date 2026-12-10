@@ -19,6 +19,7 @@ class RentBill {
     required this.daysOverdue,
     required this.dueDate,
     required this.id,
+    this.installmentPlan,
     required this.isCurrent,
     required this.payment,
     required this.periodEnd,
@@ -34,10 +35,10 @@ class RentBill {
 
   BankAccount? bankAccount;
 
-  /// True when the bill is unpaid or rejected and its property has a bank account. Describes the bill, not the caller's role.
+  /// True for an ordinary unpaid or rejected bill whose property has a bank account. Describes the bill, not the caller's role.
   bool canUploadReceipt;
 
-  /// Days past the due date while unpaid or rejected, else 0.
+  /// Days since the earliest past-due unpaid installment, or since the due date of an ordinary unpaid or rejected bill. Otherwise 0.
   ///
   /// Minimum value: 0
   int daysOverdue;
@@ -45,6 +46,8 @@ class RentBill {
   DateTime dueDate;
 
   String id;
+
+  InstallmentPlanSummary? installmentPlan;
 
   /// True when the billing period contains today in Asia/Jakarta.
   bool isCurrent;
@@ -72,6 +75,7 @@ class RentBill {
     other.daysOverdue == daysOverdue &&
     other.dueDate == dueDate &&
     other.id == id &&
+    other.installmentPlan == installmentPlan &&
     other.isCurrent == isCurrent &&
     other.payment == payment &&
     other.periodEnd == periodEnd &&
@@ -90,6 +94,7 @@ class RentBill {
     (daysOverdue.hashCode) +
     (dueDate.hashCode) +
     (id.hashCode) +
+    (installmentPlan == null ? 0 : installmentPlan!.hashCode) +
     (isCurrent.hashCode) +
     (payment.hashCode) +
     (periodEnd.hashCode) +
@@ -100,7 +105,7 @@ class RentBill {
     (tenant.hashCode);
 
   @override
-  String toString() => 'RentBill[amount=$amount, bankAccount=$bankAccount, canUploadReceipt=$canUploadReceipt, daysOverdue=$daysOverdue, dueDate=$dueDate, id=$id, isCurrent=$isCurrent, payment=$payment, periodEnd=$periodEnd, periodStart=$periodStart, property=$property, room=$room, statusChanges=$statusChanges, tenant=$tenant]';
+  String toString() => 'RentBill[amount=$amount, bankAccount=$bankAccount, canUploadReceipt=$canUploadReceipt, daysOverdue=$daysOverdue, dueDate=$dueDate, id=$id, installmentPlan=$installmentPlan, isCurrent=$isCurrent, payment=$payment, periodEnd=$periodEnd, periodStart=$periodStart, property=$property, room=$room, statusChanges=$statusChanges, tenant=$tenant]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -114,6 +119,11 @@ class RentBill {
       json[r'daysOverdue'] = this.daysOverdue;
       json[r'dueDate'] = _dateFormatter.format(this.dueDate.toUtc());
       json[r'id'] = this.id;
+    if (this.installmentPlan != null) {
+      json[r'installmentPlan'] = this.installmentPlan;
+    } else {
+      json[r'installmentPlan'] = null;
+    }
       json[r'isCurrent'] = this.isCurrent;
       json[r'payment'] = this.payment;
       json[r'periodEnd'] = _dateFormatter.format(this.periodEnd.toUtc());
@@ -150,6 +160,7 @@ class RentBill {
         daysOverdue: mapValueOfType<int>(json, r'daysOverdue')!,
         dueDate: mapDateTime(json, r'dueDate', r'')!,
         id: mapValueOfType<String>(json, r'id')!,
+        installmentPlan: InstallmentPlanSummary.fromJson(json[r'installmentPlan']),
         isCurrent: mapValueOfType<bool>(json, r'isCurrent')!,
         payment: Payment.fromJson(json[r'payment'])!,
         periodEnd: mapDateTime(json, r'periodEnd', r'')!,

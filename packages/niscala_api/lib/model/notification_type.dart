@@ -33,6 +33,13 @@ class NotificationType {
   static const cashPaymentRecorded = NotificationType._(r'cashPaymentRecorded');
   static const tenantActivated = NotificationType._(r'tenantActivated');
   static const managerActivated = NotificationType._(r'managerActivated');
+  static const installmentRequestSubmitted = NotificationType._(r'installmentRequestSubmitted');
+  static const installmentRequestDecided = NotificationType._(r'installmentRequestDecided');
+  static const installmentDueDateReminder = NotificationType._(r'installmentDueDateReminder');
+  static const installmentOverdue = NotificationType._(r'installmentOverdue');
+  static const installmentPaymentChanged = NotificationType._(r'installmentPaymentChanged');
+  static const installmentReceiptUploaded = NotificationType._(r'installmentReceiptUploaded');
+  static const installmentCashPaymentRecorded = NotificationType._(r'installmentCashPaymentRecorded');
 
   /// List of all possible values in this [enum][NotificationType].
   static const values = <NotificationType>[
@@ -46,6 +53,13 @@ class NotificationType {
     cashPaymentRecorded,
     tenantActivated,
     managerActivated,
+    installmentRequestSubmitted,
+    installmentRequestDecided,
+    installmentDueDateReminder,
+    installmentOverdue,
+    installmentPaymentChanged,
+    installmentReceiptUploaded,
+    installmentCashPaymentRecorded,
   ];
 
   static NotificationType? fromJson(dynamic value) => NotificationTypeTypeTransformer().decode(value);
@@ -94,6 +108,13 @@ class NotificationTypeTypeTransformer {
         case r'cashPaymentRecorded': return NotificationType.cashPaymentRecorded;
         case r'tenantActivated': return NotificationType.tenantActivated;
         case r'managerActivated': return NotificationType.managerActivated;
+        case r'installmentRequestSubmitted': return NotificationType.installmentRequestSubmitted;
+        case r'installmentRequestDecided': return NotificationType.installmentRequestDecided;
+        case r'installmentDueDateReminder': return NotificationType.installmentDueDateReminder;
+        case r'installmentOverdue': return NotificationType.installmentOverdue;
+        case r'installmentPaymentChanged': return NotificationType.installmentPaymentChanged;
+        case r'installmentReceiptUploaded': return NotificationType.installmentReceiptUploaded;
+        case r'installmentCashPaymentRecorded': return NotificationType.installmentCashPaymentRecorded;
         default:
           if (!allowNull) {
             throw ArgumentError('Unknown enum value to decode: $data');

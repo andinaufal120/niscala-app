@@ -17,6 +17,10 @@ class Notification {
     this.complaint,
     required this.createdAt,
     required this.id,
+    this.installmentPaymentId,
+    this.installmentPaymentStatus,
+    this.installmentRequestId,
+    this.installmentRequestStatus,
     this.property,
     required this.read,
     this.rentBill,
@@ -32,6 +36,14 @@ class Notification {
   DateTime createdAt;
 
   String id;
+
+  String? installmentPaymentId;
+
+  InstallmentPaymentStatus? installmentPaymentStatus;
+
+  String? installmentRequestId;
+
+  InstallmentRequestStatus? installmentRequestStatus;
 
   PropertyRef? property;
 
@@ -51,6 +63,10 @@ class Notification {
     other.complaint == complaint &&
     other.createdAt == createdAt &&
     other.id == id &&
+    other.installmentPaymentId == installmentPaymentId &&
+    other.installmentPaymentStatus == installmentPaymentStatus &&
+    other.installmentRequestId == installmentRequestId &&
+    other.installmentRequestStatus == installmentRequestStatus &&
     other.property == property &&
     other.read == read &&
     other.rentBill == rentBill &&
@@ -65,6 +81,10 @@ class Notification {
     (complaint == null ? 0 : complaint!.hashCode) +
     (createdAt.hashCode) +
     (id.hashCode) +
+    (installmentPaymentId == null ? 0 : installmentPaymentId!.hashCode) +
+    (installmentPaymentStatus == null ? 0 : installmentPaymentStatus!.hashCode) +
+    (installmentRequestId == null ? 0 : installmentRequestId!.hashCode) +
+    (installmentRequestStatus == null ? 0 : installmentRequestStatus!.hashCode) +
     (property == null ? 0 : property!.hashCode) +
     (read.hashCode) +
     (rentBill == null ? 0 : rentBill!.hashCode) +
@@ -73,7 +93,7 @@ class Notification {
     (type.hashCode);
 
   @override
-  String toString() => 'Notification[actorName=$actorName, complaint=$complaint, createdAt=$createdAt, id=$id, property=$property, read=$read, rentBill=$rentBill, room=$room, tenant=$tenant, type=$type]';
+  String toString() => 'Notification[actorName=$actorName, complaint=$complaint, createdAt=$createdAt, id=$id, installmentPaymentId=$installmentPaymentId, installmentPaymentStatus=$installmentPaymentStatus, installmentRequestId=$installmentRequestId, installmentRequestStatus=$installmentRequestStatus, property=$property, read=$read, rentBill=$rentBill, room=$room, tenant=$tenant, type=$type]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -89,6 +109,26 @@ class Notification {
     }
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
       json[r'id'] = this.id;
+    if (this.installmentPaymentId != null) {
+      json[r'installmentPaymentId'] = this.installmentPaymentId;
+    } else {
+      json[r'installmentPaymentId'] = null;
+    }
+    if (this.installmentPaymentStatus != null) {
+      json[r'installmentPaymentStatus'] = this.installmentPaymentStatus;
+    } else {
+      json[r'installmentPaymentStatus'] = null;
+    }
+    if (this.installmentRequestId != null) {
+      json[r'installmentRequestId'] = this.installmentRequestId;
+    } else {
+      json[r'installmentRequestId'] = null;
+    }
+    if (this.installmentRequestStatus != null) {
+      json[r'installmentRequestStatus'] = this.installmentRequestStatus;
+    } else {
+      json[r'installmentRequestStatus'] = null;
+    }
     if (this.property != null) {
       json[r'property'] = this.property;
     } else {
@@ -137,6 +177,10 @@ class Notification {
         complaint: NotificationComplaint.fromJson(json[r'complaint']),
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         id: mapValueOfType<String>(json, r'id')!,
+        installmentPaymentId: mapValueOfType<String>(json, r'installmentPaymentId'),
+        installmentPaymentStatus: InstallmentPaymentStatus.fromJson(json[r'installmentPaymentStatus']),
+        installmentRequestId: mapValueOfType<String>(json, r'installmentRequestId'),
+        installmentRequestStatus: InstallmentRequestStatus.fromJson(json[r'installmentRequestStatus']),
         property: PropertyRef.fromJson(json[r'property']),
         read: mapValueOfType<bool>(json, r'read')!,
         rentBill: NotificationRentBill.fromJson(json[r'rentBill']),

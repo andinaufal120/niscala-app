@@ -13,25 +13,31 @@ part of niscala_api;
 class PushTokenInput {
   /// Returns a new [PushTokenInput] instance.
   PushTokenInput({
+    this.supportsInstallments = false,
     required this.token,
   });
+
+  bool supportsInstallments;
 
   String token;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is PushTokenInput &&
+    other.supportsInstallments == supportsInstallments &&
     other.token == token;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (supportsInstallments.hashCode) +
     (token.hashCode);
 
   @override
-  String toString() => 'PushTokenInput[token=$token]';
+  String toString() => 'PushTokenInput[supportsInstallments=$supportsInstallments, token=$token]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+      json[r'supportsInstallments'] = this.supportsInstallments;
       json[r'token'] = this.token;
     return json;
   }
@@ -55,6 +61,7 @@ class PushTokenInput {
       }());
 
       return PushTokenInput(
+        supportsInstallments: mapValueOfType<bool>(json, r'supportsInstallments') ?? false,
         token: mapValueOfType<String>(json, r'token')!,
       );
     }

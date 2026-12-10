@@ -30,7 +30,7 @@ void main() {
     //
     // List the caller's notifications, newest first, with the unread count.
     //
-    //Future<NotificationList> listNotifications() async
+    //Future<NotificationList> listNotifications({ String xNiscalaInstallments }) async
     test('test listNotifications', () async {
       // TODO
     });
@@ -39,7 +39,7 @@ void main() {
     //
     // Mark all of the caller's notifications read.
     //
-    //Future markAllNotificationsRead() async
+    //Future markAllNotificationsRead({ String xNiscalaInstallments }) async
     test('test markAllNotificationsRead', () async {
       // TODO
     });
@@ -48,7 +48,7 @@ void main() {
     //
     // Mark one of the caller's notifications read; already read stays read.
     //
-    //Future<Notification> markNotificationRead(String notificationId) async
+    //Future<Notification> markNotificationRead(String notificationId, { String xNiscalaInstallments }) async
     test('test markNotificationRead', () async {
       // TODO
     });
