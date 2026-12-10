@@ -111,7 +111,9 @@ class ApiInstallmentRepository implements InstallmentRepository {
   ) => _guard(
     () async => (await _requests.createInstallmentRequest(
       billId,
-      InstallmentScheduleInput(installments: installments),
+      InstallmentScheduleInput(
+        installments: _calendarInstallments(installments),
+      ),
     ))!,
   );
 
@@ -127,7 +129,7 @@ class ApiInstallmentRepository implements InstallmentRepository {
       requestId,
       InstallmentRequestReplacement(
         version: version,
-        installments: installments,
+        installments: _calendarInstallments(installments),
       ),
     ))!,
   );
@@ -190,7 +192,7 @@ class ApiInstallmentRepository implements InstallmentRepository {
       _guard(() async {
         await _payments.recordInstallmentCash(
           billId,
-          InstallmentCashInput(amount: amount, receivedOn: date),
+          InstallmentCashInput(amount: amount, receivedOn: _calendarDate(date)),
         );
       });
 
@@ -240,6 +242,20 @@ class ApiInstallmentRepository implements InstallmentRepository {
       InstallmentReviewPermission(canDecide: canDecide),
     );
   });
+
+  static List<Installment> _calendarInstallments(
+    List<Installment> installments,
+  ) => [
+    for (final installment in installments)
+      Installment(
+        amount: installment.amount,
+        dueDate: _calendarDate(installment.dueDate),
+      ),
+  ];
+
+  // The generated client serializes dates in UTC. Preserve the selected day.
+  static DateTime _calendarDate(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
