@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/features/managers/ui/installment_review_permission_tile.dart';
 import 'package:niscala/features/rent_bills/data/installment_repository.dart';
@@ -106,15 +107,11 @@ InstallmentPlan _plan() => InstallmentPlan.fromJson({
 })!;
 
 final class _Repository implements InstallmentRepository {
-  _Repository({
-    required this.requestList,
-    this.failRequests = false,
-    this.canDecide = true,
-  });
+  _Repository({required this.requestList, this.failRequests = false});
 
   final InstallmentRequestList requestList;
   bool failRequests;
-  bool canDecide;
+  bool canDecide = true;
   final decisions = <(String, String, bool)>[];
 
   @override
@@ -179,6 +176,8 @@ Widget _section({bool management = false, bool installment = false}) =>
     );
 
 void main() {
+  setUpAll(() => initializeDateFormatting('id'));
+
   group('installment request controls', () {
     testWidgets('offers a proposal when the server allows one', (tester) async {
       await _pump(

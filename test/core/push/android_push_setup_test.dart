@@ -1,19 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niscala_api/api.dart';
 
-const _types = [
-  'billIssued',
-  'dueDateReminder',
-  'billOverdue',
-  'paymentStatusChanged',
-  'complaintStatusChanged',
-  'complaintSubmitted',
-  'receiptUploaded',
-  'cashPaymentRecorded',
-  'tenantActivated',
-  'managerActivated',
-];
+final _types = NotificationType.values.map((type) => type.value);
 
 /// The string resources of the file, by name.
 Map<String, String> _strings() {
