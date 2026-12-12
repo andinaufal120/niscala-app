@@ -65,8 +65,8 @@ void main() {
       await tester.pumpWidget(
         _app(label: 'Masuk dengan Google', onPressed: () => pressed = true),
       );
-      final button = find.byType(OutlinedButton);
-      final focus = Focus.of(tester.element(button));
+      final label = find.text('Masuk dengan Google');
+      final focus = Focus.of(tester.element(label));
 
       focus.requestFocus();
       await tester.pump();
