@@ -287,7 +287,7 @@ Fields:
 - room number: required, unique within the property;
 - base rate: required, per month, greater than 0;
 - length and width in metres: optional, each 0 < x ≤ 20 with at most 2 decimals, a comma decimal accepted ("3,5"); both or neither, otherwise a field error;
-- facilities: free-form tags, at most 30 characters per tag and 15 tags per room, with suggestions from the API (tags the same Owner has used before). The API normalizes tags on save.
+- facilities: free-form tags, at most 30 characters per tag and 15 tags per room, with suggestions from the API (tags the same Owner has used before). The API normalizes tags on save. Saving also adds a valid facility still typed in the input; an invalid one stays in the input with a field error and blocks saving.
 
 Adding past the plan's room limit is rejected (`ROOM_LIMIT_REACHED`). Rooms with `editable` false (UC-15 to UC-17) show no edit action.
 
@@ -487,3 +487,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 05-12-2026 | UC-06 specifies that the Tenant notification action opens the current detail for the named bill. | NKMA-130 |
 | 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |
 | 10-12-2026 | Added Tenant installment requests, management review and per-property permissions, a schedule and payment history, and installment notification handling. | NKMA-131 |
+| 13-12-2026 | UC-14 saves a valid pending facility and blocks an invalid pending facility with a field error; UC-16 follows the same rules. | NKMA-41, NKMA-43 |

@@ -180,6 +180,8 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    _addTag(_facility.text);
+    final facilityError = _facility.text.trim().isEmpty ? null : _facilityError;
     final number = _number.text.trim();
     final rateText = _rate.text;
     final rate = int.tryParse(rateText);
@@ -211,13 +213,14 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
       rateError,
       lengthError,
       widthError,
+      facilityError,
     ].every((error) => error == null);
     setState(() {
       _numberError = numberError;
       _rateError = rateError;
       _lengthError = lengthError;
       _widthError = widthError;
-      _facilityError = null;
+      _facilityError = facilityError;
       _banner = null;
       _busy = valid;
     });
