@@ -105,10 +105,9 @@ InstallmentPlan _plan() => InstallmentPlan.fromJson({
 })!;
 
 final class _Repository implements InstallmentRepository {
-  _Repository({required this.requestList, this.failRequests = false});
+  _Repository({required this.requestList});
 
   final InstallmentRequestList requestList;
-  bool failRequests;
   final proposals = <List<Installment>>[];
   final replacements = <List<Installment>>[];
   final cashPayments = <(int, DateTime)>[];
@@ -147,7 +146,6 @@ final class _Repository implements InstallmentRepository {
   @override
   Future<InstallmentRequestList> requests(String billId) async {
     expect(billId, _billId);
-    if (failRequests) throw StateError('Unavailable');
     return requestList;
   }
 
