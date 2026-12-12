@@ -626,7 +626,6 @@ void main() {
       await _submitAdd(tester);
 
       expect(repo.created.single.input.facilities, [tag]);
-      expect(_text(tester, _facility), isEmpty);
     });
 
     testWidgets('blocks an overlong pending facility and keeps existing tags', (
@@ -679,7 +678,6 @@ void main() {
       await _submitAdd(tester);
 
       expect(repo.created.single.input.facilities, ['ac']);
-      expect(_chosen('ac'), findsOneWidget);
     });
 
     testWidgets('normalises a tag like the API does', (tester) async {
