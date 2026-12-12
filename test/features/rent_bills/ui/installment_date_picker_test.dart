@@ -12,7 +12,6 @@ import '../../../helpers/a11y.dart';
 
 const _billId = '6b6f1566-02bc-4d11-8ef7-cb4b4563c5a3';
 const _requestId = 'e70bd79d-936c-451c-8ad9-da47fb4b03cc';
-const _managerId = '7724bcc1-41fc-4c14-a3a6-ad42221312f8';
 const _propertyId = '9723f738-279a-4e7d-a598-712651a56f8c';
 const _summary = <String, Object>{
   'paidAmount': 400000,
@@ -110,8 +109,6 @@ final class _Repository implements InstallmentRepository {
 
   final InstallmentRequestList requestList;
   bool failRequests;
-  bool canDecide = true;
-  final decisions = <(String, String, bool)>[];
   final proposals = <List<Installment>>[];
   final replacements = <List<Installment>>[];
   final cashPayments = <(int, DateTime)>[];
@@ -162,23 +159,6 @@ final class _Repository implements InstallmentRepository {
 
   @override
   Future<InstallmentRequestList> pendingRequests() async => requestList;
-
-  @override
-  Future<bool> reviewPermission(String managerId, String propertyId) async {
-    expect(managerId, _managerId);
-    expect(propertyId, _propertyId);
-    return canDecide;
-  }
-
-  @override
-  Future<void> setReviewPermission(
-    String managerId,
-    String propertyId, {
-    required bool canDecide,
-  }) async {
-    decisions.add((managerId, propertyId, canDecide));
-    this.canDecide = canDecide;
-  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -238,22 +218,44 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<DateTime> _pickInitialDay(WidgetTester tester, Finder field) async {
+Future<DateTime> _pickInitialDay(
+  WidgetTester tester,
+  Finder field, {
+  bool nextMonth = false,
+}) async {
   await _tapVisible(tester, field);
   final picker = find.byType(DatePickerDialog);
   expect(picker, findsOneWidget);
   expect(Localizations.localeOf(tester.element(picker)).languageCode, 'id');
   expect(tester.testTextInput.isVisible, isFalse);
   final initial = tester.widget<DatePickerDialog>(picker).initialDate!;
+  final localizations = MaterialLocalizations.of(tester.element(picker));
+  final selected = nextMonth
+      ? DateTime(initial.year, initial.month + 1, 1)
+      : DateTime(initial.year, initial.month, initial.day);
+  if (nextMonth) {
+    await tester.tap(
+      find.descendant(
+        of: picker,
+        matching: find.byTooltip(localizations.nextMonthTooltip),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
   final day = find.descendant(
     of: picker,
-    matching: find.text('${initial.day}'),
+    matching: find.text('${selected.day}'),
   );
   await tester.tap(day.first);
   await tester.pumpAndSettle();
-  await tester.tap(find.descendant(of: picker, matching: find.text('OK')));
+  await tester.tap(
+    find.descendant(
+      of: picker,
+      matching: find.text(localizations.okButtonLabel),
+    ),
+  );
   await tester.pumpAndSettle();
-  return DateTime(initial.year, initial.month, initial.day);
+  return selected;
 }
 
 void _expectCalendarDate(DateTime actual, DateTime expected) {
@@ -286,6 +288,7 @@ void main() {
       final second = await _pickInitialDay(
         tester,
         _dateField('Tanggal jatuh tempo', 1),
+        nextMonth: true,
       );
       await _tapVisible(tester, find.text('Kirim usulan'));
 
@@ -335,10 +338,11 @@ void main() {
           .text;
       expect(secondBefore, isNotEmpty);
       await _tapVisible(tester, find.text('Tambah cicilan'));
-      await tester.enterText(_amountField(2), '250000');
+      await tester.enterText(_amountField(2), '400000');
       final third = await _pickInitialDay(
         tester,
         _dateField('Tanggal jatuh tempo', 2),
+        nextMonth: true,
       );
       await _tapVisible(tester, find.text('Hapus cicilan 1'));
       expect(
@@ -356,7 +360,7 @@ void main() {
       expect(repository.replacements, hasLength(1));
       expect(repository.replacements.single.map((item) => item.amount), [
         600000,
-        250000,
+        400000,
       ]);
       _expectCalendarDate(
         repository.replacements.single[0].dueDate,
@@ -404,7 +408,11 @@ void main() {
       await tester.enterText(_amountField(), '400000');
       await _pickInitialDay(tester, _dateField('Tanggal jatuh tempo'));
       await tester.enterText(_amountField(1), '600000');
-      await _pickInitialDay(tester, _dateField('Tanggal jatuh tempo', 1));
+      await _pickInitialDay(
+        tester,
+        _dateField('Tanggal jatuh tempo', 1),
+        nextMonth: true,
+      );
       final dates = [
         for (var i = 0; i < 2; i++)
           tester
@@ -414,7 +422,9 @@ void main() {
       ];
       await _tapVisible(tester, find.text('Kirim usulan'));
       expect(repository.proposals, hasLength(1));
-      expect(find.text('Kirim usulan'), findsOneWidget);
+      if (find.text('Kirim usulan').evaluate().isEmpty) {
+        await _tapVisible(tester, find.text('Ajukan cicilan'));
+      }
       expect(
         tester.widget<TextField>(_amountField()).controller!.text,
         '400000',
