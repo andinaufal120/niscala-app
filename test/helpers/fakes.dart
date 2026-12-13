@@ -1851,6 +1851,7 @@ PaymentStatusChange makePaymentStatusChange({
 RentBillSummary rentBillSummaryOf(RentBill bill) => RentBillSummary(
   id: bill.id,
   amount: bill.amount,
+  installmentPlan: bill.installmentPlan,
   daysOverdue: bill.daysOverdue,
   dueDate: bill.dueDate,
   periodStart: bill.periodStart,
