@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:niscala/core/api/api_providers.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala_api/api.dart';
 
@@ -138,14 +136,12 @@ Future<void> _open(
   String path, {
   bool largeText = false,
 }) async {
-  final app = ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(backend.client)],
-    child: buildTestApp(
-      store: InMemorySessionStore(storedSession(role: UserRole.owner)),
-      properties: ApiPropertyRepository(
-        properties: PropertiesApi(backend.client),
-      ),
+  final app = buildTestApp(
+    store: InMemorySessionStore(storedSession(role: UserRole.owner)),
+    properties: ApiPropertyRepository(
+      properties: PropertiesApi(backend.client),
     ),
+    apiClient: backend.client,
   );
   if (largeText) {
     await pumpAtLargeText(tester, app);

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/app.dart';
 import 'package:niscala/core/api/api_failure.dart';
+import 'package:niscala/core/api/api_providers.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/api/health_repository.dart';
 import 'package:niscala/core/billing/play_billing.dart';
@@ -3987,6 +3988,7 @@ Widget buildTestApp({
   AuthRepository? auth,
   InvitationRepository? invitations,
   PropertyRepository? properties,
+  ApiClient? apiClient,
   RoomRepository? rooms,
   TenantRepository? tenants,
   ManagerRepository? managers,
@@ -4016,6 +4018,7 @@ Widget buildTestApp({
       invitationRepositoryProvider.overrideWithValue(
         invitations ?? FakeInvitationRepository(),
       ),
+      if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
       propertyRepositoryProvider.overrideWithValue(
         properties ?? FakePropertyRepository(),
       ),
