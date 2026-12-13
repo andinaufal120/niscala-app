@@ -56,10 +56,14 @@ void main() {
     await pressBack(tester);
 
     expect(currentPath(tester), '/properti/tambah');
-    expect(labeledTextField(tester, 'Nama properti (wajib')).controller!.text,
-        'Kos Draf');
-    expect(labeledTextField(tester, 'Alamat (wajib')).controller!.text,
-        'Jl. Draf 8');
+    expect(
+      labeledTextField(tester, 'Nama properti (wajib)').controller!.text,
+      'Kos Draf',
+    );
+    expect(
+      labeledTextField(tester, 'Alamat (wajib)').controller!.text,
+      'Jl. Draf 8',
+    );
   });
 
   testWidgets('API quota rejection preserves the property draft through subscription and back', (tester) async {
@@ -78,10 +82,14 @@ void main() {
     await pressBack(tester);
 
     expect(currentPath(tester), '/properti/tambah');
-    expect(labeledTextField(tester, 'Nama properti (wajib')).controller!.text,
-        'Kos Draf');
-    expect(labeledTextField(tester, 'Alamat (wajib')).controller!.text,
-        'Jl. Draf 8');
+    expect(
+      labeledTextField(tester, 'Nama properti (wajib)').controller!.text,
+      'Kos Draf',
+    );
+    expect(
+      labeledTextField(tester, 'Alamat (wajib)').controller!.text,
+      'Jl. Draf 8',
+    );
     expect(find.text('Simpan Properti'), findsOneWidget);
   });
 
