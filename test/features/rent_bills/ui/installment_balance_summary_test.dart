@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/features/rent_bills/data/installment_repository.dart';
@@ -52,15 +51,11 @@ Future<void> _open(
   required List<RentBill> bills,
   bool largeText = false,
 }) async {
-  final app = ProviderScope(
-    overrides: [
-      installmentRepositoryProvider.overrideWithValue(_UnavailableSchedule()),
-    ],
-    child: buildTestApp(
-      store: InMemorySessionStore(storedSession(role: role)),
-      rentBills: FakeRentBillRepository(bills: bills),
-      properties: oneProperty(),
-    ),
+  final app = buildTestApp(
+    store: InMemorySessionStore(storedSession(role: role)),
+    rentBills: FakeRentBillRepository(bills: bills),
+    installments: _UnavailableSchedule(),
+    properties: oneProperty(),
   );
   if (largeText) {
     await pumpAtLargeText(tester, app);
