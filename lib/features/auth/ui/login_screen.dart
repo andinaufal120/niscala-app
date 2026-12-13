@@ -32,6 +32,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   var _showPassword = false;
   var _busy = false;
+  var _offerInvitationActivation = false;
   String? _emailError;
   String? _passwordError;
   String? _banner;
@@ -58,6 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _emailError = emailError;
       _passwordError = passwordError;
       _banner = null;
+      _offerInvitationActivation = false;
       _busy = valid;
     });
     if (!valid) return;
@@ -86,6 +88,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_busy) return;
     setState(() {
       _banner = null;
+      _offerInvitationActivation = false;
       _busy = true;
     });
     try {
@@ -100,18 +103,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(sessionControllerProvider.notifier).signIn(session);
     } on Object catch (error) {
       if (!mounted) return;
+      final unregistered =
+          error is ApiFailure && error.code == 'INVALID_CREDENTIALS';
       setState(() {
-        _banner = _googleLoginMessage(error);
+        _offerInvitationActivation = unregistered;
+        _banner = unregistered
+            ? _googleAccountNotRegistered
+            : errorMessageFor(error);
         _busy = false;
       });
     }
   }
-
-  /// The banner text for a failed Google sign-in.
-  String _googleLoginMessage(Object error) =>
-      error is ApiFailure && error.code == 'INVALID_CREDENTIALS'
-      ? _googleAccountNotRegistered
-      : errorMessageFor(error);
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +166,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           formGap,
                           if (_banner != null) ...[
                             FormMessage(_banner!),
+                            if (_offerInvitationActivation) ...[
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                onPressed: () => context.go('/aktivasi'),
+                                child: const Text('Gunakan tautan undangan'),
+                              ),
+                            ],
                             formGap,
                           ],
                           GoogleButton(

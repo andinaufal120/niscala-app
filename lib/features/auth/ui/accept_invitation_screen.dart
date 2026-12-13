@@ -140,9 +140,16 @@ class _AcceptInvitationScreenState
     });
   }
 
-  void _addContact() => setState(() => _contacts.add(EmergencyContactDraft()));
+  void _addContact() {
+    if (_contacts.length >= maxEmergencyContacts) return;
+    setState(() => _contacts.add(EmergencyContactDraft()));
+  }
 
   void _removeContact(EmergencyContactDraft draft) {
+    if (_contacts.length <= minEmergencyContacts ||
+        !_contacts.contains(draft)) {
+      return;
+    }
     setState(() => _contacts.remove(draft));
     WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
   }
