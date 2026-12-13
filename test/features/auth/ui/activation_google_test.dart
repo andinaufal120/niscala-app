@@ -355,22 +355,37 @@ void main() {
       expect(repository.googleActivations, isEmpty);
     });
 
-    testWidgets('exactly one contact is an error and opens nothing', (
-      tester,
-    ) async {
+    testWidgets('required contacts cannot be removed below two', (tester) async {
       final repository = _withContactsRequired();
       await _pumpForm(tester, repository, google);
-      await _fillContact(tester, 0);
-      final handle = tester.ensureSemantics();
-      await tester.tap(find.byTooltip('Hapus kontak darurat 2'));
-      await tester.pumpAndSettle();
-      handle.dispose();
-
-      await _tapGoogle(tester);
-
-      expect(find.textContaining('minimal 2'), findsOneWidget);
+      for (final index in [1, 2]) {
+        final button = find.byTooltip('Hapus kontak darurat $index');
+        if (button.evaluate().isNotEmpty) {
+          expect(tester.widget<IconButton>(button).onPressed, isNull);
+        }
+      }
+      expect(find.text('Kontak darurat 1'), findsOneWidget);
+      expect(find.text('Kontak darurat 2'), findsOneWidget);
       expect(google.requests, 0);
       expect(repository.googleActivations, isEmpty);
+    });
+
+    testWidgets('contacts and guidance appear before the Google action', (tester) async {
+      await _pumpForm(tester, _withContactsRequired(), google);
+      final hint = find.textContaining('2 sampai 4');
+      expect(hint, findsOneWidget);
+      final lastContact = labeledField(_contactPhone).at(1);
+      expect(tester.getTopLeft(lastContact).dy, lessThan(tester.getTopLeft(_googleButton()).dy));
+    });
+
+    testWidgets('a third contact can be removed while retaining two', (tester) async {
+      await _pumpForm(tester, _withContactsRequired(), google);
+      await tapVisible(tester, find.text('Tambah Kontak Darurat'));
+      final remove = find.byTooltip('Hapus kontak darurat 3');
+      await tapVisible(tester, remove);
+      expect(find.text('Kontak darurat 1'), findsOneWidget);
+      expect(find.text('Kontak darurat 2'), findsOneWidget);
+      expect(find.text('Kontak darurat 3'), findsNothing);
     });
 
     testWidgets('contacts are not validated when the invitation needs none', (
