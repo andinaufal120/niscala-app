@@ -210,6 +210,31 @@ void main() {
   setUpAll(() => initializeDateFormatting('id'));
 
   group('rupiah amount entry', () {
+    for (final invalid in ['-500', '10,5']) {
+      testWidgets('rejects $invalid without sending a cash payment', (tester) async {
+        final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
+        await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+        await tester.tap(find.text('Catat tunai'));
+        await tester.pumpAndSettle();
+        final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+        await tester.enterText(field, invalid);
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, isEmpty);
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+        expect(repository.cashAmounts, isEmpty);
+        expect(find.text('Masukkan jumlah dalam rupiah.'), findsOneWidget);
+
+        await tester.enterText(field, '1000000');
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        await tester.enterText(field, invalid);
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        expect(repository.cashAmounts, isEmpty);
+      });
+    }
+
     testWidgets('proposal edit prefill groups amounts and saves integers', (tester) async {
       final repository = _Repository(requestList: _requests(hasRequest: true));
       await _pump(tester, repository: repository, child: _section());
