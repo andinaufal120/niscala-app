@@ -1687,6 +1687,12 @@ void main() {
       expect(labeledField(_contactName), findsNWidgets(2));
       expect(find.text('Kontak darurat 3'), findsNothing);
       expect(find.text('Adi'), findsOneWidget);
+      for (final index in [1, 2]) {
+        final remove = find.byTooltip('Hapus kontak darurat $index');
+        if (remove.evaluate().isNotEmpty) {
+          expect(tester.widget<IconButton>(remove).onPressed, isNull);
+        }
+      }
     });
 
     testWidgets('submitting empty blocks names the missing fields and sends '
@@ -1731,38 +1737,19 @@ void main() {
       expect(repo.acceptances, isEmpty);
     });
 
-    testWidgets('exactly one contact is an error and sends nothing', (
+    testWidgets('required contacts cannot be removed below two', (
       tester,
     ) async {
       final repo = needsContacts();
       await _openStepTwo(tester, repo, role: UserRole.tenant);
-      await _fillContact(tester, 0);
-      final handle = tester.ensureSemantics();
-      await tester.tap(find.byTooltip('Hapus kontak darurat 2'));
-      await tester.pumpAndSettle();
-      handle.dispose();
 
-      await _tapAccept(tester);
-
-      expect(find.text(_contactsMinimum), findsOneWidget);
-      expect(repo.acceptances, isEmpty);
-    });
-
-    testWidgets('no contacts at all is an error and sends nothing', (
-      tester,
-    ) async {
-      final repo = needsContacts();
-      await _openStepTwo(tester, repo, role: UserRole.tenant);
-      final handle = tester.ensureSemantics();
-      await tester.tap(find.byTooltip('Hapus kontak darurat 2'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hapus kontak darurat 1'));
-      await tester.pumpAndSettle();
-      handle.dispose();
-
-      await _tapAccept(tester);
-
-      expect(find.text(_contactsMinimum), findsOneWidget);
+      for (final index in [1, 2]) {
+        final remove = find.byTooltip('Hapus kontak darurat $index');
+        if (remove.evaluate().isNotEmpty) {
+          expect(tester.widget<IconButton>(remove).onPressed, isNull);
+        }
+      }
+      expect(labeledField(_contactName), findsNWidgets(2));
       expect(repo.acceptances, isEmpty);
     });
 
