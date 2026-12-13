@@ -5062,7 +5062,7 @@
   },
   "info": {
     "title": "Niscala API",
-    "version": "0.7.0"
+    "version": "1.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6462,6 +6462,16 @@
               }
             },
             "description": "Not Found: INVITATION_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INVITATION_EXPIRED, INVITATION_USED"
           }
         },
         "security": [
@@ -6477,6 +6487,8 @@
           "ACCESS_TOKEN_INVALID",
           "EMAIL_NOT_VERIFIED",
           "INVITATION_NOT_FOUND",
+          "INVITATION_EXPIRED",
+          "INVITATION_USED",
           "VALIDATION_FAILED"
         ]
       }
@@ -6738,6 +6750,16 @@
               }
             },
             "description": "Not Found: INVITATION_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: INVITATION_EXPIRED, INVITATION_USED"
           }
         },
         "summary": "Preview Invitation",
@@ -6746,6 +6768,8 @@
         ],
         "x-error-codes": [
           "INVITATION_NOT_FOUND",
+          "INVITATION_EXPIRED",
+          "INVITATION_USED",
           "VALIDATION_FAILED"
         ]
       }
