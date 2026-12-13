@@ -12,7 +12,8 @@ import '../../../helpers/fakes.dart';
 import 'complaint_ui_helpers.dart';
 
 const _markInProgress = 'Tandai Diproses';
-const _markDone = 'Tandai Selesai';
+const _markDone = 'Selesaikan Keluhan';
+const _reopen = 'Buka Kembali';
 const _inProgressTitle = 'Tandai keluhan sebagai Diproses?';
 const _doneTitle = 'Tandai keluhan sebagai Selesai?';
 const _confirmInProgress = 'Ya, Diproses';
@@ -31,10 +32,18 @@ Complaint _complaint(ComplaintStatus status) => makeComplaint(
   classificationState: ComplaintClassificationState.notClassified,
 );
 
-FakeComplaintRepository _repo([ComplaintStatus? status]) =>
-    FakeComplaintRepository(
-      complaints: [_complaint(status ?? ComplaintStatus.new_)],
-    );
+FakeComplaintRepository _repo([
+  ComplaintStatus? status,
+  DateTime? withdrawnAt,
+]) => FakeComplaintRepository(
+  complaints: [
+    makeComplaint(
+      status: status ?? ComplaintStatus.new_,
+      classificationState: ComplaintClassificationState.notClassified,
+      withdrawnAt: withdrawnAt,
+    ),
+  ],
+);
 
 Future<void> _open(
   WidgetTester tester,
@@ -116,16 +125,24 @@ void main() {
       expect(find.text(_markInProgress), findsNothing);
     });
 
-    testWidgets('a done complaint offers no status action at all', (
-      tester,
-    ) async {
+    testWidgets('a resolved complaint offers Buka Kembali', (tester) async {
       await _open(tester, _repo(ComplaintStatus.done));
 
       expect(find.text(_markInProgress), findsNothing);
       expect(find.text(_markDone), findsNothing);
-      expect(actionButtons(), findsOneWidget);
-      expect(find.text('Klasifikasikan'), findsOneWidget);
+      expect(_button(_reopen), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('a withdrawn complaint is terminal', (tester) async {
+      await _open(
+        tester,
+        _repo(ComplaintStatus.done, DateTime.utc(2026, 10, 20)),
+      );
+
+      expect(find.text(_markInProgress), findsNothing);
+      expect(find.text(_markDone), findsNothing);
+      expect(find.text(_reopen), findsNothing);
     });
 
     for (final role in _roles) {
@@ -196,6 +213,7 @@ void main() {
         expect(find.textContaining('Keran air di kamar mandi'), findsOneWidget);
         expect(find.text(_markInProgress), findsNothing);
         expect(find.text(_markDone), findsNothing);
+        expect(find.text(_reopen), findsNothing);
         expect(find.text('Ubah Status'), findsNothing);
       });
     }
@@ -467,7 +485,9 @@ void main() {
       expect(find.textContaining('20 Okt 2026'), findsOneWidget);
     });
 
-    testWidgets('offers no action once the complaint is done', (tester) async {
+    testWidgets('offers Buka Kembali once the complaint is resolved', (
+      tester,
+    ) async {
       final repo = _repo();
       await _open(tester, repo);
       await _openSheet(tester, _markInProgress);
@@ -484,8 +504,7 @@ void main() {
       expect(_stepsStatus(tester), ComplaintStatus.done);
       expect(find.text(_markInProgress), findsNothing);
       expect(find.text(_markDone), findsNothing);
-      expect(actionButtons(), findsOneWidget);
-      expect(find.text('Klasifikasikan'), findsOneWidget);
+      expect(_button(_reopen), findsOneWidget);
     });
 
     testWidgets('refreshes the complaint list', (tester) async {

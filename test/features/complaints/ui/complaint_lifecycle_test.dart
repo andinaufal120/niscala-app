@@ -279,9 +279,21 @@ void main() {
         );
 
         for (final step in [
-          (label: 'Selesaikan Keluhan', status: ComplaintStatus.done),
-          (label: 'Buka Kembali', status: ComplaintStatus.inProgress),
-          (label: 'Selesaikan Keluhan', status: ComplaintStatus.done),
+          (
+            label: 'Selesaikan Keluhan',
+            status: ComplaintStatus.done,
+            reasonRequired: true,
+          ),
+          (
+            label: 'Buka Kembali',
+            status: ComplaintStatus.inProgress,
+            reasonRequired: true,
+          ),
+          (
+            label: 'Selesaikan Keluhan',
+            status: ComplaintStatus.done,
+            reasonRequired: false,
+          ),
         ]) {
           await tapVisible(tester, _button(step.label));
           expect(find.byType(BottomSheet), findsOneWidget);
@@ -294,20 +306,25 @@ void main() {
             matching: find.byType(FilledButton),
           );
 
-          await tester.tap(confirm);
-          await tester.pumpAndSettle();
-          expect(
-            repo.statusChanged,
-            hasLength(repo.complaints.single.statusChanges.length - 1),
-          );
-          expect(find.byType(BottomSheet), findsOneWidget);
+          if (step.reasonRequired) {
+            await tester.tap(confirm);
+            await tester.pumpAndSettle();
+            expect(
+              repo.statusChanged,
+              hasLength(repo.complaints.single.statusChanges.length - 1),
+            );
+            expect(find.byType(BottomSheet), findsOneWidget);
 
-          await tester.enterText(field, _reason);
-          await tester.pump();
+            await tester.enterText(field, _reason);
+            await tester.pump();
+          }
           await tester.tap(confirm);
           await tester.pumpAndSettle();
           expect(repo.statusChanged.last.status, step.status);
-          expect(repo.statusChanged.last.handlingNote, _reason);
+          expect(
+            repo.statusChanged.last.handlingNote,
+            step.reasonRequired ? _reason : isNull,
+          );
         }
 
         expect(
@@ -323,7 +340,7 @@ void main() {
           repo.complaints.single.statusChanges
               .skip(1)
               .map((change) => change.handlingNote),
-          [_reason, _reason, _reason],
+          [_reason, _reason, null],
         );
         expect(find.text('management-user'), findsNothing);
       },
