@@ -14,6 +14,7 @@ class PropertySummary {
   /// Returns a new [PropertySummary] instance.
   PropertySummary({
     required this.address,
+    required this.addressVerified,
     required this.editable,
     required this.id,
     this.managers = const [],
@@ -24,6 +25,8 @@ class PropertySummary {
   });
 
   String address;
+
+  bool addressVerified;
 
   /// False while the property is view-only.
   bool editable;
@@ -44,6 +47,7 @@ class PropertySummary {
   @override
   bool operator ==(Object other) => identical(this, other) || other is PropertySummary &&
     other.address == address &&
+    other.addressVerified == addressVerified &&
     other.editable == editable &&
     other.id == id &&
     _deepEquality.equals(other.managers, managers) &&
@@ -56,6 +60,7 @@ class PropertySummary {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (address.hashCode) +
+    (addressVerified.hashCode) +
     (editable.hashCode) +
     (id.hashCode) +
     (managers.hashCode) +
@@ -65,11 +70,12 @@ class PropertySummary {
     (version.hashCode);
 
   @override
-  String toString() => 'PropertySummary[address=$address, editable=$editable, id=$id, managers=$managers, name=$name, occupiedRoomCount=$occupiedRoomCount, roomCount=$roomCount, version=$version]';
+  String toString() => 'PropertySummary[address=$address, addressVerified=$addressVerified, editable=$editable, id=$id, managers=$managers, name=$name, occupiedRoomCount=$occupiedRoomCount, roomCount=$roomCount, version=$version]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'address'] = this.address;
+      json[r'addressVerified'] = this.addressVerified;
       json[r'editable'] = this.editable;
       json[r'id'] = this.id;
       json[r'managers'] = this.managers;
@@ -100,6 +106,7 @@ class PropertySummary {
 
       return PropertySummary(
         address: mapValueOfType<String>(json, r'address')!,
+        addressVerified: mapValueOfType<bool>(json, r'addressVerified')!,
         editable: mapValueOfType<bool>(json, r'editable')!,
         id: mapValueOfType<String>(json, r'id')!,
         managers: ManagerRef.listFromJson(json[r'managers']),
@@ -155,6 +162,7 @@ class PropertySummary {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'address',
+    'addressVerified',
     'editable',
     'id',
     'managers',

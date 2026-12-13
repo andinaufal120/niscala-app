@@ -13,6 +13,7 @@ Method | HTTP request | Description
 [**deleteProperty**](PropertiesApi.md#deleteproperty) | **DELETE** /properties/{propertyId} | Delete Property
 [**getProperty**](PropertiesApi.md#getproperty) | **GET** /properties/{propertyId} | Get Property
 [**listProperties**](PropertiesApi.md#listproperties) | **GET** /properties | List Properties
+[**searchAddresses**](PropertiesApi.md#searchaddresses) | **GET** /property-addresses/search | Search Addresses
 [**updateProperty**](PropertiesApi.md#updateproperty) | **PUT** /properties/{propertyId} | Update Property
 
 
@@ -195,6 +196,55 @@ This endpoint does not need any parameter.
 ### Return type
 
 [**PropertyList**](PropertyList.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **searchAddresses**
+> PropertyAddressSearch searchAddresses(q)
+
+Search Addresses
+
+Search Indonesian property addresses as the Owner.
+
+### Example
+```dart
+import 'package:niscala_api/api.dart';
+// TODO Configure HTTP Bearer authorization: bearerAuth
+// Case 1. Use String Token
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken('YOUR_ACCESS_TOKEN');
+// Case 2. Use Function which generate token.
+// String yourTokenGeneratorFunction() { ... }
+//defaultApiClient.getAuthentication<HttpBearerAuth>('bearerAuth').setAccessToken(yourTokenGeneratorFunction);
+
+final api_instance = PropertiesApi();
+final q = q_example; // String | 
+
+try {
+    final result = api_instance.searchAddresses(q);
+    print(result);
+} catch (e) {
+    print('Exception when calling PropertiesApi->searchAddresses: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **q** | **String**|  | 
+
+### Return type
+
+[**PropertyAddressSearch**](PropertyAddressSearch.md)
 
 ### Authorization
 

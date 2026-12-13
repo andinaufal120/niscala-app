@@ -53,6 +53,15 @@ void main() {
       // TODO
     });
 
+    // Search Addresses
+    //
+    // Search Indonesian property addresses as the Owner.
+    //
+    //Future<PropertyAddressSearch> searchAddresses(String q) async
+    test('test searchAddresses', () async {
+      // TODO
+    });
+
     // Update Property
     //
     // Replace a property's name, address and bank account.

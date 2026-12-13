@@ -14,6 +14,8 @@ class Property {
   /// Returns a new [Property] instance.
   Property({
     required this.address,
+    this.addressPlaceId,
+    required this.addressVerified,
     this.bankAccount,
     required this.editable,
     required this.id,
@@ -26,6 +28,10 @@ class Property {
   });
 
   String address;
+
+  String? addressPlaceId;
+
+  bool addressVerified;
 
   BankAccount? bankAccount;
 
@@ -50,6 +56,8 @@ class Property {
   @override
   bool operator ==(Object other) => identical(this, other) || other is Property &&
     other.address == address &&
+    other.addressPlaceId == addressPlaceId &&
+    other.addressVerified == addressVerified &&
     other.bankAccount == bankAccount &&
     other.editable == editable &&
     other.id == id &&
@@ -64,6 +72,8 @@ class Property {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (address.hashCode) +
+    (addressPlaceId == null ? 0 : addressPlaceId!.hashCode) +
+    (addressVerified.hashCode) +
     (bankAccount == null ? 0 : bankAccount!.hashCode) +
     (editable.hashCode) +
     (id.hashCode) +
@@ -75,11 +85,17 @@ class Property {
     (version.hashCode);
 
   @override
-  String toString() => 'Property[address=$address, bankAccount=$bankAccount, editable=$editable, id=$id, managers=$managers, name=$name, occupiedRoomCount=$occupiedRoomCount, roomCount=$roomCount, vacantRoomCount=$vacantRoomCount, version=$version]';
+  String toString() => 'Property[address=$address, addressPlaceId=$addressPlaceId, addressVerified=$addressVerified, bankAccount=$bankAccount, editable=$editable, id=$id, managers=$managers, name=$name, occupiedRoomCount=$occupiedRoomCount, roomCount=$roomCount, vacantRoomCount=$vacantRoomCount, version=$version]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'address'] = this.address;
+    if (this.addressPlaceId != null) {
+      json[r'addressPlaceId'] = this.addressPlaceId;
+    } else {
+      json[r'addressPlaceId'] = null;
+    }
+      json[r'addressVerified'] = this.addressVerified;
     if (this.bankAccount != null) {
       json[r'bankAccount'] = this.bankAccount;
     } else {
@@ -116,6 +132,8 @@ class Property {
 
       return Property(
         address: mapValueOfType<String>(json, r'address')!,
+        addressPlaceId: mapValueOfType<String>(json, r'addressPlaceId'),
+        addressVerified: mapValueOfType<bool>(json, r'addressVerified')!,
         bankAccount: BankAccount.fromJson(json[r'bankAccount']),
         editable: mapValueOfType<bool>(json, r'editable')!,
         id: mapValueOfType<String>(json, r'id')!,
@@ -173,6 +191,7 @@ class Property {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'address',
+    'addressVerified',
     'editable',
     'id',
     'managers',

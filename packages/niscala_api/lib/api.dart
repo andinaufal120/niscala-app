@@ -151,6 +151,8 @@ part 'model/payment_status_change.dart';
 part 'model/payment_status_change_input.dart';
 part 'model/plan_code.dart';
 part 'model/property.dart';
+part 'model/property_address_match.dart';
+part 'model/property_address_search.dart';
 part 'model/property_input.dart';
 part 'model/property_list.dart';
 part 'model/property_occupancy.dart';

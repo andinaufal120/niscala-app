@@ -392,6 +392,10 @@ class ApiClient {
           return PlanCodeTypeTransformer().decode(value);
         case 'Property':
           return Property.fromJson(value);
+        case 'PropertyAddressMatch':
+          return PropertyAddressMatch.fromJson(value);
+        case 'PropertyAddressSearch':
+          return PropertyAddressSearch.fromJson(value);
         case 'PropertyInput':
           return PropertyInput.fromJson(value);
         case 'PropertyList':

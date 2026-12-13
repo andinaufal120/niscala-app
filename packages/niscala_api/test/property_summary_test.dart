@@ -21,6 +21,11 @@ void main() {
       // TODO
     });
 
+    // bool addressVerified
+    test('to test the property `addressVerified`', () async {
+      // TODO
+    });
+
     // False while the property is view-only.
     // bool editable
     test('to test the property `editable`', () async {

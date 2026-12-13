@@ -119,6 +119,8 @@ doc/PaymentStatusChangeInput.md
 doc/PlanCode.md
 doc/PropertiesApi.md
 doc/Property.md
+doc/PropertyAddressMatch.md
+doc/PropertyAddressSearch.md
 doc/PropertyInput.md
 doc/PropertyList.md
 doc/PropertyOccupancy.md
@@ -306,6 +308,8 @@ lib/model/payment_status_change.dart
 lib/model/payment_status_change_input.dart
 lib/model/plan_code.dart
 lib/model/property.dart
+lib/model/property_address_match.dart
+lib/model/property_address_search.dart
 lib/model/property_input.dart
 lib/model/property_list.dart
 lib/model/property_occupancy.dart
@@ -471,6 +475,8 @@ test/payment_status_test.dart
 test/payment_test.dart
 test/plan_code_test.dart
 test/properties_api_test.dart
+test/property_address_match_test.dart
+test/property_address_search_test.dart
 test/property_input_test.dart
 test/property_list_test.dart
 test/property_occupancy_test.dart

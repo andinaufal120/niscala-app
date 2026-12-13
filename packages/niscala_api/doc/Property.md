@@ -9,6 +9,8 @@ import 'package:niscala_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **address** | **String** |  | 
+**addressPlaceId** | **String** |  | [optional] 
+**addressVerified** | **bool** |  | 
 **bankAccount** | [**BankAccount**](BankAccount.md) |  | [optional] 
 **editable** | **bool** | False while the property is view-only. | 
 **id** | **String** |  | 
