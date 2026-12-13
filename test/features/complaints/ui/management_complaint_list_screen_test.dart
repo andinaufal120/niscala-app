@@ -438,7 +438,7 @@ void main() {
         final position = scroll.position;
         position.jumpTo(position.pixels + position.viewportDimension * 1.8);
         await tester.pumpAndSettle();
-        expect(lastFilter, findsNothing);
+        expect(urgencyFilter, findsNothing);
         expect(focus.hasPrimaryFocus, isTrue);
 
         if (backwards) {
