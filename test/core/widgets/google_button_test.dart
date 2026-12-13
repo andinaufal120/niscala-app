@@ -43,25 +43,29 @@ void main() {
       const label = 'Lanjutkan dengan Google';
       await tester.pumpWidget(_app(label: label, onPressed: () {}));
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
-
-      final semantics = tester.getSemantics(find.byType(OutlinedButton));
-      expect(semantics.label, label);
-      final flags = semantics.getSemanticsData().flagsCollection;
-      expect(flags.isButton, isTrue);
-      expect(flags.isEnabled, Tristate.isTrue);
+      try {
+        final semantics = tester.getSemantics(find.byType(OutlinedButton));
+        expect(semantics.label, label);
+        final flags = semantics.getSemanticsData().flagsCollection;
+        expect(flags.isButton, isTrue);
+        expect(flags.isEnabled, Tristate.isTrue);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('exposes its disabled state', (tester) async {
       const label = 'Aktifkan dengan Google';
       await tester.pumpWidget(_app(label: label, onPressed: null));
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
-
-      final semantics = tester.getSemantics(find.byType(OutlinedButton));
-      expect(semantics.label, label);
-      final flags = semantics.getSemanticsData().flagsCollection;
-      expect(flags.isEnabled, Tristate.isFalse);
+      try {
+        final semantics = tester.getSemantics(find.byType(OutlinedButton));
+        expect(semantics.label, label);
+        final flags = semantics.getSemanticsData().flagsCollection;
+        expect(flags.isEnabled, Tristate.isFalse);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('can receive keyboard focus', (tester) async {
