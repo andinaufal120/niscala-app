@@ -29,7 +29,7 @@ Map<String, Object> _proposal({
   ],
   'revisions': [],
   'canDecide': true,
-  if (context != null) 'context': context,
+  'context': ?context,
 };
 
 Future<GoRouter> _open(
