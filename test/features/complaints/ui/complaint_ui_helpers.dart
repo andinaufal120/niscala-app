@@ -80,7 +80,8 @@ Finder aiDisclaimer() =>
     find.textContaining('Klasifikasi dibuat AI dan bisa keliru');
 
 /// The note that replaces a withheld AI classification.
-Finder subscriptionNote() => find.textContaining('langganan');
+Finder subscriptionNote() =>
+    find.text('Klasifikasi AI memerlukan langganan aktif.');
 
 /// Vertical position of the top of [finder], to compare reading order.
 double topOf(WidgetTester tester, Finder finder) =>
