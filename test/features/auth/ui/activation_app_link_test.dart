@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:niscala/core/session/session_store.dart';
+import 'package:niscala/core/widgets/loading_screen.dart';
+import 'package:niscala/features/auth/ui/accept_invitation_screen.dart';
 import 'package:niscala/features/auth/ui/activation_screen.dart';
 import 'package:niscala_api/api.dart';
 
@@ -14,15 +17,28 @@ const _password = 'Kata sandi (wajib)';
 const _confirm = 'Konfirmasi kata sandi (wajib)';
 const _link = 'Tautan undangan (wajib)';
 
+class _GatedSessionStore extends InMemorySessionStore {
+  final writeStarted = Completer<void>();
+  final finishWrite = Completer<void>();
+
+  @override
+  Future<void> write(StoredSession session) async {
+    if (!writeStarted.isCompleted) writeStarted.complete();
+    await finishWrite.future;
+    await super.write(session);
+  }
+}
+
 Future<InMemorySessionStore> _openRoute(
   WidgetTester tester,
   String path,
   FakeInvitationRepository invitations, {
   FakeAuthRepository? auth,
   FakeGoogleIdentity? google,
+  InMemorySessionStore? sessionStore,
 }) async {
   useTallScreen(tester);
-  final store = InMemorySessionStore();
+  final store = sessionStore ?? InMemorySessionStore();
   await tester.pumpWidget(
     buildTestApp(
       store: store,
@@ -213,6 +229,61 @@ void main() {
         (email: 'akunlama@example.com', password: 'rahasia lama'),
       ]);
       expect((await store.read())?.role, UserRole.tenant);
+    });
+
+    testWidgets('a link arriving during session storage resolves after sign-in', (
+      tester,
+    ) async {
+      final store = _GatedSessionStore();
+      addTearDown(() {
+        if (!store.finishWrite.isCompleted) store.finishWrite.complete();
+      });
+      final invitations = FakeInvitationRepository()
+        ..activateResult = authSessionFor(UserRole.tenant)
+        ..previewAcceptanceResult = makeAcceptancePreview(
+          invitation: makeInvitationPreview(role: InvitationRole.tenant),
+          accountRole: UserRole.tenant,
+        );
+      await _openRoute(
+        tester,
+        '/aktivasi?token=tok-old',
+        invitations,
+        sessionStore: store,
+      );
+
+      await type(tester, _name, 'Nama Tautan Lama');
+      await type(tester, _email, 'akunlama@example.com');
+      await type(tester, _password, 'rahasia lama');
+      await type(tester, _confirm, 'rahasia lama');
+      await tapAndPump(tester, buttonLabelled('Aktifkan Akun'));
+      await store.writeStarted.future;
+
+      expect(invitations.activations.map((activation) => activation.token), [
+        'tok-old',
+      ]);
+      expect(await store.read(), isNull);
+
+      goTo(tester, '/invitations/tok-new');
+      await tester.pump();
+
+      expect(currentPath(tester), '/invitations/tok-new');
+      expect(find.byType(LoadingScreen), findsOneWidget);
+      expect(find.byType(ActivationScreen), findsNothing);
+      expect(invitations.previews, ['tok-old']);
+      expect(invitations.acceptancePreviews, isEmpty);
+
+      store.finishWrite.complete();
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/penyewa/akun/undangan');
+      expect(find.byType(AcceptInvitationScreen), findsOneWidget);
+      expect(find.byType(ActivationScreen), findsNothing);
+      expect(invitations.acceptancePreviews, ['tok-new']);
+      expect(invitations.activations.map((activation) => activation.token), [
+        'tok-old',
+      ]);
+      expect((await store.read())?.role, UserRole.tenant);
+      expect(tester.takeException(), isNull);
     });
   });
 }
