@@ -301,13 +301,13 @@ List with number, base rate and occupancy; default filter *Semua (All)*. Detail 
 **UC-18 Add tenant** (FR-13) · *[property] → Penyewa → Tambah Penyewa (Tenants → Add)*
 Required fields: room (vacant rooms only), name, phone number. Optional fields: occupation, emergency contacts (2 to 4, or none for the tenant to complete during activation), lease dates, billing cycle (§3, default monthly), grace period (default 0), rent (per billing cycle; pre-filled with the room's base rate for a monthly lease, editable; required for other cycles).
 Phone number: an Indonesian mobile number (`08` or `628` followed by 8 to 11 digits, spaces and dashes ignored). Exactly 1 emergency contact is a field error. Email is not entered here.
-On save, the room becomes *Terisi* and an **invitation link** is shown. The link can be shared via WhatsApp or shown as a QR code. While the QR screen is open the screen is at full brightness, and it returns to its previous brightness when the screen closes or the app goes to the background. If link creation fails, the tenant is still saved, and the link can be regenerated in UC-20.
+On save, the room becomes *Terisi* and an **invitation link** is shown. The link can be shared via WhatsApp or shown as a QR code. While the QR screen is open the screen is at full brightness, and it returns to its previous brightness when the screen closes or the app goes to the background. If link creation fails, the tenant is still saved, and the link can be regenerated in UC-20. The API issues the first current-period bill when an eligible lease is saved with a start date of today or earlier. For a future start, the API issues the first bill automatically on or after the start date. The form explains first and later bill issuance.
 
 **UC-19 View tenants** (FR-13) · *[property] → Penyewa (Tenants)*
-List with room, lease and account status. Detail shows personal data, room, lease and activation status.
+List with room, lease and account status. Detail shows personal data, room, lease and activation status. Label the future billing period boundary returned by the API *Periode tagihan berikutnya (Next billing period)*.
 
 **UC-20 Edit tenant** (FR-13) · *[tenant] → Ubah Data Penyewa (Edit)*
-Editable: name (only while the tenant is not *Aktif*; afterwards it belongs to the tenant's account), phone, occupation, emergency contacts, lease dates, rent, billing cycle, grace period. The lease end date must not be before the start date. Tell the user that a rent or billing-cycle change applies **from the next bill onward**.
+Editable: name (only while the tenant is not *Aktif*; afterwards it belongs to the tenant's account), phone, occupation, emergency contacts, lease dates, rent, billing cycle, grace period. The lease end date must not be before the start date. Tell the user that a rent or billing-cycle change applies **from the next bill onward**. Saving an eligible lease with no issued bills follows UC-18. Existing issued bills and their history stay as issued.
 Alternative: *Buat Ulang Tautan Undangan (Regenerate invitation link)* for an unused or expired invitation. It creates a new link, invalidates the old one and shows the new one for sharing. If regeneration fails, the old link stays valid.
 
 **UC-21 Delete tenant** (FR-13) · *[tenant] → Hapus Penyewa (Delete)*
@@ -327,7 +327,7 @@ Offers only the next status (*Baru* → *Diproses*, *Diproses* → *Selesai*) an
 Set category and urgency on a complaint that is *Menunggu Klasifikasi* or *Belum Diklasifikasi*, or correct an AI classification. The category list comes from the API: *Listrik (Electricity)*, *Air (Water)*, *Bangunan (Building)*, *Perabot (Furniture)*, *Kebersihan (Cleanliness)*, *Keamanan (Security)*, *Internet (Internet)* and *Lainnya (Other)*, in that order. Available without an active subscription; it is not an AI feature. A later AI result never overwrites the manual values. Submitting the current values changes nothing.
 
 **UC-25 Payment status of all tenants** (FR-17) · *Pembayaran (Payments)*
-Pick a property and a date (default: today) → each tenant with room and the bill whose period contains that date, with amount and status, or a note that no bill covers that date; default filter *Belum lunas (Unpaid)*, meaning every status except *Lunas*. Selecting a tenant shows their payment history.
+Pick a property and a date (default: today) → each tenant with room and the bill whose period contains that date, with amount and status, or a note that no bill covers that date; default filter *Belum lunas (Unpaid)*, meaning every status except *Lunas*. Selecting a tenant shows their payment history. After a successful tenant add or edit, refresh the overview, the tenant's bill list, and the bills eligible for cash payment.
 
 **UC-26 Payment-pattern summary** (FR-18, FR-19, FR-25, FR-28) · *Pembayaran → Risiko Pembayaran (Payments → Payment risk)*
 Every tenant is listed with:
@@ -487,3 +487,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 05-12-2026 | UC-06 specifies that the Tenant notification action opens the current detail for the named bill. | NKMA-130 |
 | 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |
 | 10-12-2026 | Added Tenant installment requests, management review and per-property permissions, a schedule and payment history, and installment notification handling. | NKMA-131 |
+| 13-12-2026 | UC-18 and UC-20 explain immediate first-bill issuance for eligible leases. UC-19 labels the next billing period and UC-25 refreshes management payment views after a save. | NKMA-115 |

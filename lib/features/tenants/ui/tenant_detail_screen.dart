@@ -122,7 +122,7 @@ class TenantDetailScreen extends ConsumerWidget {
                   value: '${lease.gracePeriodDays} hari',
                 ),
                 _Pair(
-                  label: 'Tagihan berikutnya',
+                  label: 'Periode tagihan berikutnya',
                   value: _dateOrDash(lease.nextBillDate),
                 ),
               ],

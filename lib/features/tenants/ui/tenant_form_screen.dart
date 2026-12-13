@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/tappable_date_field.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
+import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
 import 'package:niscala/features/rooms/data/room_repository.dart';
 import 'package:niscala/features/tenants/data/tenant_repository.dart';
 import 'package:niscala/features/tenants/tenant_format.dart';
@@ -28,6 +29,12 @@ const _contactsCount = 'Isi minimal 2 kontak darurat, atau kosongkan semuanya.';
 const _endBeforeStart = 'Tanggal berakhir tidak boleh sebelum tanggal mulai.';
 const _nameLockedHelper =
     'Nama mengikuti akun penyewa yang sudah aktif dan tidak bisa diubah di sini.';
+const _firstBillHint =
+    'Tagihan pertama dapat terbit saat masa sewa disimpan jika tanggal mulai '
+    'hari ini atau sebelumnya. Jika tanggal mulai masih mendatang, tagihan '
+    'pertama terbit otomatis pada atau setelah tanggal mulai. Tagihan berikutnya '
+    'terbit otomatis sesuai '
+    'siklus penagihan.';
 const _nextBillHint =
     'Perubahan tarif sewa atau siklus penagihan berlaku mulai tagihan '
     'berikutnya.';
@@ -383,6 +390,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
       if (!mounted) return;
       ref.invalidate(tenantListProvider(widget.propertyId));
       ref.invalidate(roomListProvider(widget.propertyId));
+      _refreshPayments(tenant.id);
       context.go(
         '/properti/${widget.propertyId}/penyewa/${tenant.id}/undangan?baru=1',
       );
@@ -404,6 +412,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
       if (!mounted) return;
       clearVersionConflict(ref, VersionedResource.tenant, tenantId);
       _refresh(tenantId);
+      _refreshPayments(tenantId);
       context.go('/properti/${widget.propertyId}/penyewa/$tenantId');
     } on ApiFailure catch (failure) {
       if (!mounted) return;
@@ -420,6 +429,15 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
   void _refresh(String tenantId) {
     ref.invalidate(tenantDetailProvider(tenantId));
     ref.invalidate(tenantListProvider(widget.propertyId));
+  }
+
+  void _refreshPayments(String tenantId) {
+    final propertyId = widget.propertyId;
+    ref.invalidate(paymentOverviewProvider);
+    ref.invalidate(
+      tenantRentBillsProvider((propertyId: propertyId, tenantId: tenantId)),
+    );
+    ref.invalidate(payableRentBillsProvider(propertyId));
   }
 
   /// Shows a failure next to the field it belongs to, or as a banner.
@@ -565,6 +583,8 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
                   header: true,
                   child: Text('Masa sewa', style: theme.textTheme.titleSmall),
                 ),
+                const SizedBox(height: 8),
+                Text(_firstBillHint, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 8),
                 if (tenant != null) ...[
                   Text(_nextBillHint, style: theme.textTheme.bodyMedium),
