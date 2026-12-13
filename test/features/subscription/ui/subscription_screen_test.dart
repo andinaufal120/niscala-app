@@ -262,7 +262,7 @@ void main() {
 
       expect(find.text('Paket Gratis'), findsAtLeastNWidgets(1));
       expect(find.text('Status: Gratis'), findsOneWidget);
-      expect(find.text('Properti terpakai: 1'), findsOneWidget);
+      expect(find.text('Properti terpakai: 1 dari 1'), findsOneWidget);
     });
 
     testWidgets('shows no end date, period or renewal', (tester) async {
@@ -282,7 +282,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Properti terpakai: 4'), findsOneWidget);
+      expect(find.text('Properti terpakai: 4 dari 1'), findsOneWidget);
     });
 
     testWidgets('offers no cancel button and no open order', (tester) async {
@@ -305,7 +305,7 @@ void main() {
       expect(find.text('Aktif hingga 15 Des 2026'), findsOneWidget);
       expect(find.text('Periode: Bulanan'), findsOneWidget);
       expect(find.text('Perpanjangan otomatis: Aktif'), findsOneWidget);
-      expect(find.text('Properti terpakai: 1'), findsOneWidget);
+      expect(find.text('Properti terpakai: 1 dari 3'), findsOneWidget);
       expect(find.text('Status: Gratis'), findsNothing);
     });
 
@@ -329,7 +329,7 @@ void main() {
       await _open(tester, _active(plan: PlanCode.pro, propertyCount: 5));
 
       expect(find.text('Paket Pro'), findsAtLeastNWidgets(1));
-      expect(find.text('Properti terpakai: 5'), findsOneWidget);
+      expect(find.text('Properti terpakai: 5 (tidak terbatas)'), findsOneWidget);
     });
 
     testWidgets('shows the end date in the abbreviated Indonesian format', (
