@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/features/complaints/ui/complaint_widgets.dart';
+import 'package:niscala/features/subscription/ui/subscription_screen.dart';
 import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
@@ -234,7 +235,7 @@ void main() {
 
         await tapVisible(tester, find.text(_subscription));
 
-        expect(currentPath(tester), '/akun/langganan');
+        expect(find.byType(SubscriptionScreen), findsOneWidget);
       });
 
       testWidgets('a Manager keeps manual classification for ${entry.key}', (
