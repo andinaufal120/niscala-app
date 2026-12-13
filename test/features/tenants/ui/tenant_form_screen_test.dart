@@ -491,6 +491,16 @@ void main() {
   });
 
   group('rent pre-fill', () {
+    testWidgets('groups rent and submits its numeric amount', (tester) async {
+      final repo = _repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      await typeInto(tester, _rent, '1000000');
+      expect(_text(tester, _rent), '1.000.000');
+      await _submit(tester);
+      expect(repo.created.single.input.lease.rent, 1000000);
+    });
+
     testWidgets('is empty while no room is chosen', (tester) async {
       await _open(tester, _repo());
 
@@ -504,13 +514,13 @@ void main() {
 
       await choose(tester, _room, 'Kamar 09');
 
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
     });
 
     testWidgets('a preselected room fills the rent at once', (tester) async {
       await _open(tester, _repo(), query: '?kamar=r3');
 
-      expect(_text(tester, _rent), '900000');
+      expect(_text(tester, _rent), '900.000');
     });
 
     testWidgets('changing the room updates an untouched rent', (tester) async {
@@ -519,7 +529,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 10');
 
-      expect(_text(tester, _rent), '900000');
+      expect(_text(tester, _rent), '900.000');
     });
 
     for (final entry in {
@@ -557,7 +567,7 @@ void main() {
 
       await choose(tester, _cycle, 'Bulanan');
 
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
     });
 
     testWidgets('a typed rent is kept when the room changes', (tester) async {
@@ -567,7 +577,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 10');
 
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
     });
 
     testWidgets('a typed rent is kept when the cycle changes', (tester) async {
@@ -575,10 +585,10 @@ void main() {
       await typeInto(tester, _rent, '700000');
 
       await choose(tester, _cycle, '3 Bulan');
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
 
       await choose(tester, _cycle, 'Bulanan');
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
     });
 
     testWidgets('a rent typed before choosing a room is kept', (tester) async {
@@ -587,7 +597,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 09');
 
-      expect(_text(tester, _rent), '500000');
+      expect(_text(tester, _rent), '500.000');
     });
 
     testWidgets('a rent the user cleared is not filled in again', (
@@ -1173,7 +1183,7 @@ void main() {
       expect(_text(tester, _phone), '0812-5520-4471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '4');
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
       expect(labeledTextAt(tester, _contactName, 1), 'Kontak 2');
     });
 
@@ -1735,7 +1745,7 @@ void main() {
       expect(_text(tester, _phone), '0812-5520-4471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '3');
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
       expect(_text(tester, _start), formatDate(_day(5)));
       expect(labeledTextAt(tester, _contactName, 1), 'Kontak 2');
     });
@@ -1810,7 +1820,7 @@ void main() {
         expect(_text(tester, _name), 'Rina Putri');
         expect(_text(tester, _phone), '0812-5520-4471');
         expect(_text(tester, _occupation), 'Mahasiswa');
-        expect(_text(tester, _rent), '650000');
+        expect(_text(tester, _rent), '650.000');
       });
     }
 

@@ -152,6 +152,30 @@ String _prefix(WidgetTester tester, String label) {
 
 void main() {
   group('add form', () {
+    testWidgets('groups a pasted rupiah rate and sends the integer', (tester) async {
+      final repo = _repo();
+      await _pumpAdd(tester, repo);
+      await _fill(tester, rate: '1.000.000');
+      expect(_text(tester, _rate), '1.000.000');
+      await _submitAdd(tester);
+      expect(repo.created.single.input.baseRate, 1000000);
+    });
+
+    testWidgets('backspace preserves the intended digit and caret', (tester) async {
+      await _pumpAdd(tester, _repo());
+      await typeInto(tester, _rate, '1000000');
+      final controller = labeledTextField(tester, _rate).controller!;
+      expect(controller.text, '1.000.000');
+      await tester.tap(fieldLabeled(_rate));
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: '1.00.000', selection: TextSelection.collapsed(offset: 4),
+      ));
+      await tester.pump();
+      expect(controller.text, '100.000');
+      expect(controller.selection.baseOffset, 3);
+    });
+
     testWidgets('shows the title and the submit button', (tester) async {
       await _pumpAdd(tester, _repo());
 
@@ -356,7 +380,7 @@ void main() {
 
       await _submitAdd(tester);
 
-      expect(_text(tester, _rate), '700000');
+      expect(_text(tester, _rate), '700.000');
       expect(_text(tester, _length), '3,5');
       expect(_text(tester, _width), '4');
     });
@@ -1121,7 +1145,7 @@ void main() {
       await _submitAdd(tester);
 
       expect(_text(tester, _number), '10');
-      expect(_text(tester, _rate), '700000');
+      expect(_text(tester, _rate), '700.000');
       expect(_text(tester, _length), '3,5');
       expect(_text(tester, _width), '4');
       expect(_chosen('ac'), findsOneWidget);
@@ -1192,7 +1216,7 @@ void main() {
         expect(labeledFieldError(tester, _rate), isNull);
         expect(find.byType(RoomFormScreen), findsOneWidget);
         expect(_text(tester, _number), '10');
-        expect(_text(tester, _rate), '700000');
+        expect(_text(tester, _rate), '700.000');
         expect(_text(tester, _length), '3,5');
         expect(_text(tester, _width), '4');
       });
@@ -1288,7 +1312,7 @@ void main() {
       await _pumpEdit(tester, _repo());
 
       expect(_text(tester, _number), '08');
-      expect(_text(tester, _rate), '800000');
+      expect(_text(tester, _rate), '800.000');
     });
 
     testWidgets('pre-fills the dimensions with a decimal comma', (
