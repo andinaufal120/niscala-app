@@ -315,18 +315,20 @@ void main() {
         ]),
         largeText: true,
       );
-      Focus.of(tester.element(find.text('Selesai'))).requestFocus();
+      final urgencyFilter = find.text('Semua urgensi');
+      Focus.of(tester.element(urgencyFilter)).requestFocus();
       await tester.pumpAndSettle();
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
+      final firstRow = find.text('Kamar 08 · Budi Santoso');
+      expect(Focus.of(tester.element(firstRow)).hasPrimaryFocus, isTrue);
       expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
       expect(find.text('Kamar 09 · Dewi'), findsNothing);
-      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
 
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       final nextRow = find.text('Kamar 09 · Dewi');
       expect(nextRow.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(nextRow)).hasPrimaryFocus, isTrue);
@@ -335,11 +337,16 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(firstRow)).hasPrimaryFocus, isTrue);
 
-      expect(
-        find.text('Kamar 08 · Budi Santoso').hitTestable(),
-        findsOneWidget,
-      );
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(urgencyFilter)).hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -382,7 +389,7 @@ void main() {
       Focus.of(tester.element(firstFilter)).requestFocus();
       await tester.pumpAndSettle();
 
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 7; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
       }
@@ -413,8 +420,8 @@ void main() {
           _repo([makeComplaint(description: description)]),
           largeText: true,
         );
-        final lastFilter = find.text('Selesai');
-        Focus.of(tester.element(lastFilter)).requestFocus();
+        final urgencyFilter = find.text('Semua urgensi');
+        Focus.of(tester.element(urgencyFilter)).requestFocus();
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
@@ -440,7 +447,7 @@ void main() {
         }
         await tester.pumpAndSettle();
 
-        final filter = backwards ? lastFilter : find.text('Semua');
+        final filter = backwards ? urgencyFilter : find.text('Semua');
         expect(filter.hitTestable(), findsOneWidget);
         expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
       });
@@ -517,20 +524,28 @@ void main() {
       (tester) async {
         await _open(tester, _repo([makeComplaint()]), largeText: true);
         final firstFilter = find.text('Semua');
-        final lastFilter = find.text('Selesai');
+        final withdrawnFilter = find.text('Ditarik');
+        final propertyFilter = find.text('Semua properti');
+        final urgencyFilter = find.text('Semua urgensi');
         final heading = find.text('Kamar 08 · Budi Santoso');
         final firstFocus = Focus.of(tester.element(firstFilter));
         firstFocus.requestFocus();
         await tester.pumpAndSettle();
 
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 4; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
         }
-        expect(Focus.of(tester.element(lastFilter)).hasPrimaryFocus, isTrue);
-        expect(lastFilter.hitTestable(), findsOneWidget);
+        expect(Focus.of(tester.element(withdrawnFilter)).hasPrimaryFocus, isTrue);
+        expect(withdrawnFilter.hitTestable(), findsOneWidget);
         expect(firstFilter.hitTestable(), findsNothing);
 
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(propertyFilter)).hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(urgencyFilter)).hasPrimaryFocus, isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(Focus.of(tester.element(heading)).hasPrimaryFocus, isTrue);
