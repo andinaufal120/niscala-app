@@ -12,6 +12,15 @@ class GoogleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(onPressed: onPressed, child: Text(label));
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Image.asset(
+        'assets/icon/google_g.png',
+        width: 18,
+        height: 18,
+        excludeFromSemantics: true,
+      ),
+      label: Text(label, textAlign: TextAlign.center),
+    );
   }
 }
