@@ -101,14 +101,21 @@ class SessionController extends Notifier<SessionState> implements TokenSource {
     state = _stateFor(_session);
   }
 
-  Future<void> signIn(AuthSession session) async {
+  Future<void> signIn(AuthSession session, {bool activation = false}) async {
     final stored = StoredSession(
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       role: session.account.role,
       emailVerified: session.account.emailVerified,
     );
-    await _store.write(stored);
+    final previousState = state;
+    if (activation) state = const SessionLoading();
+    try {
+      await _store.write(stored);
+    } on Object {
+      if (activation) state = previousState;
+      rethrow;
+    }
     _session = stored;
     // Raised before the state is published, so a listener of SignedIn already
     // sees the new generation and the new access token.

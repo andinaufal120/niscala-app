@@ -221,7 +221,8 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
             password: password,
             emergencyContacts: _emergencyContactsOrNull(),
           );
-      await ref.read(sessionControllerProvider.notifier).signIn(session);
+      if (!mounted) return;
+      await ref.read(sessionControllerProvider.notifier).signIn(session, activation: true);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       _showFailure(failure);
@@ -272,8 +273,9 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
 
     try {
       final idToken = await ref.read(googleIdentityProvider).idToken();
+      if (!mounted) return;
       if (idToken == null) {
-        if (mounted) setState(() => _busy = false);
+        setState(() => _busy = false);
         return;
       }
       final session = await ref
@@ -284,7 +286,8 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
             idToken: idToken,
             emergencyContacts: _emergencyContactsOrNull(),
           );
-      await ref.read(sessionControllerProvider.notifier).signIn(session);
+      if (!mounted) return;
+      await ref.read(sessionControllerProvider.notifier).signIn(session, activation: true);
     } on Object catch (error) {
       if (!mounted) return;
       _showGoogleFailure(error);

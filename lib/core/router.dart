@@ -560,8 +560,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       _screen('/daftar', const RegisterOwnerScreen()),
       GoRoute(
         path: _activationScreen,
-        builder: (context, state) =>
-            ActivationScreen(token: state.uri.queryParameters['token']),
+        builder: (context, state) => ActivationScreen(
+          key: ValueKey(state.uri.queryParameters['token']),
+          token: state.uri.queryParameters['token'],
+        ),
       ),
       _screen('/lupa-kata-sandi', const ForgotPasswordScreen()),
       GoRoute(
