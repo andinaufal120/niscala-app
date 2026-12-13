@@ -25,7 +25,8 @@ const _phone = 'Nomor telepon (WhatsApp) (wajib)';
 const _group = 'Properti yang ditugaskan (wajib)';
 const _save = 'Simpan';
 
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _noProperty = 'Pilih minimal satu properti.';
 const _nameLocked = 'Nama Pengelola yang sudah aktif tidak dapat diubah.';
 

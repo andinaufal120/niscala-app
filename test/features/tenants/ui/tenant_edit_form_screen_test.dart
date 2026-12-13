@@ -32,7 +32,8 @@ const _contactRelation = 'Hubungan (wajib)';
 const _contactPhone = 'Nomor telepon kontak (wajib)';
 const _addContact = 'Tambah Kontak Darurat';
 
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _contactsCount = 'Isi minimal 2 kontak darurat, atau kosongkan semuanya.';
 const _endBeforeStart = 'Tanggal berakhir tidak boleh sebelum tanggal mulai.';
 

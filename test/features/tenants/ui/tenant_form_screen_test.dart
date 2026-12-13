@@ -37,8 +37,10 @@ const _addContact = 'Tambah Kontak Darurat';
 const _save = 'Simpan Penyewa';
 
 const _phoneHelper =
-    'Nomor ponsel Indonesia, diawali 08 atau 628. Contoh: 0812-5520-4471.';
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+    'Nomor ponsel Indonesia dengan awalan 08, 628, atau +628. '
+    'Contoh: +62 812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _contactsHelper =
     'Isi 2 sampai 4 kontak, atau kosongkan agar penyewa melengkapinya saat '
     'aktivasi.';
