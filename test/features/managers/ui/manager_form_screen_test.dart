@@ -430,7 +430,7 @@ void main() {
         await _submit(tester);
 
         expect(repo.created, hasLength(1));
-        expect(repo.created.single.input.phone, entry.value);
+        expect(repo.created.single.phone, entry.value);
       });
     }
 
