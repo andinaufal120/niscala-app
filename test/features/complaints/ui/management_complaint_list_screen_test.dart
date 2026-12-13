@@ -988,6 +988,48 @@ void main() {
       }
     });
 
+    testWidgets('a long selected property name stays visible at large text', (
+      tester,
+    ) async {
+      const propertyName =
+          'Kos Melati dengan bangunan utama dan paviliun belakang';
+      final properties = FakePropertyRepository(
+        properties: [makeProperty(name: propertyName)],
+      );
+      await _open(
+        tester,
+        _repo(),
+        role: UserRole.manager,
+        largeText: true,
+        properties: properties,
+      );
+
+      await tapVisible(tester, find.text('Semua properti'));
+      await tester.tap(find.text(propertyName).last);
+      await tester.pumpAndSettle();
+
+      final selectedProperty = find.descendant(
+        of: find.byType(DropdownButtonFormField<String?>),
+        matching: find.text(propertyName),
+      );
+      expect(selectedProperty, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(selectedProperty);
+      final finalWordStart = propertyName.lastIndexOf('belakang');
+      final finalWordBoxes = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: finalWordStart,
+          extentOffset: propertyName.length,
+        ),
+      );
+      expect(finalWordBoxes, isNotEmpty);
+      expect(finalWordBoxes.last.top, greaterThan(0));
+      expect(
+        finalWordBoxes.last.bottom,
+        lessThanOrEqualTo(paragraph.size.height),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('clears a removed property filter and keeps urgency', (
       tester,
     ) async {
