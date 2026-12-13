@@ -31,6 +31,7 @@ Future<void> pumpComplaintApp(
   UserRole role = UserRole.tenant,
   String? path,
   FakeLeaseRepository? leases,
+  FakePropertyRepository? properties,
   FakeImageChooser? picker,
   bool settle = true,
   bool largeText = false,
@@ -38,6 +39,7 @@ Future<void> pumpComplaintApp(
   final app = buildTestApp(
     store: InMemorySessionStore(storedSession(role: role)),
     complaints: complaints,
+    properties: properties,
     leases: leases ?? FakeLeaseRepository(lease: makeCurrentLease()),
     receiptPicker: picker,
   );

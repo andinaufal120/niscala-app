@@ -10,6 +10,7 @@ import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/screen_header.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_detail_screen.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_list_screen.dart';
+import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
@@ -100,10 +101,12 @@ Future<void> _open(
   UserRole role = UserRole.owner,
   bool settle = true,
   bool largeText = false,
+  FakePropertyRepository? properties,
 }) => pumpComplaintApp(
   tester,
   repo,
   role: role,
+  properties: properties,
   settle: settle,
   largeText: largeText,
 );
@@ -983,6 +986,39 @@ void main() {
       for (final label in ['Semua', 'Baru', 'Diproses', 'Selesai']) {
         expectChipTargetSize(tester, label);
       }
+    });
+
+    testWidgets('clears a removed property filter and keeps urgency', (
+      tester,
+    ) async {
+      final properties = FakePropertyRepository(properties: [makeProperty()]);
+      await _open(
+        tester,
+        _repo(),
+        role: UserRole.manager,
+        properties: properties,
+      );
+
+      await tester.tap(find.text('Semua properti'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kos Melati').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua urgensi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggi').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
+
+      properties.properties.clear();
+      containerOf(tester).invalidate(propertyListProvider);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Semua properti'), findsOneWidget);
+      expect(find.text('Tinggi'), findsAtLeastNWidgets(1));
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
     });
 
     testWidgets('Baru shows only the new complaints, in order', (tester) async {
