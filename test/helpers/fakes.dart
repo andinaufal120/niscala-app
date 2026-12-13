@@ -1455,6 +1455,9 @@ Complaint makeComplaint({
   ComplaintClassificationState? classificationState,
   bool classificationWithheld = false,
   DateTime? createdAt,
+  DateTime? editedAt,
+  DateTime? withdrawnAt,
+  ComplaintUrgency? tenantUrgency,
   String tenantName = 'Budi Santoso',
   String roomId = 'r1',
   String roomNumber = '08',
@@ -1469,6 +1472,9 @@ Complaint makeComplaint({
   classificationState: classificationState,
   classificationWithheld: classificationWithheld,
   createdAt: createdAt ?? DateTime.utc(2026, 10, 18, 12),
+  editedAt: editedAt,
+  withdrawnAt: withdrawnAt,
+  tenantUrgency: tenantUrgency,
   hasPhoto: hasPhoto,
   property: PropertyRef(id: 'p1', name: propertyName),
   room: RoomRef(id: roomId, number: roomNumber),
@@ -1550,6 +1556,9 @@ class FakeComplaintRepository implements ComplaintRepository {
       classificationState: old.classificationState,
       classificationWithheld: old.classificationWithheld,
       createdAt: old.createdAt,
+      editedAt: old.editedAt,
+      withdrawnAt: old.withdrawnAt,
+      tenantUrgency: old.tenantUrgency,
       hasPhoto: true,
       property: old.property,
       room: old.room,
@@ -1571,6 +1580,17 @@ class FakeComplaintRepository implements ComplaintRepository {
   final submittedRoomIds = <String>[];
   final statusChanged =
       <({String id, ComplaintStatus status, String? handlingNote})>[];
+  final edited = <({String id, ComplaintEditInput input})>[];
+  final withdrawn = <String>[];
+  final listQueries =
+      <
+        ({
+          String? propertyId,
+          ComplaintUrgency? urgency,
+          ComplaintStatusFilter? status,
+        })
+      >[];
+  final submittedUrgencies = <ComplaintUrgency?>[];
   final classified =
       <({String id, String category, ComplaintUrgency urgency})>[];
 
@@ -1580,6 +1600,8 @@ class FakeComplaintRepository implements ComplaintRepository {
   final changeStatusScript = CallScript();
   final categoriesScript = CallScript();
   final classifyScript = CallScript();
+  final editScript = CallScript();
+  final withdrawScript = CallScript();
 
   /// The categories that [categories] returns.
   List<String> categoryList = ['Pipa dan air', 'Listrik', 'Furnitur'];
@@ -1654,6 +1676,9 @@ class FakeComplaintRepository implements ComplaintRepository {
       classificationState: null,
       classificationWithheld: false,
       createdAt: old.createdAt,
+      editedAt: old.editedAt,
+      withdrawnAt: old.withdrawnAt,
+      tenantUrgency: old.tenantUrgency,
       hasPhoto: old.hasPhoto,
       property: old.property,
       room: old.room,
@@ -1687,6 +1712,9 @@ class FakeComplaintRepository implements ComplaintRepository {
       classificationState: old.classificationState,
       classificationWithheld: old.classificationWithheld,
       createdAt: old.createdAt,
+      editedAt: old.editedAt,
+      withdrawnAt: old.withdrawnAt,
+      tenantUrgency: old.tenantUrgency,
       hasPhoto: old.hasPhoto,
       property: old.property,
       room: old.room,
@@ -1696,6 +1724,8 @@ class FakeComplaintRepository implements ComplaintRepository {
           status: status,
           changedAt: statusChangedAt,
           handlingNote: handlingNote,
+          actorId: 'management-user',
+          event: null,
         ),
       ],
       tenantName: old.tenantName,
@@ -1703,25 +1733,36 @@ class FakeComplaintRepository implements ComplaintRepository {
   }
 
   @override
-  Future<List<ComplaintSummary>> list() async {
+  Future<List<ComplaintSummary>> list({
+    String? propertyId,
+    ComplaintUrgency? urgency,
+    ComplaintStatusFilter? status,
+  }) async {
     calls.add('list');
+    listQueries.add((propertyId: propertyId, urgency: urgency, status: status));
     final failure = await listScript.next();
     if (failure != null) throw failure;
     return [
       for (final c in complaints)
-        ComplaintSummary(
-          id: c.id,
-          description: c.description,
-          status: c.status,
-          classification: c.classification,
-          classificationState: c.classificationState,
-          classificationWithheld: c.classificationWithheld,
-          createdAt: c.createdAt,
-          hasPhoto: c.hasPhoto,
-          property: c.property,
-          room: c.room,
-          tenantName: c.tenantName,
-        ),
+        if ((propertyId == null || c.property.id == propertyId) &&
+            (urgency == null || c.classification?.urgency == urgency) &&
+            (status == null || _matchesComplaintStatus(c, status)))
+          ComplaintSummary(
+            id: c.id,
+            description: c.description,
+            status: c.status,
+            classification: c.classification,
+            classificationState: c.classificationState,
+            classificationWithheld: c.classificationWithheld,
+            createdAt: c.createdAt,
+            editedAt: c.editedAt,
+            withdrawnAt: c.withdrawnAt,
+            tenantUrgency: c.tenantUrgency,
+            hasPhoto: c.hasPhoto,
+            property: c.property,
+            room: c.room,
+            tenantName: c.tenantName,
+          ),
     ];
   }
 
@@ -1737,23 +1778,116 @@ class FakeComplaintRepository implements ComplaintRepository {
   }
 
   @override
-  Future<Complaint> submit(String description, String roomId) async {
+  Future<Complaint> submit(
+    String description,
+    String roomId, {
+    ComplaintUrgency? tenantUrgency,
+  }) async {
     calls.add('submit');
     submitted.add(description);
     submittedRoomIds.add(roomId);
+    submittedUrgencies.add(tenantUrgency);
     final failure = await submitScript.next();
     if (failure != null) throw failure;
     final complaint = makeComplaint(
       id: 'new-${_nextId++}',
       roomId: roomId,
       description: description,
+      tenantUrgency: tenantUrgency,
       classification: submitState == null ? submitClassification : null,
       classificationState: submitState,
     );
     complaints.add(complaint);
     return complaint;
   }
+
+  @override
+  Future<Complaint> edit(String complaintId, ComplaintEditInput input) async {
+    calls.add('edit:$complaintId');
+    edited.add((id: complaintId, input: input));
+    final failure = await editScript.next();
+    if (failure != null) throw failure;
+    final index = complaints.indexWhere((c) => c.id == complaintId);
+    if (index < 0) throw const ApiFailure(code: 'COMPLAINT_NOT_FOUND');
+    final old = complaints[index];
+    final next = Complaint(
+      id: old.id,
+      description: input.description ?? old.description,
+      status: old.status,
+      classification: old.classification,
+      classificationState: old.classificationState,
+      classificationWithheld: old.classificationWithheld,
+      createdAt: old.createdAt,
+      editedAt: DateTime.utc(2026, 10, 20, 8, 30),
+      withdrawnAt: old.withdrawnAt,
+      tenantUrgency: input.tenantUrgency,
+      hasPhoto: old.hasPhoto,
+      property: old.property,
+      room: old.room,
+      statusChanges: old.statusChanges,
+      tenantName: old.tenantName,
+    );
+    complaints[index] = next;
+    return next;
+  }
+
+  @override
+  Future<Complaint> withdraw(String complaintId) async {
+    calls.add('withdraw:$complaintId');
+    withdrawn.add(complaintId);
+    final failure = await withdrawScript.next();
+    if (failure != null) throw failure;
+    final index = complaints.indexWhere((c) => c.id == complaintId);
+    if (index < 0) throw const ApiFailure(code: 'COMPLAINT_NOT_FOUND');
+    final old = complaints[index];
+    final now = DateTime.utc(2026, 10, 20, 8, 30);
+    final result = Complaint(
+      id: old.id,
+      description: old.description,
+      status: ComplaintStatus.done,
+      classification: old.classification,
+      classificationState:
+          old.classificationState == ComplaintClassificationState.classifying
+          ? null
+          : old.classificationState,
+      classificationWithheld: old.classificationWithheld,
+      createdAt: old.createdAt,
+      editedAt: old.editedAt,
+      withdrawnAt: now,
+      tenantUrgency: old.tenantUrgency,
+      hasPhoto: old.hasPhoto,
+      property: old.property,
+      room: old.room,
+      statusChanges: [
+        ...old.statusChanges,
+        ComplaintStatusChange(
+          status: ComplaintStatus.done,
+          handlingNote: null,
+          changedAt: now,
+          actorId: 'tenant-user',
+          event: ComplaintHistoryEvent.withdrawn,
+        ),
+      ],
+      tenantName: old.tenantName,
+    );
+    complaints[index] = result;
+    return result;
+  }
 }
+
+bool _matchesComplaintStatus(
+  Complaint complaint,
+  ComplaintStatusFilter status,
+) => switch (status) {
+  ComplaintStatusFilter.new_ =>
+    complaint.withdrawnAt == null && complaint.status == ComplaintStatus.new_,
+  ComplaintStatusFilter.inProgress =>
+    complaint.withdrawnAt == null &&
+        complaint.status == ComplaintStatus.inProgress,
+  ComplaintStatusFilter.done =>
+    complaint.withdrawnAt == null && complaint.status == ComplaintStatus.done,
+  ComplaintStatusFilter.withdrawn => complaint.withdrawnAt != null,
+};
 
 /// A valid 1 x 1 PNG image.
 final Uint8List tinyPng = base64Decode(

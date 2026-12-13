@@ -91,10 +91,14 @@ ComplaintStatusChange statusChange(
   ComplaintStatus status,
   DateTime changedAt, {
   String? note,
+  String? actorId,
+  ComplaintHistoryEvent? event,
 }) => ComplaintStatusChange(
   status: status,
   changedAt: changedAt,
   handlingNote: note,
+  actorId: actorId,
+  event: event,
 );
 
 /// The title of a tab-root header, which is a `ScreenHeader` and not an app

@@ -1,0 +1,332 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:niscala/core/api/api_failure.dart';
+import 'package:niscala/core/widgets/action_footer.dart';
+import 'package:niscala/features/complaints/ui/tenant_complaint_detail_screen.dart';
+import 'package:niscala_api/api.dart';
+
+import '../../../helpers/fakes.dart';
+import 'complaint_ui_helpers.dart';
+
+const _edit = 'Ubah Keluhan';
+const _withdraw = 'Tarik Keluhan';
+const _reason = 'Keran sudah diganti oleh teknisi.';
+
+FakeComplaintRepository _repo(Complaint complaint) =>
+    FakeComplaintRepository(complaints: [complaint]);
+
+Finder _button(String label) =>
+    find.ancestor(of: find.text(label), matching: anyButton());
+
+Future<void> _openTenant(WidgetTester tester, FakeComplaintRepository repo) =>
+    pumpComplaintApp(
+      tester,
+      repo,
+      role: UserRole.tenant,
+      path: '/penyewa/keluhan/c1',
+    );
+
+Complaint _withInitialHistory({
+  ComplaintStatus status = ComplaintStatus.new_,
+  DateTime? withdrawnAt,
+}) => makeComplaint(
+  status: status,
+  withdrawnAt: withdrawnAt,
+  hasPhoto: true,
+  statusChanges: [
+    statusChange(ComplaintStatus.new_, DateTime.utc(2026, 10, 18, 12)),
+  ],
+);
+
+void main() {
+  group('tenant correction and withdrawal actions', () {
+    testWidgets(
+      'shows correction and withdrawal only while the complaint is new',
+      (tester) async {
+        for (final complaint in [
+          _withInitialHistory(),
+          _withInitialHistory(status: ComplaintStatus.inProgress),
+          _withInitialHistory(status: ComplaintStatus.done),
+          _withInitialHistory(
+            status: ComplaintStatus.done,
+            withdrawnAt: DateTime.utc(2026, 10, 20),
+          ),
+        ]) {
+          final repo = _repo(complaint);
+          await _openTenant(tester, repo);
+
+          if (complaint.status == ComplaintStatus.new_) {
+            expect(_button(_edit), findsOneWidget);
+            expect(_button(_withdraw), findsOneWidget);
+          } else {
+            expect(find.text(_edit), findsNothing);
+            expect(find.text(_withdraw), findsNothing);
+          }
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        }
+      },
+    );
+
+    testWidgets('management does not receive tenant correction actions', (
+      tester,
+    ) async {
+      final repo = _repo(_withInitialHistory());
+      await pumpComplaintApp(
+        tester,
+        repo,
+        role: UserRole.owner,
+        path: '/keluhan/c1',
+      );
+
+      expect(find.text(_edit), findsNothing);
+      expect(find.text(_withdraw), findsNothing);
+    });
+
+    testWidgets('edits the text and preserves the original photo and history', (
+      tester,
+    ) async {
+      final complaint = _withInitialHistory();
+      final repo = _repo(complaint);
+      await _openTenant(tester, repo);
+
+      await tapVisible(tester, _button(_edit));
+      final input = find.byType(TextField).first;
+      expect(
+        tester.widget<TextField>(input).controller!.text,
+        complaint.description,
+      );
+      await tester.enterText(
+        input,
+        'Keran kamar mandi sudah bocor cukup deras.',
+      );
+      await tester.pump();
+
+      final footer = find.byType(ActionFooter);
+      final save = find.descendant(
+        of: footer,
+        matching: find.byType(FilledButton),
+      );
+      await tapVisible(tester, save);
+
+      expect(repo.edited, hasLength(1));
+      expect(repo.edited.single.id, 'c1');
+      expect(
+        repo.edited.single.input.description,
+        'Keran kamar mandi sudah bocor cukup deras.',
+      );
+      expect(repo.complaints.single.createdAt, complaint.createdAt);
+      expect(repo.complaints.single.room.id, complaint.room.id);
+      expect(repo.complaints.single.hasPhoto, isTrue);
+      expect(repo.complaints.single.statusChanges, complaint.statusChanges);
+      expect(repo.complaints.single.editedAt, isNotNull);
+    });
+
+    testWidgets('asks before withdrawing and leaves the complaint on cancel', (
+      tester,
+    ) async {
+      final repo = _repo(_withInitialHistory());
+      await _openTenant(tester, repo);
+
+      await tapVisible(tester, _button(_withdraw));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(repo.withdrawn, isEmpty);
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(repo.withdrawn, isEmpty);
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+    });
+
+    testWidgets('withdrawal records a terminal outcome and retains history', (
+      tester,
+    ) async {
+      final repo = _repo(_withInitialHistory());
+      await _openTenant(tester, repo);
+
+      await tapVisible(tester, _button(_withdraw));
+      final dialogActions = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      );
+      await tester.tap(dialogActions.last);
+      await tester.pumpAndSettle();
+
+      expect(repo.withdrawn, ['c1']);
+      expect(repo.complaints.single.status, ComplaintStatus.done);
+      expect(repo.complaints.single.withdrawnAt, isNotNull);
+      expect(
+        repo.complaints.single.statusChanges.last.event,
+        ComplaintHistoryEvent.withdrawn,
+      );
+      expect(repo.complaints.single.statusChanges, hasLength(2));
+      expect(repo.complaints.single.hasPhoto, isTrue);
+      expect(find.text(_edit), findsNothing);
+      expect(find.text(_withdraw), findsNothing);
+    });
+
+    testWidgets('a withdrawn complaint leaves Aktif and remains in Selesai', (
+      tester,
+    ) async {
+      final withdrawnAt = DateTime.utc(2026, 10, 20, 8, 30);
+      final repo = _repo(
+        makeComplaint(
+          status: ComplaintStatus.done,
+          withdrawnAt: withdrawnAt,
+          statusChanges: [
+            statusChange(ComplaintStatus.new_, DateTime.utc(2026, 10, 18, 12)),
+            statusChange(
+              ComplaintStatus.done,
+              withdrawnAt,
+              event: ComplaintHistoryEvent.withdrawn,
+            ),
+          ],
+        ),
+      );
+      await pumpComplaintApp(
+        tester,
+        repo,
+        role: UserRole.tenant,
+        path: '/penyewa/keluhan',
+      );
+
+      expect(find.textContaining('Keran air di kamar mandi'), findsNothing);
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Keran air di kamar mandi'), findsOneWidget);
+      expect(find.text('Ditarik'), findsOneWidget);
+      expect(find.text('Selesai'), findsOneWidget);
+    });
+
+    testWidgets('shows tenant urgency separately from management triage', (
+      tester,
+    ) async {
+      final complaint = makeComplaint(
+        tenantUrgency: ComplaintUrgency.high,
+        classification: makeComplaintClassification(
+          urgency: ComplaintUrgency.low,
+        ),
+      );
+      await _openTenant(tester, _repo(complaint));
+
+      expect(
+        find.textContaining('Tinggi', caseSensitive: false),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Rendah', caseSensitive: false),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('management complaint transitions', () {
+    testWidgets('management keeps triage order when tenant reports differ', (
+      tester,
+    ) async {
+      final repo = FakeComplaintRepository(
+        complaints: [
+          makeComplaint(
+            id: 'triage-high',
+            description: 'Lampu ruang utama mati dan berasap.',
+            tenantUrgency: ComplaintUrgency.low,
+            classification: makeComplaintClassification(
+              urgency: ComplaintUrgency.high,
+            ),
+          ),
+          makeComplaint(
+            id: 'tenant-high',
+            description: 'Keran dapur menetes pelan sepanjang hari.',
+            tenantUrgency: ComplaintUrgency.high,
+            classification: makeComplaintClassification(
+              urgency: ComplaintUrgency.low,
+            ),
+          ),
+        ],
+      );
+      await pumpComplaintApp(
+        tester,
+        repo,
+        role: UserRole.owner,
+        path: '/keluhan',
+      );
+
+      expect(
+        tester.getTopLeft(find.text('Lampu ruang utama mati dan berasap.')).dy,
+        lessThan(
+          tester
+              .getTopLeft(
+                find.text('Keran dapur menetes pelan sepanjang hari.'),
+              )
+              .dy,
+        ),
+      );
+      expect(find.text('Tinggi'), findsOneWidget);
+      expect(find.text('Rendah'), findsOneWidget);
+    });
+
+    testWidgets(
+      'direct resolution and reopening require reasons and retain the path',
+      (tester) async {
+        final repo = _repo(_withInitialHistory());
+        await pumpComplaintApp(
+          tester,
+          repo,
+          role: UserRole.owner,
+          path: '/keluhan/c1',
+        );
+
+        for (final step in [
+          (label: 'Selesaikan Keluhan', status: ComplaintStatus.done),
+          (label: 'Buka Kembali', status: ComplaintStatus.inProgress),
+          (label: 'Selesaikan Keluhan', status: ComplaintStatus.done),
+        ]) {
+          await tapVisible(tester, _button(step.label));
+          expect(find.byType(BottomSheet), findsOneWidget);
+          final field = find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextField),
+          );
+          final confirm = find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(FilledButton),
+          );
+
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+          expect(
+            repo.statusChanged,
+            hasLength(repo.complaints.single.statusChanges.length - 1),
+          );
+          expect(find.byType(BottomSheet), findsOneWidget);
+
+          await tester.enterText(field, _reason);
+          await tester.pump();
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+          expect(repo.statusChanged.last.status, step.status);
+          expect(repo.statusChanged.last.handlingNote, _reason);
+        }
+
+        expect(
+          repo.complaints.single.statusChanges.map((change) => change.status),
+          [
+            ComplaintStatus.new_,
+            ComplaintStatus.done,
+            ComplaintStatus.inProgress,
+            ComplaintStatus.done,
+          ],
+        );
+        expect(
+          repo.complaints.single.statusChanges
+              .skip(1)
+              .map((change) => change.handlingNote),
+          [_reason, _reason, _reason],
+        );
+        expect(find.text('management-user'), findsNothing);
+      },
+    );
+  });
+}
