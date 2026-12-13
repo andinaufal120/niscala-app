@@ -46,10 +46,43 @@ void main() {
       plans: [makeSubscriptionPlan(code: PlanCode.free, maxProperties: 1)],
     );
     await _open(tester, properties, subscriptions);
+    await typeInto(tester, 'Nama properti (wajib)', 'Kos Draf');
+    await typeInto(tester, 'Alamat (wajib)', 'Jl. Draf 8');
     expect(_text(tester), contains('langganan'));
     expect(properties.created, isEmpty);
-    await tapVisible(tester, find.textContaining('Langganan'));
-    expect(currentPath(tester), '/akun/langganan');
+    await tapVisible(tester, find.text('Lihat Langganan'));
+    expect(appBarTitle('Langganan'), findsOneWidget);
+
+    await pressBack(tester);
+
+    expect(currentPath(tester), '/properti/tambah');
+    expect(labeledTextField(tester, 'Nama properti (wajib')).controller!.text,
+        'Kos Draf');
+    expect(labeledTextField(tester, 'Alamat (wajib')).controller!.text,
+        'Jl. Draf 8');
+  });
+
+  testWidgets('API quota rejection preserves the property draft through subscription and back', (tester) async {
+    final properties = FakePropertyRepository()
+      ..createScript.always = const ApiFailure(code: 'PROPERTY_LIMIT_REACHED');
+    await _open(tester, properties, FakeSubscriptionRepository());
+    await typeInto(tester, 'Nama properti (wajib)', 'Kos Draf');
+    await typeInto(tester, 'Alamat (wajib)', 'Jl. Draf 8');
+    await tapVisible(tester, find.text('Simpan Properti'));
+
+    expect(properties.created, hasLength(1));
+    expect(_text(tester), contains('batas'));
+    await tapVisible(tester, find.text('Lihat Langganan'));
+    expect(appBarTitle('Langganan'), findsOneWidget);
+
+    await pressBack(tester);
+
+    expect(currentPath(tester), '/properti/tambah');
+    expect(labeledTextField(tester, 'Nama properti (wajib')).controller!.text,
+        'Kos Draf');
+    expect(labeledTextField(tester, 'Alamat (wajib')).controller!.text,
+        'Jl. Draf 8');
+    expect(find.text('Simpan Properti'), findsOneWidget);
   });
 
   testWidgets('unknown quota still allows a save checked by the API', (tester) async {
