@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/widgets/tappable_date_field.dart';
 
 import '../../helpers/a11y.dart';
+import '../../helpers/date_picker_semantics.dart';
 import '../../helpers/fields.dart';
 import '../../helpers/semantics.dart';
 
