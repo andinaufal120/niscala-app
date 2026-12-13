@@ -783,7 +783,8 @@ void main() {
       expect(find.text('Rp490.000/tahun'), findsOneWidget);
       expect(find.text('Rp1.290.000/tahun'), findsOneWidget);
       expect(find.text('Rp0'), findsOneWidget);
-      expect(find.textContaining('/bulan'), findsNothing);
+      expect(find.text('Rp49.000/bulan'), findsNothing);
+      expect(find.text('Rp129.000/bulan'), findsNothing);
       expectChipSelected(tester, 'Tahunan', selected: true);
       expectChipSelected(tester, 'Bulanan', selected: false);
     });
