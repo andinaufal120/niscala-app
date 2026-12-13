@@ -216,8 +216,9 @@ void main() {
     ) async {
       await _open(tester, _repo(_ai()));
 
-      expect(actionButtons(), findsNWidgets(2));
+      expect(actionButtons(), findsNWidgets(3));
       expect(find.text('Tandai Diproses'), findsOneWidget);
+      expect(find.text('Selesaikan Keluhan'), findsOneWidget);
       expect(find.text('Ubah'), findsOneWidget);
       expect(find.text('Klasifikasikan'), findsNothing);
       expect(find.byType(TextField), findsNothing);
@@ -244,8 +245,9 @@ void main() {
       (tester) async {
         await _open(tester, _repo(_withheld()));
 
-        expect(actionButtons(), findsNWidgets(2));
+        expect(actionButtons(), findsNWidgets(3));
         expect(find.text('Tandai Diproses'), findsOneWidget);
+        expect(find.text('Selesaikan Keluhan'), findsOneWidget);
         expect(find.text('Klasifikasikan'), findsOneWidget);
         expect(find.text('Ubah'), findsNothing);
         expect(find.byType(TextField), findsNothing);

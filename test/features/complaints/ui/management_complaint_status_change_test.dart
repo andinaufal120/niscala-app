@@ -67,17 +67,9 @@ Finder _button(String label) =>
 
 Finder _field() => _inSheet(find.byType(TextField));
 
-/// The sentence that tells the tenant is informed and the step is final.
+/// The status sheet explains that the tenant will be notified.
 Finder _explanation() => _inSheet(
-  find.byWidgetPredicate(
-    (widget) =>
-        widget is Text &&
-        widget.data != null &&
-        widget.data != _noteHelper &&
-        widget.data!.contains('penyewa') &&
-        widget.data!.contains('tidak'),
-    description: 'the explanation that the tenant is told and it is final',
-  ),
+  find.text('Penyewa akan diberi tahu tentang perubahan status.'),
 );
 
 ComplaintStatus _stepsStatus(WidgetTester tester) =>
@@ -103,15 +95,17 @@ Future<void> _pumpBriefly(WidgetTester tester) async {
 
 void main() {
   group('the status action', () {
-    testWidgets('a new complaint offers Tandai Diproses only', (tester) async {
+    testWidgets(
+      'a new complaint offers next-step and direct-resolution actions',
+      (tester) async {
       await _open(tester, _repo());
 
       expect(_button(_markInProgress), findsOneWidget);
-      expect(find.text(_markDone), findsNothing);
+      expect(_button(_markDone), findsOneWidget);
       expect(find.text('Ubah Status'), findsNothing);
     });
 
-    testWidgets('a complaint in progress offers Tandai Selesai only', (
+    testWidgets('a complaint in progress offers the completion action', (
       tester,
     ) async {
       await _open(tester, _repo(ComplaintStatus.inProgress));
@@ -241,7 +235,7 @@ void main() {
     });
 
     for (final status in [ComplaintStatus.new_, ComplaintStatus.inProgress]) {
-      testWidgets('says the tenant is told and the step is final for $status', (
+      testWidgets('explains that the tenant will be notified for $status', (
         tester,
       ) async {
         await _open(tester, _repo(status));
