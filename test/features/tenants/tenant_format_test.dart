@@ -55,6 +55,11 @@ void main() {
       'a typical 628 number': '6281255204471',
       'the shortest 628 number': '62812345678',
       'the longest 628 number': '62812345678901',
+      'the shortest +628 number': '+62812345678',
+      'the longest +628 number': '+62812345678901',
+      'a +628 number with existing separators': ' +62 812-5520 4471 ',
+      'a 628 number with subscriber digits beginning 08': '62808123456',
+      'a +628 number with subscriber digits beginning 08': '+62808123456',
     };
     for (final entry in valid.entries) {
       test('accepts ${entry.key}', () {
@@ -72,7 +77,13 @@ void main() {
       'a 628 number that is too long': '628123456789012',
       'a number starting with 07': '071255204471',
       'a number without the leading zero': '81255204471',
-      'a number with a plus sign': '+6281255204471',
+      'a number with a foreign country prefix': '+6381255204471',
+      'an international prefix with an extra zero': '+62081255204471',
+      'a local prefix with a plus sign': '+081255204471',
+      'a repeated plus sign': '++6281255204471',
+      'a plus sign after the country code': '62+81255204471',
+      'a +628 number that is too short': '+6281234567',
+      'a +628 number that is too long': '+628123456789012',
       'a 62 number without the 8': '6221255204471',
       'a landline number': '0227501234',
       'a number with a letter inside': '0812552O4471',
