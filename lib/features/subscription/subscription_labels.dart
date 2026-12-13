@@ -28,12 +28,32 @@ String periodName(SubscriptionPeriod period) => _periodNames[period]!;
 
 String statusName(SubscriptionStatus status) => _statusNames[status]!;
 
+/// The positive API price for [period], when available. The API expresses
+/// every plan price in rupiah.
+SubscriptionPlanPrice? planPriceFor(
+  SubscriptionPlan plan,
+  SubscriptionPeriod period,
+) => plan.prices
+    .where((price) => price.billingPeriod == period && price.amount > 0)
+    .firstOrNull;
+
 /// The price of [plan] for [period], such as "Rp49.000/bulan". The free plan
 /// has no price and always reads "Rp0".
 String planPriceText(SubscriptionPlan plan, SubscriptionPeriod period) {
   if (plan.code == PlanCode.free) return formatRupiah(0);
-  final price = plan.prices.firstWhere((p) => p.billingPeriod == period);
+  final price = planPriceFor(plan, period);
+  if (price == null) return 'Harga belum tersedia';
   return '${formatRupiah(price.amount)}/${_periodUnits[period]!}';
+}
+
+String? annualMonthlyEquivalentText(SubscriptionPlan plan) {
+  if (plan.code == PlanCode.free) return null;
+  final price = planPriceFor(plan, SubscriptionPeriod.yearly);
+  if (price == null) return null;
+
+  final equivalent = formatRupiah((price.amount / 12).round());
+  final rounding = price.amount % 12 == 0 ? '' : ' (dibulatkan)';
+  return 'Rata-rata $equivalent/bulan saat dibayar tahunan$rounding';
 }
 
 String propertyLimitText(SubscriptionPlan plan) {
