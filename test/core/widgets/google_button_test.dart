@@ -1,4 +1,7 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/theme.dart';
@@ -44,8 +47,9 @@ void main() {
 
       final semantics = tester.getSemantics(find.byType(OutlinedButton));
       expect(semantics.label, label);
-      expect(semantics.hasFlag(SemanticsFlag.isButton), isTrue);
-      expect(semantics.hasFlag(SemanticsFlag.isEnabled), isTrue);
+      final flags = semantics.getSemanticsData().flagsCollection;
+      expect(flags.isButton, isTrue);
+      expect(flags.isEnabled, Tristate.isTrue);
     });
 
     testWidgets('exposes its disabled state', (tester) async {
@@ -56,8 +60,8 @@ void main() {
 
       final semantics = tester.getSemantics(find.byType(OutlinedButton));
       expect(semantics.label, label);
-      expect(semantics.hasFlag(SemanticsFlag.hasEnabledState), isTrue);
-      expect(semantics.hasFlag(SemanticsFlag.isEnabled), isFalse);
+      final flags = semantics.getSemanticsData().flagsCollection;
+      expect(flags.isEnabled, Tristate.isFalse);
     });
 
     testWidgets('can receive keyboard focus', (tester) async {
