@@ -42,6 +42,11 @@ void main() {
       // TODO
     });
 
+    // DateTime editedAt
+    test('to test the property `editedAt`', () async {
+      // TODO
+    });
+
     // bool hasPhoto
     test('to test the property `hasPhoto`', () async {
       // TODO
@@ -74,6 +79,16 @@ void main() {
 
     // String tenantName
     test('to test the property `tenantName`', () async {
+      // TODO
+    });
+
+    // ComplaintUrgency tenantUrgency
+    test('to test the property `tenantUrgency`', () async {
+      // TODO
+    });
+
+    // DateTime withdrawnAt
+    test('to test the property `withdrawnAt`', () async {
       // TODO
     });
 

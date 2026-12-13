@@ -15,6 +15,7 @@ class ComplaintInput {
   ComplaintInput({
     required this.description,
     required this.roomId,
+    this.tenantUrgency,
   });
 
   /// 10 to 2000 characters, counted after trimming.
@@ -23,24 +24,33 @@ class ComplaintInput {
   /// The room of one of the Tenant's active leases.
   String roomId;
 
+  ComplaintUrgency? tenantUrgency;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ComplaintInput &&
     other.description == description &&
-    other.roomId == roomId;
+    other.roomId == roomId &&
+    other.tenantUrgency == tenantUrgency;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (description.hashCode) +
-    (roomId.hashCode);
+    (roomId.hashCode) +
+    (tenantUrgency == null ? 0 : tenantUrgency!.hashCode);
 
   @override
-  String toString() => 'ComplaintInput[description=$description, roomId=$roomId]';
+  String toString() => 'ComplaintInput[description=$description, roomId=$roomId, tenantUrgency=$tenantUrgency]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'description'] = this.description;
       json[r'roomId'] = this.roomId;
+    if (this.tenantUrgency != null) {
+      json[r'tenantUrgency'] = this.tenantUrgency;
+    } else {
+      json[r'tenantUrgency'] = null;
+    }
     return json;
   }
 
@@ -65,6 +75,7 @@ class ComplaintInput {
       return ComplaintInput(
         description: mapValueOfType<String>(json, r'description')!,
         roomId: mapValueOfType<String>(json, r'roomId')!,
+        tenantUrgency: ComplaintUrgency.fromJson(json[r'tenantUrgency']),
       );
     }
     return null;

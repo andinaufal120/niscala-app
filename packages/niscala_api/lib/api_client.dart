@@ -212,6 +212,10 @@ class ApiClient {
           return ComplaintClassificationInput.fromJson(value);
         case 'ComplaintClassificationState':
           return ComplaintClassificationStateTypeTransformer().decode(value);
+        case 'ComplaintEditInput':
+          return ComplaintEditInput.fromJson(value);
+        case 'ComplaintHistoryEvent':
+          return ComplaintHistoryEventTypeTransformer().decode(value);
         case 'ComplaintInput':
           return ComplaintInput.fromJson(value);
         case 'ComplaintList':
@@ -222,6 +226,8 @@ class ApiClient {
           return ComplaintStatusChange.fromJson(value);
         case 'ComplaintStatusChangeInput':
           return ComplaintStatusChangeInput.fromJson(value);
+        case 'ComplaintStatusFilter':
+          return ComplaintStatusFilterTypeTransformer().decode(value);
         case 'ComplaintSummary':
           return ComplaintSummary.fromJson(value);
         case 'ComplaintUrgency':

@@ -18,12 +18,15 @@ class ComplaintSummary {
     required this.classificationWithheld,
     required this.createdAt,
     required this.description,
+    this.editedAt,
     required this.hasPhoto,
     required this.id,
     required this.property,
     required this.room,
     required this.status,
     required this.tenantName,
+    this.tenantUrgency,
+    this.withdrawnAt,
   });
 
   ComplaintClassification? classification;
@@ -37,6 +40,8 @@ class ComplaintSummary {
 
   String description;
 
+  DateTime? editedAt;
+
   bool hasPhoto;
 
   String id;
@@ -49,6 +54,10 @@ class ComplaintSummary {
 
   String tenantName;
 
+  ComplaintUrgency? tenantUrgency;
+
+  DateTime? withdrawnAt;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ComplaintSummary &&
     other.classification == classification &&
@@ -56,12 +65,15 @@ class ComplaintSummary {
     other.classificationWithheld == classificationWithheld &&
     other.createdAt == createdAt &&
     other.description == description &&
+    other.editedAt == editedAt &&
     other.hasPhoto == hasPhoto &&
     other.id == id &&
     other.property == property &&
     other.room == room &&
     other.status == status &&
-    other.tenantName == tenantName;
+    other.tenantName == tenantName &&
+    other.tenantUrgency == tenantUrgency &&
+    other.withdrawnAt == withdrawnAt;
 
   @override
   int get hashCode =>
@@ -71,15 +83,18 @@ class ComplaintSummary {
     (classificationWithheld.hashCode) +
     (createdAt.hashCode) +
     (description.hashCode) +
+    (editedAt == null ? 0 : editedAt!.hashCode) +
     (hasPhoto.hashCode) +
     (id.hashCode) +
     (property.hashCode) +
     (room.hashCode) +
     (status.hashCode) +
-    (tenantName.hashCode);
+    (tenantName.hashCode) +
+    (tenantUrgency == null ? 0 : tenantUrgency!.hashCode) +
+    (withdrawnAt == null ? 0 : withdrawnAt!.hashCode);
 
   @override
-  String toString() => 'ComplaintSummary[classification=$classification, classificationState=$classificationState, classificationWithheld=$classificationWithheld, createdAt=$createdAt, description=$description, hasPhoto=$hasPhoto, id=$id, property=$property, room=$room, status=$status, tenantName=$tenantName]';
+  String toString() => 'ComplaintSummary[classification=$classification, classificationState=$classificationState, classificationWithheld=$classificationWithheld, createdAt=$createdAt, description=$description, editedAt=$editedAt, hasPhoto=$hasPhoto, id=$id, property=$property, room=$room, status=$status, tenantName=$tenantName, tenantUrgency=$tenantUrgency, withdrawnAt=$withdrawnAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -96,12 +111,27 @@ class ComplaintSummary {
       json[r'classificationWithheld'] = this.classificationWithheld;
       json[r'createdAt'] = this.createdAt.toUtc().toIso8601String();
       json[r'description'] = this.description;
+    if (this.editedAt != null) {
+      json[r'editedAt'] = this.editedAt!.toUtc().toIso8601String();
+    } else {
+      json[r'editedAt'] = null;
+    }
       json[r'hasPhoto'] = this.hasPhoto;
       json[r'id'] = this.id;
       json[r'property'] = this.property;
       json[r'room'] = this.room;
       json[r'status'] = this.status;
       json[r'tenantName'] = this.tenantName;
+    if (this.tenantUrgency != null) {
+      json[r'tenantUrgency'] = this.tenantUrgency;
+    } else {
+      json[r'tenantUrgency'] = null;
+    }
+    if (this.withdrawnAt != null) {
+      json[r'withdrawnAt'] = this.withdrawnAt!.toUtc().toIso8601String();
+    } else {
+      json[r'withdrawnAt'] = null;
+    }
     return json;
   }
 
@@ -129,12 +159,15 @@ class ComplaintSummary {
         classificationWithheld: mapValueOfType<bool>(json, r'classificationWithheld')!,
         createdAt: mapDateTime(json, r'createdAt', r'')!,
         description: mapValueOfType<String>(json, r'description')!,
+        editedAt: mapDateTime(json, r'editedAt', r''),
         hasPhoto: mapValueOfType<bool>(json, r'hasPhoto')!,
         id: mapValueOfType<String>(json, r'id')!,
         property: PropertyRef.fromJson(json[r'property'])!,
         room: RoomRef.fromJson(json[r'room'])!,
         status: ComplaintStatus.fromJson(json[r'status'])!,
         tenantName: mapValueOfType<String>(json, r'tenantName')!,
+        tenantUrgency: ComplaintUrgency.fromJson(json[r'tenantUrgency']),
+        withdrawnAt: mapDateTime(json, r'withdrawnAt', r''),
       );
     }
     return null;

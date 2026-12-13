@@ -365,6 +365,18 @@
             "title": "Description",
             "type": "string"
           },
+          "editedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editedat"
+          },
           "hasPhoto": {
             "title": "Hasphoto",
             "type": "boolean"
@@ -393,6 +405,28 @@
           "tenantName": {
             "title": "Tenantname",
             "type": "string"
+          },
+          "tenantUrgency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintUrgency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawnAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawnat"
           }
         },
         "required": [
@@ -510,6 +544,45 @@
         "title": "ComplaintClassificationState",
         "type": "string"
       },
+      "ComplaintEditInput": {
+        "additionalProperties": false,
+        "description": "Fields the submitting tenant may change while the complaint is new.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "tenantUrgency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintUrgency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ComplaintEditInput",
+        "type": "object"
+      },
+      "ComplaintHistoryEvent": {
+        "description": "An outcome recorded in addition to the compatible wire status.",
+        "enum": [
+          "withdrawn"
+        ],
+        "title": "ComplaintHistoryEvent",
+        "type": "string"
+      },
       "ComplaintInput": {
         "description": "Fields set when submitting a complaint.",
         "properties": {
@@ -525,6 +598,16 @@
             "format": "uuid",
             "title": "Roomid",
             "type": "string"
+          },
+          "tenantUrgency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintUrgency"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -564,10 +647,32 @@
       "ComplaintStatusChange": {
         "description": "A recorded move of a complaint to a status.",
         "properties": {
+          "actorId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorid"
+          },
           "changedAt": {
             "format": "date-time",
             "title": "Changedat",
             "type": "string"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintHistoryEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "handlingNote": {
             "anyOf": [
@@ -592,7 +697,7 @@
         "type": "object"
       },
       "ComplaintStatusChangeInput": {
-        "description": "A move of a complaint to its next status.",
+        "description": "An ordinary status change, direct resolution or reopening.",
         "properties": {
           "handlingNote": {
             "anyOf": [
@@ -603,11 +708,12 @@
                 "type": "null"
               }
             ],
+            "description": "Required for direct resolution and reopening.",
             "title": "Handlingnote"
           },
           "status": {
             "$ref": "#/components/schemas/ComplaintStatus",
-            "description": "Must be the next status."
+            "description": "Must be a valid transition."
           }
         },
         "required": [
@@ -615,6 +721,17 @@
         ],
         "title": "ComplaintStatusChangeInput",
         "type": "object"
+      },
+      "ComplaintStatusFilter": {
+        "description": "A complaint status to match, including terminal withdrawals.",
+        "enum": [
+          "new",
+          "inProgress",
+          "done",
+          "withdrawn"
+        ],
+        "title": "ComplaintStatusFilter",
+        "type": "string"
       },
       "ComplaintSummary": {
         "description": "A complaint as shown in the complaint list.",
@@ -654,6 +771,18 @@
             "title": "Description",
             "type": "string"
           },
+          "editedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editedat"
+          },
           "hasPhoto": {
             "title": "Hasphoto",
             "type": "boolean"
@@ -675,6 +804,28 @@
           "tenantName": {
             "title": "Tenantname",
             "type": "string"
+          },
+          "tenantUrgency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintUrgency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawnAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawnat"
           }
         },
         "required": [
@@ -5062,7 +5213,7 @@
   },
   "info": {
     "title": "Niscala API",
-    "version": "0.7.0"
+    "version": "1.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5757,8 +5908,59 @@
     },
     "/complaints": {
       "get": {
-        "description": "List the caller's complaints: a tenant's own, or those on accessible properties.",
+        "description": "List the caller's complaints, with optional property, triage and status filters.",
         "operationId": "list_complaints",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "propertyId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Propertyid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "urgency",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplaintUrgency"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Urgency"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplaintStatusFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5803,7 +6005,8 @@
         "x-error-codes": [
           "ACCESS_TOKEN_INVALID",
           "EMAIL_NOT_VERIFIED",
-          "FORBIDDEN"
+          "FORBIDDEN",
+          "VALIDATION_FAILED"
         ]
       },
       "post": {
@@ -5955,6 +6158,101 @@
           "COMPLAINT_NOT_FOUND",
           "VALIDATION_FAILED"
         ]
+      },
+      "patch": {
+        "description": "Correct the submitting tenant's complaint while it is new.",
+        "operationId": "edit_complaint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "complaintId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Complaintid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintEditInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: COMPLAINT_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: COMPLAINT_NOT_NEW"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Edit Complaint",
+        "tags": [
+          "complaints"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "COMPLAINT_NOT_FOUND",
+          "COMPLAINT_NOT_NEW",
+          "VALIDATION_FAILED"
+        ]
       }
     },
     "/complaints/{complaintId}/classification": {
@@ -6023,6 +6321,16 @@
               }
             },
             "description": "Not Found: COMPLAINT_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: COMPLAINT_WITHDRAWN"
           }
         },
         "security": [
@@ -6039,6 +6347,7 @@
           "EMAIL_NOT_VERIFIED",
           "FORBIDDEN",
           "COMPLAINT_NOT_FOUND",
+          "COMPLAINT_WITHDRAWN",
           "COMPLAINT_CATEGORY_INVALID",
           "VALIDATION_FAILED"
         ]
@@ -6228,7 +6537,7 @@
     },
     "/complaints/{complaintId}/status-changes": {
       "post": {
-        "description": "Move a complaint to its next status, optionally with a handling note.",
+        "description": "Advance, resolve directly or reopen a complaint.",
         "operationId": "change_complaint_status",
         "parameters": [
           {
@@ -6319,6 +6628,93 @@
           "FORBIDDEN",
           "COMPLAINT_NOT_FOUND",
           "COMPLAINT_STATUS_NOT_NEXT",
+          "VALIDATION_FAILED"
+        ]
+      }
+    },
+    "/complaints/{complaintId}/withdrawals": {
+      "post": {
+        "description": "Withdraw the submitting tenant's complaint while it is new.",
+        "operationId": "withdraw_complaint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "complaintId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Complaintid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized: ACCESS_TOKEN_INVALID"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden: EMAIL_NOT_VERIFIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found: COMPLAINT_NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict: COMPLAINT_NOT_NEW"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Withdraw Complaint",
+        "tags": [
+          "complaints"
+        ],
+        "x-error-codes": [
+          "ACCESS_TOKEN_INVALID",
+          "EMAIL_NOT_VERIFIED",
+          "FORBIDDEN",
+          "COMPLAINT_NOT_FOUND",
+          "COMPLAINT_NOT_NEW",
           "VALIDATION_FAILED"
         ]
       }
