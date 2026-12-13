@@ -221,9 +221,13 @@ class _AcceptInvitationScreenState
       appBar: const DetailAppBar(title: 'Terima Undangan'),
       children: [
         if (_banner != null) ...[FormMessage(_banner!), formGap],
-        InvitationLinkField(controller: _link, error: _linkError),
-        formGap,
-        BusyButton(label: 'Lanjut', busy: _busy, onPressed: _checkLink),
+        InvitationLinkField(
+          controller: _link,
+          error: _linkError,
+          busy: _busy,
+          onContinue: _checkLink,
+          onScannedToken: _checkToken,
+        ),
       ],
     );
   }
