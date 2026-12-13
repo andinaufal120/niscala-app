@@ -70,6 +70,14 @@ Finder _roomChoice(String label) => find.ancestor(
   ),
 );
 
+Finder _characterCount(int count) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Text &&
+      widget.data != null &&
+      RegExp('\\b$count\\s*/\\s*2000\\b').hasMatch(widget.data!),
+  description: '$count of 2000 description characters',
+);
+
 Future<void> _chooseRoom(WidgetTester tester, String label) =>
     tapVisible(tester, _roomChoice(label));
 
@@ -125,6 +133,15 @@ void main() {
       expect(labeledTextField(tester, _label).controller!.text, isEmpty);
       expect(_error(tester), isNull);
       expect(find.text(_helper), findsOneWidget);
+    });
+
+    testWidgets('shows a live count of description characters', (tester) async {
+      await _open(tester, FakeComplaintRepository());
+
+      expect(_characterCount(0), findsOneWidget);
+      await _write(tester, 'Keran bocor');
+
+      expect(_characterCount('Keran bocor'.length), findsOneWidget);
     });
 
     testWidgets('accepts several lines', (tester) async {

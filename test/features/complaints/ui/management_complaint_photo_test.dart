@@ -65,6 +65,21 @@ void main() {
         expect(nodesAnnouncing(tester, photoLabel), hasLength(1));
       });
 
+      testWidgetsWithSemantics('uses the protected photo bytes as a thumbnail', (
+        tester,
+      ) async {
+        final s = _setup();
+        await _open(tester, s, role: role);
+        await decodeImages(tester);
+
+        expect(s.repo.calls, contains('photo:c1'));
+        expect(
+          shownBytes(tester, find.byType(ManagementComplaintDetailScreen)),
+          tinyPng,
+        );
+        expect(photoTile(), findsAtLeastNWidgets(1));
+      });
+
       testWidgetsWithSemantics('sits within the message of the tenant', (
         tester,
       ) async {
