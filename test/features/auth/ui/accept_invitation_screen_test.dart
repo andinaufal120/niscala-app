@@ -27,7 +27,6 @@ const _contactName = 'Nama kontak (wajib)';
 const _contactRelationship = 'Hubungan (wajib)';
 const _contactPhone = 'Nomor telepon kontak (wajib)';
 const _addContact = 'Tambah Kontak Darurat';
-const _contactsMinimum = 'Isi minimal 2 kontak darurat.';
 
 Finder _contactField(String label, int index) => fieldLabeled(label).at(index);
 
