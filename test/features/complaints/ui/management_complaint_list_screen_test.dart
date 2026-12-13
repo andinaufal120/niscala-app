@@ -539,13 +539,19 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
         }
-        expect(Focus.of(tester.element(withdrawnFilter)).hasPrimaryFocus, isTrue);
+        expect(
+          Focus.of(tester.element(withdrawnFilter)).hasPrimaryFocus,
+          isTrue,
+        );
         expect(withdrawnFilter.hitTestable(), findsOneWidget);
         expect(firstFilter.hitTestable(), findsNothing);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(Focus.of(tester.element(propertyFilter)).hasPrimaryFocus, isTrue);
+        expect(
+          Focus.of(tester.element(propertyFilter)).hasPrimaryFocus,
+          isTrue,
+        );
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(Focus.of(tester.element(urgencyFilter)).hasPrimaryFocus, isTrue);
