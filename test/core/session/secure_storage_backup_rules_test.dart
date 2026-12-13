@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _secureStoragePreferences = [
   'FlutterSecureStorage.xml',
   'FlutterSecureKeyStorage.xml',
+  'FlutterSecureStorage.xml.bak',
+  'FlutterSecureKeyStorage.xml.bak',
 ];
 
 String _requiredAttribute(String element, String attribute) {
