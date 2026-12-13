@@ -27,11 +27,6 @@ const _roles = [UserRole.owner, UserRole.manager];
 
 const _notNext = ApiFailure(code: 'COMPLAINT_STATUS_NOT_NEXT', field: 'status');
 
-Complaint _complaint(ComplaintStatus status) => makeComplaint(
-  status: status,
-  classificationState: ComplaintClassificationState.notClassified,
-);
-
 FakeComplaintRepository _repo([
   ComplaintStatus? status,
   DateTime? withdrawnAt,

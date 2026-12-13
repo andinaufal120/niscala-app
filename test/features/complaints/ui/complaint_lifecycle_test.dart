@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/action_footer.dart';
 import 'package:niscala/features/complaints/ui/tenant_complaint_detail_screen.dart';
 import 'package:niscala_api/api.dart';
@@ -212,11 +211,11 @@ void main() {
       await _openTenant(tester, _repo(complaint));
 
       expect(
-        find.textContaining('Tinggi', caseSensitive: false),
+        find.textContaining('Tinggi'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('Rendah', caseSensitive: false),
+        find.textContaining('Rendah'),
         findsOneWidget,
       );
     });

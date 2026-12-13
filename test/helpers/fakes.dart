@@ -1887,6 +1887,7 @@ bool _matchesComplaintStatus(
   ComplaintStatusFilter.done =>
     complaint.withdrawnAt == null && complaint.status == ComplaintStatus.done,
   ComplaintStatusFilter.withdrawn => complaint.withdrawnAt != null,
+  _ => false,
 };
 
 /// A valid 1 x 1 PNG image.
