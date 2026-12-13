@@ -89,6 +89,7 @@ part 'model/installment_payment_status.dart';
 part 'model/installment_plan.dart';
 part 'model/installment_plan_summary.dart';
 part 'model/installment_request.dart';
+part 'model/installment_request_context.dart';
 part 'model/installment_request_list.dart';
 part 'model/installment_request_replacement.dart';
 part 'model/installment_request_status.dart';

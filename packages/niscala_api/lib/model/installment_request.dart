@@ -14,6 +14,7 @@ class InstallmentRequest {
   /// Returns a new [InstallmentRequest] instance.
   InstallmentRequest({
     required this.canDecide,
+    this.context,
     required this.id,
     this.installments = const [],
     required this.rentBillId,
@@ -23,6 +24,8 @@ class InstallmentRequest {
   });
 
   bool canDecide;
+
+  InstallmentRequestContext? context;
 
   String id;
 
@@ -39,6 +42,7 @@ class InstallmentRequest {
   @override
   bool operator ==(Object other) => identical(this, other) || other is InstallmentRequest &&
     other.canDecide == canDecide &&
+    other.context == context &&
     other.id == id &&
     _deepEquality.equals(other.installments, installments) &&
     other.rentBillId == rentBillId &&
@@ -50,6 +54,7 @@ class InstallmentRequest {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (canDecide.hashCode) +
+    (context == null ? 0 : context!.hashCode) +
     (id.hashCode) +
     (installments.hashCode) +
     (rentBillId.hashCode) +
@@ -58,11 +63,16 @@ class InstallmentRequest {
     (version.hashCode);
 
   @override
-  String toString() => 'InstallmentRequest[canDecide=$canDecide, id=$id, installments=$installments, rentBillId=$rentBillId, revisions=$revisions, status=$status, version=$version]';
+  String toString() => 'InstallmentRequest[canDecide=$canDecide, context=$context, id=$id, installments=$installments, rentBillId=$rentBillId, revisions=$revisions, status=$status, version=$version]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'canDecide'] = this.canDecide;
+    if (this.context != null) {
+      json[r'context'] = this.context;
+    } else {
+      json[r'context'] = null;
+    }
       json[r'id'] = this.id;
       json[r'installments'] = this.installments;
       json[r'rentBillId'] = this.rentBillId;
@@ -92,6 +102,7 @@ class InstallmentRequest {
 
       return InstallmentRequest(
         canDecide: mapValueOfType<bool>(json, r'canDecide')!,
+        context: InstallmentRequestContext.fromJson(json[r'context']),
         id: mapValueOfType<String>(json, r'id')!,
         installments: Installment.listFromJson(json[r'installments']),
         rentBillId: mapValueOfType<String>(json, r'rentBillId')!,

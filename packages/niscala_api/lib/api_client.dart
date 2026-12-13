@@ -268,6 +268,8 @@ class ApiClient {
           return InstallmentPlanSummary.fromJson(value);
         case 'InstallmentRequest':
           return InstallmentRequest.fromJson(value);
+        case 'InstallmentRequestContext':
+          return InstallmentRequestContext.fromJson(value);
         case 'InstallmentRequestList':
           return InstallmentRequestList.fromJson(value);
         case 'InstallmentRequestReplacement':

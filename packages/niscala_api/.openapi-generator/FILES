@@ -52,6 +52,7 @@ doc/InstallmentPaymentsApi.md
 doc/InstallmentPlan.md
 doc/InstallmentPlanSummary.md
 doc/InstallmentRequest.md
+doc/InstallmentRequestContext.md
 doc/InstallmentRequestList.md
 doc/InstallmentRequestReplacement.md
 doc/InstallmentRequestStatus.md
@@ -244,6 +245,7 @@ lib/model/installment_payment_status.dart
 lib/model/installment_plan.dart
 lib/model/installment_plan_summary.dart
 lib/model/installment_request.dart
+lib/model/installment_request_context.dart
 lib/model/installment_request_list.dart
 lib/model/installment_request_replacement.dart
 lib/model/installment_request_status.dart
@@ -403,6 +405,7 @@ test/installment_payment_test.dart
 test/installment_payments_api_test.dart
 test/installment_plan_summary_test.dart
 test/installment_plan_test.dart
+test/installment_request_context_test.dart
 test/installment_request_list_test.dart
 test/installment_request_replacement_test.dart
 test/installment_request_status_test.dart
