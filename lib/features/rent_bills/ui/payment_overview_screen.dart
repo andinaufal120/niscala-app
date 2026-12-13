@@ -218,28 +218,37 @@ class _PaymentOverviewScreenState extends ConsumerState<PaymentOverviewScreen> {
   ) async {
     final picked = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(NiscalaSpacing.l),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Pilih properti',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(NiscalaSpacing.l),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Pilih properti',
+                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                    ),
+                  ),
                 ),
-              ),
+                for (final property in properties)
+                  ListTile(
+                    title: Text(property.name),
+                    selected: property.id == current.id,
+                    onTap: () => Navigator.of(sheetContext).pop(property.id),
+                  ),
+              ],
             ),
-            for (final property in properties)
-              ListTile(
-                title: Text(property.name),
-                selected: property.id == current.id,
-                onTap: () => Navigator.of(sheetContext).pop(property.id),
-              ),
-          ],
+          ),
         ),
       ),
     );
