@@ -498,7 +498,7 @@ void main() {
       await typeInto(tester, _rent, '1000000');
       expect(_text(tester, _rent), '1.000.000');
       await _submit(tester);
-      expect(repo.created.single.input.lease.rent, 1000000);
+      expect(repo.created.single.input.lease?.rent, 1000000);
     });
 
     testWidgets('is empty while no room is chosen', (tester) async {
