@@ -1,4 +1,4 @@
-import 'dart:ui' show TextSelection, Tristate;
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
