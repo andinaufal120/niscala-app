@@ -1,7 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:niscala/core/api/api_failure.dart';
-import 'package:niscala/features/tenants/ui/tenant_detail_screen.dart';
 import 'package:niscala/features/tenants/ui/tenant_form_screen.dart';
 import 'package:niscala_api/api.dart';
 
