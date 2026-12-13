@@ -53,6 +53,7 @@ PropertySummary makePropertySummary({
   id: id,
   name: name,
   address: 'Jl. Melati 1, Bandung',
+  addressVerified: false,
   roomCount: 10,
   occupiedRoomCount: 4,
   managers: const [],
