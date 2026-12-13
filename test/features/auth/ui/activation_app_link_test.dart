@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:niscala/features/auth/ui/activation_screen.dart';
+import 'package:niscala_api/api.dart';
 
 import '../../../helpers/fakes.dart';
 import 'auth_ui_helpers.dart';
@@ -13,21 +14,27 @@ const _password = 'Kata sandi (wajib)';
 const _confirm = 'Konfirmasi kata sandi (wajib)';
 const _link = 'Tautan undangan (wajib)';
 
-Future<void> _openRoute(
+Future<InMemorySessionStore> _openRoute(
   WidgetTester tester,
   String path,
-  FakeInvitationRepository invitations,
-) async {
+  FakeInvitationRepository invitations, {
+  FakeAuthRepository? auth,
+  FakeGoogleIdentity? google,
+}) async {
   useTallScreen(tester);
+  final store = InMemorySessionStore();
   await tester.pumpWidget(
     buildTestApp(
-      store: InMemorySessionStore(),
+      store: store,
+      auth: auth,
       invitations: invitations,
+      google: google,
     ),
   );
   await tester.pumpAndSettle();
   goTo(tester, path);
   await tester.pumpAndSettle();
+  return store;
 }
 
 void main() {
@@ -119,6 +126,93 @@ void main() {
       expect(invitations.activations.map((activation) => activation.token), [
         'tok-new',
       ]);
+    });
+
+    testWidgets('a new link cancels redemption after the Google chooser returns', (
+      tester,
+    ) async {
+      final chooserGate = Completer<void>();
+      addTearDown(() {
+        if (!chooserGate.isCompleted) chooserGate.complete();
+      });
+      final google = FakeGoogleIdentity()..gate = chooserGate;
+      final invitations = FakeInvitationRepository();
+      final store = await _openRoute(
+        tester,
+        '/aktivasi?token=tok-old',
+        invitations,
+        google: google,
+      );
+
+      await tapAndPump(tester, buttonLabelled('Aktifkan dengan Google'));
+      expect(google.requests, 1);
+
+      invitations.previewResult = makeInvitationPreview(name: 'Nama Undangan Baru');
+      goTo(tester, '/invitations/tok-new');
+      await tester.pumpAndSettle();
+      expect(textField(tester, _name).controller!.text, 'Nama Undangan Baru');
+
+      chooserGate.complete();
+      await tester.pumpAndSettle();
+
+      expect(invitations.googleActivations, isEmpty);
+      expect(currentPath(tester), '/aktivasi');
+      expect(textField(tester, _name).controller!.text, 'Nama Undangan Baru');
+      expect(await store.read(), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a new link stays visible after an earlier password request succeeds', (
+      tester,
+    ) async {
+      final activationGate = Completer<void>();
+      addTearDown(() {
+        if (!activationGate.isCompleted) activationGate.complete();
+      });
+      final invitations = FakeInvitationRepository()
+        ..activateGate = activationGate;
+      final auth = FakeAuthRepository()
+        ..loginResult = authSessionFor(UserRole.tenant);
+      final store = await _openRoute(
+        tester,
+        '/aktivasi?token=tok-old',
+        invitations,
+        auth: auth,
+      );
+
+      await type(tester, _name, 'Nama Tautan Lama');
+      await type(tester, _email, 'akunlama@example.com');
+      await type(tester, _password, 'rahasia lama');
+      await type(tester, _confirm, 'rahasia lama');
+      await tapAndPump(tester, buttonLabelled('Aktifkan Akun'));
+
+      expect(invitations.activations.single.token, 'tok-old');
+      invitations.previewResult = makeInvitationPreview(
+        name: 'Nama Undangan Baru',
+      );
+      goTo(tester, '/invitations/tok-new');
+      await tester.pumpAndSettle();
+      expect(textField(tester, _name).controller!.text, 'Nama Undangan Baru');
+
+      activationGate.complete();
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/aktivasi');
+      expect(textField(tester, _name).controller!.text, 'Nama Undangan Baru');
+      expect(await store.read(), isNull);
+      expect(tester.takeException(), isNull);
+
+      goTo(tester, '/masuk');
+      await tester.pumpAndSettle();
+      await type(tester, _email, 'akunlama@example.com');
+      await type(tester, _password, 'rahasia lama');
+      await tapAndPump(tester, buttonLabelled('Masuk'));
+      await tester.pumpAndSettle();
+
+      expect(auth.logins, [
+        (email: 'akunlama@example.com', password: 'rahasia lama'),
+      ]);
+      expect((await store.read())?.role, UserRole.tenant);
     });
   });
 }
