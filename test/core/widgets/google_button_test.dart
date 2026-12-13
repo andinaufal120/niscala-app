@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show TextSelection, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -69,13 +69,8 @@ void main() {
       await tester.pumpWidget(
         _app(label: 'Masuk dengan Google', onPressed: () => pressed = true),
       );
-      final label = find.text('Masuk dengan Google');
-      final focus = Focus.of(tester.element(label));
-
-      focus.requestFocus();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-
-      expect(focus.hasPrimaryFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       expect(pressed, isTrue);
     });
@@ -90,7 +85,14 @@ void main() {
       );
 
       final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
-      expect(paragraph.computeLineMetrics().length, greaterThan(1));
+      final lineCount = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: label.length),
+          )
+          .map((box) => box.top)
+          .toSet()
+          .length;
+      expect(lineCount, greaterThan(1));
       expect(
         tester.getRect(find.byType(OutlinedButton)).right,
         lessThanOrEqualTo(360),
