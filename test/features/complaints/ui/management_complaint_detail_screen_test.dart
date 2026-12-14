@@ -245,7 +245,7 @@ void main() {
       (tester) async {
         await _open(tester, _repo(_withheld()));
 
-        expect(actionButtons(), findsNWidgets(3));
+        expect(actionButtons(), findsNWidgets(4));
         expect(find.text('Tandai Diproses'), findsOneWidget);
         expect(find.text('Selesaikan Keluhan'), findsOneWidget);
         expect(find.text('Klasifikasikan'), findsOneWidget);

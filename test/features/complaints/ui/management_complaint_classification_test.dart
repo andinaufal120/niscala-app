@@ -149,7 +149,10 @@ ButtonStyleButton _saveButton(WidgetTester tester) =>
 bool _canSave(WidgetTester tester) => _saveButton(tester).onPressed != null;
 
 Future<void> _openSheet(WidgetTester tester, String action) async {
-  await tester.tap(_button(action));
+  final button = _button(action);
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
