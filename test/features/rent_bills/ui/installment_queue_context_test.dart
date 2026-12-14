@@ -135,7 +135,11 @@ void main() {
     }
     await expectMeetsA11yGuidelines(tester);
 
-    await tester.tap(_textContaining('Budi Santoso'));
+    final title = _textContaining('Budi Santoso');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    expect(title.hitTestable(), findsOneWidget);
+    await tester.tap(title);
     await tester.pumpAndSettle();
     expect(find.text('$_secondBill|1'), findsOneWidget);
   });
