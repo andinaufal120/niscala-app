@@ -174,9 +174,16 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
     super.dispose();
   }
 
-  void _addContact() => setState(() => _contacts.add(EmergencyContactDraft()));
+  void _addContact() {
+    if (_contacts.length >= maxEmergencyContacts) return;
+    setState(() => _contacts.add(EmergencyContactDraft()));
+  }
 
   void _removeContact(EmergencyContactDraft draft) {
+    if (_contacts.length <= minEmergencyContacts ||
+        !_contacts.contains(draft)) {
+      return;
+    }
     setState(() => _contacts.remove(draft));
     // The removed block still holds its controllers until this frame is built.
     WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
@@ -369,6 +376,15 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
         const SizedBox(height: 4),
         Text(_placeLine(preview), style: theme.textTheme.bodyMedium),
         formGap,
+        if (preview.emergencyContactsRequired) ...[
+          EmergencyContactsSection(
+            drafts: _contacts,
+            error: _contactsError,
+            onAdd: _addContact,
+            onRemove: _removeContact,
+          ),
+          formGap,
+        ],
         GoogleButton(
           label: 'Aktifkan dengan Google',
           onPressed: _busy ? null : _activateWithGoogle,
@@ -438,15 +454,6 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
           value: _showPassword,
           onChanged: (value) => setState(() => _showPassword = value),
         ),
-        if (preview.emergencyContactsRequired) ...[
-          formGap,
-          EmergencyContactsSection(
-            drafts: _contacts,
-            error: _contactsError,
-            onAdd: _addContact,
-            onRemove: _removeContact,
-          ),
-        ],
       ],
     );
   }

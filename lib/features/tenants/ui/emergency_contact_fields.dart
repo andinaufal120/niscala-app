@@ -100,7 +100,9 @@ class EmergencyContactsSection extends StatelessWidget {
             key: ObjectKey(draft),
             index: index + 1,
             draft: draft,
-            onRemove: () => onRemove(draft),
+            onRemove: drafts.length > minEmergencyContacts
+                ? () => onRemove(draft)
+                : null,
           ),
           const SizedBox(height: 16),
         ],
@@ -125,7 +127,7 @@ class EmergencyContactBlock extends StatelessWidget {
 
   final int index;
   final EmergencyContactDraft draft;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -143,11 +145,12 @@ class EmergencyContactBlock extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              tooltip: 'Hapus kontak darurat $index',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onRemove,
-            ),
+            if (onRemove != null)
+              IconButton(
+                tooltip: 'Hapus kontak darurat $index',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: onRemove,
+              ),
           ],
         ),
         LabeledField(
