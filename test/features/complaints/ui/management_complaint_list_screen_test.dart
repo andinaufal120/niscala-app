@@ -267,6 +267,15 @@ void main() {
           .isNotEmpty;
     }
 
+    Future<void> revealComplaint(WidgetTester tester, Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('shows a three-line preview and opens the full complaint', (
       tester,
     ) async {
@@ -305,6 +314,7 @@ void main() {
         );
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         await tester.pumpAndSettle();
+        await revealComplaint(tester, find.text(longDescription));
 
         expect(paintsWord(descriptionParagraph(tester), 'bantuan.'), isTrue);
         final previewTop = topOf(tester, find.text(longDescription));
@@ -516,17 +526,17 @@ void main() {
       final lastHeading = find.text('Kamar 08 · Budi Santoso');
       final scrollable = find.byType(Scrollable).first;
       final position = tester.state<ScrollableState>(scrollable).position;
+      final filterBottom =
+          position.pixels +
+          tester.getBottomLeft(firstFilter).dy -
+          tester.getTopLeft(scrollable).dy;
+      await revealComplaint(tester, lastHeading);
       final headingFocus = Focus.of(tester.element(lastHeading));
       headingFocus.requestFocus();
       await tester.pumpAndSettle();
 
       // Put the first filter just above the viewport, still mounted.
-      position.jumpTo(
-        position.pixels +
-            tester.getBottomLeft(firstFilter).dy -
-            tester.getTopLeft(scrollable).dy +
-            24,
-      );
+      position.jumpTo(filterBottom + 24);
       await tester.pumpAndSettle();
       expect(headingFocus.hasPrimaryFocus, isTrue);
       expect(lastHeading.hitTestable(), findsOneWidget);
@@ -597,7 +607,7 @@ void main() {
         ]),
         largeText: true,
       );
-      tester.view.physicalSize = const Size(1080, 3000);
+      tester.view.physicalSize = const Size(1080, 4800);
       await tester.pumpAndSettle();
       final lastHeading = find.text('Kamar 08 · Dewi', skipOffstage: false);
       final firstFilter = find.text('Semua', skipOffstage: false);
@@ -713,6 +723,8 @@ void main() {
           _repo([makeComplaint(description: description)]),
           largeText: true,
         );
+        await revealComplaint(tester, find.text(description));
+
         bool lastLineIsVisible() {
           final paragraph = descriptionParagraph(tester, description);
           final box = paragraph
@@ -755,6 +767,7 @@ void main() {
         of: find.text(description),
         matching: find.byType(InkWell),
       );
+      await revealComplaint(tester, target);
       expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
       await tester.tap(target);
       await tester.pumpAndSettle();
@@ -921,6 +934,7 @@ void main() {
           of: description,
           matching: find.byType(MergeSemantics),
         );
+        await revealComplaint(tester, row);
         final data = tester.getSemantics(row).getSemanticsData();
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(
