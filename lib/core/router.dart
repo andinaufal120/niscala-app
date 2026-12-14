@@ -330,7 +330,10 @@ StatefulShellBranch _accountBranch(
         _subPage(
           path: 'undangan',
           builder: (context, state) =>
-              AcceptInvitationScreen(token: state.uri.queryParameters['token']),
+              AcceptInvitationScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
         ),
         _subPage(
           path: 'hapus-akun',
@@ -574,12 +577,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _resetScreen,
         builder: (context, state) =>
-            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+            ResetPasswordScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
       ),
       GoRoute(
         path: _confirmEmailScreen,
         builder: (context, state) =>
-            ConfirmEmailChangeScreen(token: state.uri.queryParameters['token']),
+            ConfirmEmailChangeScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
       ),
       _screen(_verifyEmail, const VerifyEmailScreen()),
       GoRoute(
