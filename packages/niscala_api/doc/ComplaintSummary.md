@@ -13,12 +13,15 @@ Name | Type | Description | Notes
 **classificationWithheld** | **bool** | True when an AI result exists but is withheld. | 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
 **description** | **String** |  | 
+**editedAt** | [**DateTime**](DateTime.md) |  | [optional] 
 **hasPhoto** | **bool** |  | 
 **id** | **String** |  | 
 **property** | [**PropertyRef**](PropertyRef.md) |  | 
 **room** | [**RoomRef**](RoomRef.md) |  | 
 **status** | [**ComplaintStatus**](ComplaintStatus.md) |  | 
 **tenantName** | **String** |  | 
+**tenantUrgency** | [**ComplaintUrgency**](ComplaintUrgency.md) |  | [optional] 
+**withdrawnAt** | [**DateTime**](DateTime.md) |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

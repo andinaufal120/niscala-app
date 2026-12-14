@@ -31,6 +31,7 @@ Future<void> pumpComplaintApp(
   UserRole role = UserRole.tenant,
   String? path,
   FakeLeaseRepository? leases,
+  FakePropertyRepository? properties,
   FakeImageChooser? picker,
   bool settle = true,
   bool largeText = false,
@@ -38,6 +39,7 @@ Future<void> pumpComplaintApp(
   final app = buildTestApp(
     store: InMemorySessionStore(storedSession(role: role)),
     complaints: complaints,
+    properties: properties,
     leases: leases ?? FakeLeaseRepository(lease: makeCurrentLease()),
     receiptPicker: picker,
   );
@@ -80,7 +82,8 @@ Finder aiDisclaimer() =>
     find.textContaining('Klasifikasi dibuat AI dan bisa keliru');
 
 /// The note that replaces a withheld AI classification.
-Finder subscriptionNote() => find.textContaining('langganan');
+Finder subscriptionNote() =>
+    find.text('Klasifikasi AI memerlukan langganan aktif.');
 
 /// Vertical position of the top of [finder], to compare reading order.
 double topOf(WidgetTester tester, Finder finder) =>
@@ -91,10 +94,14 @@ ComplaintStatusChange statusChange(
   ComplaintStatus status,
   DateTime changedAt, {
   String? note,
+  String? actorId,
+  ComplaintHistoryEvent? event,
 }) => ComplaintStatusChange(
   status: status,
   changedAt: changedAt,
   handlingNote: note,
+  actorId: actorId,
+  event: event,
 );
 
 /// The title of a tab-root header, which is a `ScreenHeader` and not an app

@@ -489,6 +489,26 @@ void main() {
       }
     });
 
+    testWidgets('labels a withdrawn latest complaint as Ditarik', (
+      tester,
+    ) async {
+      final withdrawnAt = DateTime.utc(2026, 10, 20, 8, 30);
+      await _open(
+        tester,
+        complaints: FakeComplaintRepository(
+          complaints: [
+            makeComplaint(
+              status: ComplaintStatus.done,
+              withdrawnAt: withdrawnAt,
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Ditarik'), findsOneWidget);
+      expect(find.text('Selesai'), findsNothing);
+    });
+
     testWidgets('offers Ajukan with a complaint', (tester) async {
       await _open(
         tester,

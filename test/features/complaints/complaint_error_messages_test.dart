@@ -6,6 +6,8 @@ const _messages = {
   'NO_ACTIVE_LEASE':
       'Anda belum memiliki masa sewa aktif. Hubungi pengelola kost.',
   'COMPLAINT_NOT_FOUND': 'Keluhan tidak ditemukan.',
+  'COMPLAINT_WITHDRAWN':
+      'Keluhan ini sudah ditarik dan tidak dapat diklasifikasikan.',
 };
 
 String _messageOf(String code) => errorMessageFor(ApiFailure(code: code));

@@ -19,7 +19,7 @@ class ComplaintStatusChangeInput {
 
   String? handlingNote;
 
-  /// Must be the next status.
+  /// Must be a valid transition.
   ComplaintStatus status;
 
   @override

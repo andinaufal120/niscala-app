@@ -19,7 +19,7 @@ void main() {
   group('tests for ComplaintsApi', () {
     // Change Complaint Status
     //
-    // Move a complaint to its next status, optionally with a handling note.
+    // Advance, resolve directly or reopen a complaint.
     //
     //Future<Complaint> changeComplaintStatus(String complaintId, ComplaintStatusChangeInput complaintStatusChangeInput) async
     test('test changeComplaintStatus', () async {
@@ -41,6 +41,15 @@ void main() {
     //
     //Future<Complaint> createComplaint(ComplaintInput complaintInput) async
     test('test createComplaint', () async {
+      // TODO
+    });
+
+    // Edit Complaint
+    //
+    // Correct the submitting tenant's complaint while it is new.
+    //
+    //Future<Complaint> editComplaint(String complaintId, ComplaintEditInput complaintEditInput) async
+    test('test editComplaint', () async {
       // TODO
     });
 
@@ -73,9 +82,9 @@ void main() {
 
     // List Complaints
     //
-    // List the caller's complaints: a tenant's own, or those on accessible properties.
+    // List the caller's complaints, with optional property, triage and status filters.
     //
-    //Future<ComplaintList> listComplaints() async
+    //Future<ComplaintList> listComplaints({ String propertyId, ComplaintUrgency urgency, ComplaintStatusFilter status }) async
     test('test listComplaints', () async {
       // TODO
     });
@@ -86,6 +95,15 @@ void main() {
     //
     //Future<Complaint> uploadComplaintPhoto(String complaintId, MultipartFile file) async
     test('test uploadComplaintPhoto', () async {
+      // TODO
+    });
+
+    // Withdraw Complaint
+    //
+    // Withdraw the submitting tenant's complaint while it is new.
+    //
+    //Future<Complaint> withdrawComplaint(String complaintId) async
+    test('test withdrawComplaint', () async {
       // TODO
     });
 

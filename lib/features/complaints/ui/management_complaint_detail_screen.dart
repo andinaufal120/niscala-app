@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
+import 'package:niscala/core/session/session_controller.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/action_footer.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
@@ -29,7 +30,7 @@ String _stateExplanation(ComplaintClassificationState state) => switch (state) {
   ComplaintClassificationState.awaitingClassification =>
     'Klasifikasi AI belum berhasil dibuat.',
   ComplaintClassificationState.notClassified =>
-    'Keluhan ini belum diklasifikasi karena langganan Owner tidak aktif '
+    'Keluhan ini belum diklasifikasi karena langganan pemilik kost tidak aktif '
         'saat keluhan dikirim.',
   _ => throw ArgumentError.value(
     state,
@@ -63,13 +64,17 @@ class _ManagementComplaintDetailScreenState
   /// Set when the status changed under the user, until the next change is saved.
   var _conflict = false;
 
-  Future<void> _changeStatus(ComplaintStatus next) async {
+  Future<void> _changeStatus(
+    ComplaintStatus next, {
+    bool reasonRequired = false,
+  }) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => ComplaintStatusSheet(
         next: next,
+        reasonRequired: reasonRequired,
         onConfirm: (handlingNote) => _save(next, handlingNote),
       ),
     );
@@ -131,6 +136,7 @@ class _ManagementComplaintDetailScreenState
     // The list stays paused under this screen, so it fetches only when it is
     // read here.
     ref.invalidate(complaintListProvider);
+    ref.invalidate(filteredComplaintListProvider);
     ref.read(complaintListProvider);
   }
 
@@ -138,7 +144,9 @@ class _ManagementComplaintDetailScreenState
   Widget build(BuildContext context) {
     final complaint = ref.watch(complaintDetailProvider(widget.complaintId));
     final loaded = complaint.value;
-    final next = loaded == null ? null : _nextStatus(loaded.status);
+    final next = loaded == null || loaded.withdrawnAt != null
+        ? null
+        : _nextStatus(loaded.status);
     return Scaffold(
       appBar: DetailAppBar(
         title: 'Rincian Keluhan',
@@ -158,13 +166,38 @@ class _ManagementComplaintDetailScreenState
         ),
         data: _details,
       ),
-      bottomNavigationBar: next == null
+      bottomNavigationBar: loaded?.withdrawnAt != null
           ? null
+          : next == null
+          ? (loaded?.status == ComplaintStatus.done
+                ? ActionFooter(
+                    primary: FilledButton(
+                      onPressed: () => _changeStatus(
+                        ComplaintStatus.inProgress,
+                        reasonRequired: true,
+                      ),
+                      child: const Text('Buka Kembali'),
+                    ),
+                  )
+                : null)
           : ActionFooter(
               primary: FilledButton(
                 onPressed: () => _changeStatus(next),
-                child: Text('Tandai ${complaintStatusStyles[next]!.label}'),
+                child: Text(
+                  next == ComplaintStatus.done
+                      ? 'Selesaikan Keluhan'
+                      : 'Tandai ${complaintStatusStyles[next]!.label}',
+                ),
               ),
+              secondary: next == ComplaintStatus.inProgress
+                  ? OutlinedButton(
+                      onPressed: () => _changeStatus(
+                        ComplaintStatus.done,
+                        reasonRequired: true,
+                      ),
+                      child: const Text('Selesaikan Keluhan'),
+                    )
+                  : null,
             ),
     );
   }
@@ -187,7 +220,9 @@ class _ManagementComplaintDetailScreenState
             child: Semantics(
               container: true,
               liveRegion: true,
-              child: ComplaintStatusSteps(status: c.status),
+              child: c.withdrawnAt != null
+                  ? const Text('Ditarik')
+                  : ComplaintStatusSteps(status: c.status),
             ),
           ),
           formGap,
@@ -198,6 +233,13 @@ class _ManagementComplaintDetailScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(c.description, style: theme.textTheme.bodyLarge),
+                if (c.editedAt != null)
+                  Text('Diubah ${formatDate(c.editedAt!.toLocal())}'),
+                if (c.tenantUrgency != null) ...[
+                  const SizedBox(height: 8),
+                  const Text('Urgensi menurut penyewa'),
+                  ComplaintBadge.urgency(c.tenantUrgency!),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   '${c.tenantName} · Kamar ${c.room.number} · '
@@ -207,6 +249,7 @@ class _ManagementComplaintDetailScreenState
                 if (c.hasPhoto) ...[
                   const SizedBox(height: 8),
                   ComplaintPhotoTile(
+                    complaintId: c.id,
                     sentAt: c.createdAt,
                     onOpen: () => context.go('/keluhan/${c.id}/foto'),
                   ),
@@ -241,6 +284,13 @@ class _ManagementComplaintDetailScreenState
     } else {
       return null;
     }
+    if (c.withdrawnAt != null) {
+      return SectionCard(emphasis: true, title: 'Klasifikasi', child: body);
+    }
+    final needsSubscription =
+        c.classificationWithheld ||
+        state == ComplaintClassificationState.notClassified;
+    final isOwner = ref.watch(currentRoleProvider) == UserRole.owner;
     // The action sits above the content, so it stays on screen at large text.
     return SectionCard(
       emphasis: true,
@@ -254,6 +304,17 @@ class _ManagementComplaintDetailScreenState
           ),
           const SizedBox(height: 8),
           body,
+          if (needsSubscription) ...[
+            const SizedBox(height: 8),
+            const Text('Klasifikasi manual tersedia tanpa langganan aktif.'),
+            if (isOwner) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => context.push('/akun/langganan'),
+                child: const Text('Lihat Langganan'),
+              ),
+            ],
+          ],
         ],
       ),
     );

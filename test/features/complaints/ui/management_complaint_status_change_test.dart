@@ -9,10 +9,12 @@ import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
 import '../../../helpers/fakes.dart';
+import '../../../helpers/fields.dart';
 import 'complaint_ui_helpers.dart';
 
 const _markInProgress = 'Tandai Diproses';
-const _markDone = 'Tandai Selesai';
+const _markDone = 'Selesaikan Keluhan';
+const _reopen = 'Buka Kembali';
 const _inProgressTitle = 'Tandai keluhan sebagai Diproses?';
 const _doneTitle = 'Tandai keluhan sebagai Selesai?';
 const _confirmInProgress = 'Ya, Diproses';
@@ -26,15 +28,18 @@ const _roles = [UserRole.owner, UserRole.manager];
 
 const _notNext = ApiFailure(code: 'COMPLAINT_STATUS_NOT_NEXT', field: 'status');
 
-Complaint _complaint(ComplaintStatus status) => makeComplaint(
-  status: status,
-  classificationState: ComplaintClassificationState.notClassified,
+FakeComplaintRepository _repo([
+  ComplaintStatus? status,
+  DateTime? withdrawnAt,
+]) => FakeComplaintRepository(
+  complaints: [
+    makeComplaint(
+      status: status ?? ComplaintStatus.new_,
+      classificationState: ComplaintClassificationState.notClassified,
+      withdrawnAt: withdrawnAt,
+    ),
+  ],
 );
-
-FakeComplaintRepository _repo([ComplaintStatus? status]) =>
-    FakeComplaintRepository(
-      complaints: [_complaint(status ?? ComplaintStatus.new_)],
-    );
 
 Future<void> _open(
   WidgetTester tester,
@@ -63,17 +68,9 @@ Finder _button(String label) =>
 
 Finder _field() => _inSheet(find.byType(TextField));
 
-/// The sentence that tells the tenant is informed and the step is final.
+/// The status sheet explains that the tenant will be notified.
 Finder _explanation() => _inSheet(
-  find.byWidgetPredicate(
-    (widget) =>
-        widget is Text &&
-        widget.data != null &&
-        widget.data != _noteHelper &&
-        widget.data!.contains('penyewa') &&
-        widget.data!.contains('tidak'),
-    description: 'the explanation that the tenant is told and it is final',
-  ),
+  find.text('Penyewa akan diberi tahu tentang perubahan status.'),
 );
 
 ComplaintStatus _stepsStatus(WidgetTester tester) =>
@@ -99,15 +96,37 @@ Future<void> _pumpBriefly(WidgetTester tester) async {
 
 void main() {
   group('the status action', () {
-    testWidgets('a new complaint offers Tandai Diproses only', (tester) async {
+    for (final (status, action, confirmation) in [
+      (ComplaintStatus.new_, _markDone, _confirmDone),
+      (ComplaintStatus.done, _reopen, _confirmInProgress),
+    ]) {
+      testWidgets('$action announces the required reason on its field', (
+        tester,
+      ) async {
+        const label = 'Catatan penanganan (wajib)';
+        final repo = _repo(status);
+        await _open(tester, repo);
+
+        await _openSheet(tester, action);
+        await _confirm(tester, confirmation);
+
+        expect(repo.statusChanged, isEmpty);
+        expect(labeledFieldError(tester, label), 'Alasan wajib diisi.');
+        expectFieldNode(tester, label, error: 'Alasan wajib diisi.');
+      });
+    }
+
+    testWidgets(
+      'a new complaint offers next-step and direct-resolution actions',
+      (tester) async {
       await _open(tester, _repo());
 
       expect(_button(_markInProgress), findsOneWidget);
-      expect(find.text(_markDone), findsNothing);
+      expect(_button(_markDone), findsOneWidget);
       expect(find.text('Ubah Status'), findsNothing);
     });
 
-    testWidgets('a complaint in progress offers Tandai Selesai only', (
+    testWidgets('a complaint in progress offers the completion action', (
       tester,
     ) async {
       await _open(tester, _repo(ComplaintStatus.inProgress));
@@ -116,16 +135,24 @@ void main() {
       expect(find.text(_markInProgress), findsNothing);
     });
 
-    testWidgets('a done complaint offers no status action at all', (
-      tester,
-    ) async {
+    testWidgets('a resolved complaint offers Buka Kembali', (tester) async {
       await _open(tester, _repo(ComplaintStatus.done));
 
       expect(find.text(_markInProgress), findsNothing);
       expect(find.text(_markDone), findsNothing);
-      expect(actionButtons(), findsOneWidget);
-      expect(find.text('Klasifikasikan'), findsOneWidget);
+      expect(_button(_reopen), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('a withdrawn complaint is terminal', (tester) async {
+      await _open(
+        tester,
+        _repo(ComplaintStatus.done, DateTime.utc(2026, 10, 20)),
+      );
+
+      expect(find.text(_markInProgress), findsNothing);
+      expect(find.text(_markDone), findsNothing);
+      expect(find.text(_reopen), findsNothing);
     });
 
     for (final role in _roles) {
@@ -196,6 +223,7 @@ void main() {
         expect(find.textContaining('Keran air di kamar mandi'), findsOneWidget);
         expect(find.text(_markInProgress), findsNothing);
         expect(find.text(_markDone), findsNothing);
+        expect(find.text(_reopen), findsNothing);
         expect(find.text('Ubah Status'), findsNothing);
       });
     }
@@ -228,7 +256,7 @@ void main() {
     });
 
     for (final status in [ComplaintStatus.new_, ComplaintStatus.inProgress]) {
-      testWidgets('says the tenant is told and the step is final for $status', (
+      testWidgets('explains that the tenant will be notified for $status', (
         tester,
       ) async {
         await _open(tester, _repo(status));
@@ -467,7 +495,9 @@ void main() {
       expect(find.textContaining('20 Okt 2026'), findsOneWidget);
     });
 
-    testWidgets('offers no action once the complaint is done', (tester) async {
+    testWidgets('offers Buka Kembali once the complaint is resolved', (
+      tester,
+    ) async {
       final repo = _repo();
       await _open(tester, repo);
       await _openSheet(tester, _markInProgress);
@@ -484,8 +514,7 @@ void main() {
       expect(_stepsStatus(tester), ComplaintStatus.done);
       expect(find.text(_markInProgress), findsNothing);
       expect(find.text(_markDone), findsNothing);
-      expect(actionButtons(), findsOneWidget);
-      expect(find.text('Klasifikasikan'), findsOneWidget);
+      expect(_button(_reopen), findsOneWidget);
     });
 
     testWidgets('refreshes the complaint list', (tester) async {

@@ -265,7 +265,10 @@ class _LatestComplaint extends ConsumerWidget {
                 runSpacing: NiscalaSpacing.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ComplaintBadge.status(complaint.status),
+                  if (complaint.withdrawnAt != null)
+                    ComplaintBadge.withdrawn()
+                  else
+                    ComplaintBadge.status(complaint.status),
                   if (classification != null)
                     Text(classification.category)
                   else if (state != null)

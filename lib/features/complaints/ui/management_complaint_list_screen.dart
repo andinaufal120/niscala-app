@@ -12,8 +12,11 @@ import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/filter_chip_row.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
+import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/screen_header.dart';
 import 'package:niscala/features/complaints/data/complaint_repository.dart';
+import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/complaints/complaint_labels.dart';
 import 'package:niscala/features/complaints/ui/complaint_widgets.dart';
 import 'package:niscala_api/api.dart';
 
@@ -30,7 +33,7 @@ const _filters = <(String, ComplaintStatus?)>[
 ];
 
 /// The complaints on the caller's properties, in the order the API returns
-/// them. Filtering happens on the loaded list, so it never sends a request.
+/// them. Property and urgency filters use the API; status is filtered locally.
 class ManagementComplaintListScreen extends ConsumerStatefulWidget {
   const ManagementComplaintListScreen({super.key});
 
@@ -43,6 +46,9 @@ class _ManagementComplaintListScreenState
     extends ConsumerState<ManagementComplaintListScreen> {
   /// Null shows every complaint.
   ComplaintStatus? _filter;
+  bool _withdrawnFilter = false;
+  String? _propertyId;
+  ComplaintUrgency? _urgency;
   var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
   final _firstFilterFocus = FocusNode();
   final _lastFilterFocus = FocusNode();
@@ -96,93 +102,180 @@ class _ManagementComplaintListScreenState
 
   @override
   Widget build(BuildContext context) {
-    final complaints = ref.watch(complaintListProvider);
-    return complaints.when(
-      skipLoadingOnReload: true,
-      loading: () => _listPage(
-        const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
-        ),
-      ),
-      error: (error, _) => _listPage(
-        ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(complaintListProvider),
-        ),
-      ),
-      data: (items) {
-        if (items.isEmpty) {
-          return _listPage(const EmptyState(message: _empty));
-        }
-        final shown = [
-          for (final complaint in items)
-            if (_filter == null || complaint.status == _filter) complaint,
-        ];
-        final theme = Theme.of(context);
-        final titleStyle =
-            ListTileTheme.of(context).titleTextStyle ??
-            theme.listTileTheme.titleTextStyle ??
-            theme.textTheme.bodyLarge!;
-        final fontSize =
-            titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
-        final enlarged =
-            MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
-        final rowKeys = [
-          for (final complaint in shown)
-            _rowKeys[complaint.id] ?? GlobalKey<_ComplaintRowState>(),
-        ];
-        _rowKeys = {
-          for (var i = 0; i < shown.length; i++) shown[i].id: rowKeys[i],
-        };
-        return _listPage(
-          ListView(
-            padding: const EdgeInsets.all(NiscalaSpacing.gutter),
-            children: [
-              _FilterFocus(
-                firstFilter: _firstFilterFocus,
-                onKeyEvent: enlarged && rowKeys.isNotEmpty
-                    ? (context, event) =>
-                          _handleFilterTab(context, event, rowKeys.last)
-                    : null,
-                child: FilterChipRow(
-                  chips: [
-                    for (final (label, status) in _filters)
-                      ChoiceChip(
-                        label: Text(label),
-                        focusNode: switch (status) {
-                          null => _firstFilterFocus,
-                          ComplaintStatus.done => _lastFilterFocus,
-                          _ => null,
-                        },
-                        selected: _filter == status,
-                        onSelected: (_) => setState(() => _filter = status),
-                      ),
-                  ],
-                ),
-              ),
-              formGap,
-              if (shown.isEmpty)
-                Text(_emptyFilter, style: Theme.of(context).textTheme.bodyLarge)
-              else
-                for (var i = 0; i < shown.length; i++) ...[
-                  _ComplaintRow(
-                    key: rowKeys[i],
-                    previous: i > 0 ? rowKeys[i - 1] : null,
-                    next: i + 1 < shown.length ? rowKeys[i + 1] : null,
-                    precedingFilter: i == 0 ? _lastFilterFocus : null,
-                    wrappingFilter: i == shown.length - 1
-                        ? _firstFilterFocus
-                        : null,
-                    complaint: shown[i],
-                    enlarged: enlarged,
-                    titleStyle: titleStyle,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-            ],
+    final propertyState = ref.watch(propertyListProvider);
+    final properties = propertyState.value ?? [];
+    final propertyId = properties.any((property) => property.id == _propertyId)
+        ? _propertyId
+        : null;
+    if (propertyState.asData != null && propertyId == null) {
+      _propertyId = null;
+    }
+    final hasFilter = propertyId != null || _urgency != null;
+    final complaints = hasFilter
+        ? ref.watch(
+            filteredComplaintListProvider((
+              propertyId: propertyId,
+              urgency: _urgency,
+              status: null,
+            )),
+          )
+        : ref.watch(complaintListProvider);
+    if (!hasFilter && !complaints.hasValue) {
+      return complaints.when(
+        skipLoadingOnReload: true,
+        loading: () => _listPage(
+          const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
           ),
-        );
-      },
+        ),
+        error: (error, _) => _listPage(
+          ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () => ref.invalidate(complaintListProvider),
+          ),
+        ),
+        data: (_) => _listPage(const EmptyState(message: _empty)),
+      );
+    }
+    final items = complaints.value ?? [];
+    if (items.isEmpty && !hasFilter) {
+      return _listPage(const EmptyState(message: _empty));
+    }
+    final shown = [
+      for (final complaint in items)
+        if ((_withdrawnFilter && complaint.withdrawnAt != null) ||
+            (!_withdrawnFilter &&
+                (_filter == null ||
+                    (complaint.status == _filter &&
+                        complaint.withdrawnAt == null))))
+          complaint,
+    ];
+    final theme = Theme.of(context);
+    final titleStyle =
+        ListTileTheme.of(context).titleTextStyle ??
+        theme.listTileTheme.titleTextStyle ??
+        theme.textTheme.bodyLarge!;
+    final fontSize =
+        titleStyle.fontSize ?? theme.textTheme.bodyLarge!.fontSize!;
+    final enlarged =
+        MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
+    final rowKeys = [
+      for (final complaint in shown)
+        _rowKeys[complaint.id] ?? GlobalKey<_ComplaintRowState>(),
+    ];
+    _rowKeys = {for (var i = 0; i < shown.length; i++) shown[i].id: rowKeys[i]};
+    return _listPage(
+      ListView(
+        padding: const EdgeInsets.all(NiscalaSpacing.gutter),
+        children: [
+          _FilterFocus(
+            firstFilter: _firstFilterFocus,
+            onKeyEvent: enlarged && rowKeys.isNotEmpty
+                ? (context, event) =>
+                      _handleFilterTab(context, event, rowKeys.last)
+                : null,
+            child: FilterChipRow(
+              chips: [
+                for (final (label, status) in _filters)
+                  ChoiceChip(
+                    label: Text(label),
+                    focusNode: switch (status) {
+                      null => _firstFilterFocus,
+                      _ => null,
+                    },
+                    selected: !_withdrawnFilter && _filter == status,
+                    onSelected: (_) => setState(() {
+                      _filter = status;
+                      _withdrawnFilter = false;
+                    }),
+                  ),
+                ChoiceChip(
+                  label: const Text('Ditarik'),
+                  selected: _withdrawnFilter,
+                  onSelected: (_) => setState(() {
+                    _filter = null;
+                    _withdrawnFilter = true;
+                  }),
+                ),
+              ],
+            ),
+          ),
+          formGap,
+          LabeledField(
+            label: 'Properti',
+            child: DropdownButtonFormField<String?>(
+              isDense: false,
+              isExpanded: true,
+              itemHeight: null,
+              initialValue: propertyId,
+              decoration: const InputDecoration(),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Semua properti'),
+                ),
+                for (final property in properties)
+                  DropdownMenuItem<String?>(
+                    value: property.id,
+                    child: Text(property.name),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _propertyId = value),
+            ),
+          ),
+          formGap,
+          LabeledField(
+            label: 'Urgensi klasifikasi',
+            child: DropdownButtonFormField<ComplaintUrgency?>(
+              focusNode: _lastFilterFocus,
+              isExpanded: true,
+              itemHeight: null,
+              initialValue: _urgency,
+              decoration: const InputDecoration(),
+              items: [
+                const DropdownMenuItem<ComplaintUrgency?>(
+                  value: null,
+                  child: Text('Semua urgensi'),
+                ),
+                for (final urgency in ComplaintUrgency.values)
+                  DropdownMenuItem<ComplaintUrgency?>(
+                    value: urgency,
+                    child: Text(complaintUrgencyStyles[urgency]!.label),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _urgency = value),
+            ),
+          ),
+          formGap,
+          if (complaints.hasError && hasFilter)
+            ErrorView(
+              message: errorMessageFor(complaints.error!),
+              onRetry: () => ref.invalidate(filteredComplaintListProvider),
+            )
+          else if (complaints.isLoading && !complaints.hasValue)
+            const Center(
+              child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+            )
+          else if (shown.isEmpty)
+            Text(_emptyFilter, style: Theme.of(context).textTheme.bodyLarge)
+          else
+            for (var i = 0; i < shown.length; i++) ...[
+              _ComplaintRow(
+                key: rowKeys[i],
+                previous: i > 0 ? rowKeys[i - 1] : null,
+                next: i + 1 < shown.length ? rowKeys[i + 1] : null,
+                precedingFilter: i == 0 ? _lastFilterFocus : null,
+                wrappingFilter: i == shown.length - 1
+                    ? _firstFilterFocus
+                    : null,
+                complaint: shown[i],
+                enlarged: enlarged,
+                titleStyle: titleStyle,
+              ),
+              const SizedBox(height: 8),
+            ],
+        ],
+      ),
     );
   }
 }
@@ -306,9 +399,7 @@ class _ComplaintRowState extends State<_ComplaintRow>
     }
     final backwards = HardwareKeyboard.instance.isShiftPressed;
     final neighbor = backwards ? widget.previous : widget.next;
-    final filter = backwards
-        ? widget.precedingFilter
-        : widget.wrappingFilter;
+    final filter = backwards ? widget.precedingFilter : widget.wrappingFilter;
     if (neighbor == null && filter == null) return KeyEventResult.ignored;
     unawaited(_focusNeighbor(neighbor, filter: filter, backwards: backwards));
     return KeyEventResult.handled;
@@ -379,7 +470,10 @@ class _ComplaintRowState extends State<_ComplaintRow>
             spacing: 8,
             runSpacing: 8,
             children: [
-              ComplaintBadge.status(complaint.status),
+              if (complaint.withdrawnAt != null)
+                const Text('Ditarik')
+              else
+                ComplaintBadge.status(complaint.status),
               if (complaint.classificationWithheld)
                 const Text(_withheld)
               else if (classification != null) ...[

@@ -7,9 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
+import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/screen_header.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_detail_screen.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_list_screen.dart';
+import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
@@ -100,12 +102,26 @@ Future<void> _open(
   UserRole role = UserRole.owner,
   bool settle = true,
   bool largeText = false,
+  FakePropertyRepository? properties,
 }) => pumpComplaintApp(
   tester,
   repo,
   role: role,
+  properties: properties,
   settle: settle,
   largeText: largeText,
+);
+
+Finder _filterDecorator(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is LabeledField && widget.label == label,
+  ),
+  matching: find.byType(InputDecorator),
+);
+
+FocusNode _filterFocus(WidgetTester tester, String label) => Focus.of(
+  tester.element(_filterDecorator(label)),
+  createDependency: false,
 );
 
 void main() {
@@ -251,6 +267,15 @@ void main() {
           .isNotEmpty;
     }
 
+    Future<void> revealComplaint(WidgetTester tester, Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('shows a three-line preview and opens the full complaint', (
       tester,
     ) async {
@@ -289,6 +314,7 @@ void main() {
         );
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         await tester.pumpAndSettle();
+        await revealComplaint(tester, find.text(longDescription));
 
         expect(paintsWord(descriptionParagraph(tester), 'bantuan.'), isTrue);
         final previewTop = topOf(tester, find.text(longDescription));
@@ -315,18 +341,19 @@ void main() {
         ]),
         largeText: true,
       );
-      Focus.of(tester.element(find.text('Selesai'))).requestFocus();
+      _filterFocus(tester, 'Urgensi klasifikasi').requestFocus();
       await tester.pumpAndSettle();
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
+      final firstRow = find.text('Kamar 08 · Budi Santoso');
+      expect(Focus.of(tester.element(firstRow)).hasPrimaryFocus, isTrue);
       expect(statusBadge('Tinggi').hitTestable(), findsOneWidget);
       expect(find.text('Kamar 09 · Dewi'), findsNothing);
-      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
 
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       final nextRow = find.text('Kamar 09 · Dewi');
       expect(nextRow.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(nextRow)).hasPrimaryFocus, isTrue);
@@ -335,11 +362,19 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(firstRow)).hasPrimaryFocus, isTrue);
 
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
       expect(
-        find.text('Kamar 08 · Budi Santoso').hitTestable(),
-        findsOneWidget,
+        _filterFocus(tester, 'Urgensi klasifikasi').hasPrimaryFocus,
+        isTrue,
       );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -382,7 +417,7 @@ void main() {
       Focus.of(tester.element(firstFilter)).requestFocus();
       await tester.pumpAndSettle();
 
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 7; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
       }
@@ -413,8 +448,8 @@ void main() {
           _repo([makeComplaint(description: description)]),
           largeText: true,
         );
-        final lastFilter = find.text('Selesai');
-        Focus.of(tester.element(lastFilter)).requestFocus();
+        final urgencyFilter = find.text('Semua urgensi');
+        _filterFocus(tester, 'Urgensi klasifikasi').requestFocus();
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
@@ -428,7 +463,7 @@ void main() {
         final position = scroll.position;
         position.jumpTo(position.pixels + position.viewportDimension * 1.8);
         await tester.pumpAndSettle();
-        expect(lastFilter, findsNothing);
+        expect(urgencyFilter, findsNothing);
         expect(focus.hasPrimaryFocus, isTrue);
 
         if (backwards) {
@@ -440,9 +475,12 @@ void main() {
         }
         await tester.pumpAndSettle();
 
-        final filter = backwards ? lastFilter : find.text('Semua');
+        final filter = backwards ? urgencyFilter : find.text('Semua');
         expect(filter.hitTestable(), findsOneWidget);
-        expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
+        final filterFocus = backwards
+            ? _filterFocus(tester, 'Urgensi klasifikasi')
+            : Focus.of(tester.element(filter));
+        expect(filterFocus.hasPrimaryFocus, isTrue);
       });
     }
 
@@ -484,21 +522,23 @@ void main() {
         _repo([makeComplaint(description: description)]),
         largeText: true,
       );
+      tester.view.physicalSize = const Size(1080, 3000);
+      await tester.pumpAndSettle();
       final firstFilter = find.text('Semua', skipOffstage: false);
       final lastHeading = find.text('Kamar 08 · Budi Santoso');
       final scrollable = find.byType(Scrollable).first;
       final position = tester.state<ScrollableState>(scrollable).position;
+      final filterBottom =
+          position.pixels +
+          tester.getBottomLeft(firstFilter).dy -
+          tester.getTopLeft(scrollable).dy;
+      await revealComplaint(tester, lastHeading);
       final headingFocus = Focus.of(tester.element(lastHeading));
       headingFocus.requestFocus();
       await tester.pumpAndSettle();
 
       // Put the first filter just above the viewport, still mounted.
-      position.jumpTo(
-        position.pixels +
-            tester.getBottomLeft(firstFilter).dy -
-            tester.getTopLeft(scrollable).dy +
-            24,
-      );
+      position.jumpTo(filterBottom + 24);
       await tester.pumpAndSettle();
       expect(headingFocus.hasPrimaryFocus, isTrue);
       expect(lastHeading.hitTestable(), findsOneWidget);
@@ -517,20 +557,35 @@ void main() {
       (tester) async {
         await _open(tester, _repo([makeComplaint()]), largeText: true);
         final firstFilter = find.text('Semua');
-        final lastFilter = find.text('Selesai');
+        final withdrawnFilter = find.text('Ditarik');
         final heading = find.text('Kamar 08 · Budi Santoso');
         final firstFocus = Focus.of(tester.element(firstFilter));
         firstFocus.requestFocus();
         await tester.pumpAndSettle();
 
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 4; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
         }
-        expect(Focus.of(tester.element(lastFilter)).hasPrimaryFocus, isTrue);
-        expect(lastFilter.hitTestable(), findsOneWidget);
+        expect(
+          Focus.of(tester.element(withdrawnFilter)).hasPrimaryFocus,
+          isTrue,
+        );
+        expect(withdrawnFilter.hitTestable(), findsOneWidget);
         expect(firstFilter.hitTestable(), findsNothing);
 
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          _filterFocus(tester, 'Properti').hasPrimaryFocus,
+          isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          _filterFocus(tester, 'Urgensi klasifikasi').hasPrimaryFocus,
+          isTrue,
+        );
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(Focus.of(tester.element(heading)).hasPrimaryFocus, isTrue);
@@ -554,7 +609,7 @@ void main() {
         ]),
         largeText: true,
       );
-      tester.view.physicalSize = const Size(1080, 3000);
+      tester.view.physicalSize = const Size(1080, 4800);
       await tester.pumpAndSettle();
       final lastHeading = find.text('Kamar 08 · Dewi', skipOffstage: false);
       final firstFilter = find.text('Semua', skipOffstage: false);
@@ -670,6 +725,8 @@ void main() {
           _repo([makeComplaint(description: description)]),
           largeText: true,
         );
+        await revealComplaint(tester, find.text(description));
+
         bool lastLineIsVisible() {
           final paragraph = descriptionParagraph(tester, description);
           final box = paragraph
@@ -712,6 +769,7 @@ void main() {
         of: find.text(description),
         matching: find.byType(InkWell),
       );
+      await revealComplaint(tester, target);
       expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
       await tester.tap(target);
       await tester.pumpAndSettle();
@@ -878,6 +936,7 @@ void main() {
           of: description,
           matching: find.byType(MergeSemantics),
         );
+        await revealComplaint(tester, row);
         final data = tester.getSemantics(row).getSemanticsData();
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(
@@ -968,6 +1027,137 @@ void main() {
       for (final label in ['Semua', 'Baru', 'Diproses', 'Selesai']) {
         expectChipTargetSize(tester, label);
       }
+    });
+
+    testWidgets('a long selected property name stays visible at large text', (
+      tester,
+    ) async {
+      const propertyName =
+          'Kos Melati dengan bangunan utama dan paviliun belakang';
+      final properties = FakePropertyRepository(
+        properties: [makeProperty(name: propertyName)],
+      );
+      await _open(
+        tester,
+        _repo(),
+        role: UserRole.manager,
+        largeText: true,
+        properties: properties,
+      );
+
+      await tapVisible(tester, find.text('Semua properti'));
+      await tester.tap(find.text(propertyName).last);
+      await tester.pumpAndSettle();
+
+      final selectedProperty = find.descendant(
+        of: find.byType(DropdownButtonFormField<String?>),
+        matching: find.text(propertyName),
+      );
+      expect(selectedProperty, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(selectedProperty);
+      final finalWordStart = propertyName.lastIndexOf('belakang');
+      final finalWordBoxes = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: finalWordStart,
+          extentOffset: propertyName.length,
+        ),
+      );
+      expect(finalWordBoxes, isNotEmpty);
+      expect(finalWordBoxes.last.top, greaterThan(0));
+      expect(
+        finalWordBoxes.last.bottom,
+        lessThanOrEqualTo(paragraph.size.height),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('clearing a failed property query preserves its urgency filter', (
+      tester,
+    ) async {
+      final properties = FakePropertyRepository(properties: [makeProperty()]);
+      final repo = _repo();
+      await _open(tester, repo, properties: properties);
+      final property = _filterDecorator('Properti');
+      final urgency = _filterDecorator('Urgensi klasifikasi');
+
+      await tester.tap(urgency);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggi').hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+
+      final gate = Completer<void>();
+      repo.listScript
+        ..gate = gate
+        ..queue.add(const ApiFailure.network());
+      await tester.tap(property);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kos Melati').hitTestable().last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        repo.listQueries,
+        contains((propertyId: 'p1', urgency: ComplaintUrgency.high, status: null)),
+      );
+      expect(property.hitTestable(), findsOneWidget);
+      expect(urgency.hitTestable(), findsOneWidget);
+
+      await tester.tap(property);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Semua properti').hitTestable(), findsWidgets);
+      await tester.tap(find.text('Kos Melati').hitTestable().last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      repo.listScript.gate = null;
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(property.hitTestable(), findsOneWidget);
+      expect(urgency.hitTestable(), findsOneWidget);
+
+      await tester.tap(property);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua properti').hitTestable().last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Coba lagi'), findsNothing);
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
+    });
+
+    testWidgets('clears a removed property filter and keeps urgency', (
+      tester,
+    ) async {
+      final properties = FakePropertyRepository(properties: [makeProperty()]);
+      await _open(
+        tester,
+        _repo(),
+        role: UserRole.manager,
+        properties: properties,
+      );
+
+      await tester.tap(find.text('Semua properti'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kos Melati').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua urgensi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggi').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
+
+      properties.properties.clear();
+      containerOf(tester).invalidate(propertyListProvider);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Semua properti'), findsOneWidget);
+      expect(find.text('Tinggi'), findsAtLeastNWidgets(1));
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
     });
 
     testWidgets('Baru shows only the new complaints, in order', (tester) async {
