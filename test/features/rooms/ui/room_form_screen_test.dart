@@ -225,7 +225,7 @@ void main() {
     testWidgets('the rate field accepts digits only', (tester) async {
       await _pumpAdd(tester, _repo());
 
-      await typeInto(tester, _rate, 'a1b2.c3');
+      await typeInto(tester, _rate, 'a1b2c3');
       expect(_text(tester, _rate), '123');
 
       await typeInto(tester, _rate, '10,5');

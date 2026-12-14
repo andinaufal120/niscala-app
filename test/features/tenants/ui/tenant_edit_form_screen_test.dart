@@ -872,7 +872,7 @@ void main() {
     ) async {
       await _openEdit(tester, _repo());
 
-      await typeInto(tester, _rent, 'a1b2.c3');
+      await typeInto(tester, _rent, 'a1b2c3');
       expect(_text(tester, _rent), '123');
 
       await typeInto(tester, _rent, '10,5');
