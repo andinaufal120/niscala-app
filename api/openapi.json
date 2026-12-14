@@ -1076,7 +1076,7 @@
             "type": "string"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "minLength": 1,
             "title": "Phone",
             "type": "string"
@@ -2150,7 +2150,7 @@
             "title": "Nickname"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "title": "Phone",
             "type": "string"
           },
@@ -2208,7 +2208,7 @@
             "title": "Nickname"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "minLength": 1,
             "title": "Phone",
             "type": "string"
@@ -2371,7 +2371,7 @@
             "title": "Nickname"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "title": "Phone",
             "type": "string"
           },
@@ -2432,7 +2432,7 @@
             "title": "Occupation"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "minLength": 1,
             "title": "Phone",
             "type": "string"
@@ -4853,7 +4853,7 @@
             "title": "Occupation"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "title": "Phone",
             "type": "string"
           },
@@ -4921,7 +4921,7 @@
             "title": "Occupation"
           },
           "phone": {
-            "description": "Indonesian mobile number; returned as digits starting with 08.",
+            "description": "Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08.",
             "minLength": 1,
             "title": "Phone",
             "type": "string"

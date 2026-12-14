@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 **lease** | [**Lease**](Lease.md) |  | 
 **name** | **String** |  | 
 **occupation** | **String** |  | [optional] 
-**phone** | **String** | Indonesian mobile number; returned as digits starting with 08. | 
+**phone** | **String** | Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08. | 
 **room** | [**RoomRef**](RoomRef.md) |  | 
 **version** | **int** | Rises by one with every edit. Send it back in the If-Match header, as a quoted number such as \"3\", to refuse an edit made on stale data. | 
 

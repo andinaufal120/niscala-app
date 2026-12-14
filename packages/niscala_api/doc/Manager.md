@@ -14,7 +14,7 @@ Name | Type | Description | Notes
 **invitation** | [**ManagerInvitation**](ManagerInvitation.md) |  | [optional] 
 **name** | **String** |  | 
 **nickname** | **String** |  | [optional] 
-**phone** | **String** | Indonesian mobile number; returned as digits starting with 08. | 
+**phone** | **String** | Indonesian mobile number; input accepts 08, 628 or +628 followed by 8 to 11 digits after removing spaces and dashes; returned as digits starting with 08. | 
 **properties** | [**List<ManagerProperty>**](ManagerProperty.md) |  | [default to const []]
 **version** | **int** | Rises by one with every edit. Send it back in the If-Match header, as a quoted number such as \"3\", to refuse an edit made on stale data. | 
 
