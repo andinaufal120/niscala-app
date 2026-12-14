@@ -271,13 +271,13 @@ Choose *Belum Bayar*, *Lunas* or *Ditolak* and enter a **required** reason. Choo
 **UC-41 Review installment requests and record installment payments** (NKMA-131) · *Pembayaran (Payments)*. Management can open pending proposals and compare the requested dates and amounts with the original bill. Show decision actions only when the API permits them, and refresh the proposal after a version conflict. For an approved plan, both roles see the schedule, balance, and individual payments. The Tenant can upload more than one transfer receipt with a separate amount. Management can review each image, verify or reject payments, record cash, or void a recorded payment with a reason. Use server-provided totals and status. Do not offer legacy full-bill payment actions on bills with an approved plan.
 
 **UC-10 Add property** (FR-12, FR-21) · **Owner only** · *Properti → Tambah Properti (Properties → Add)*
-Fields: name and address, both required, and an optional bank account (bank name, account number, account holder name). The name must be unique within the Owner's account (the error comes from the API). Adding past the plan's property limit is rejected (`PROPERTY_LIMIT_REACHED`); the app shows the Indonesian message.
+Fields: name and address, both required. The Owner may search for an Indonesian address and select an attributed Geoapify/OpenStreetMap match; the API revalidates the selection. Manual entry remains available and is unverified. If search or verification fails, keep the draft and offer manual saving. An optional bank account (bank name, account number, account holder name). The name must be unique within the Owner's account (the error comes from the API). Adding past the plan's property limit is rejected (`PROPERTY_LIMIT_REACHED`); the app shows the Indonesian message.
 
 **UC-11 View properties** (FR-12, FR-21) · *Properti (Properties)*
-List with room count and assigned managers. Selecting one shows its detail (name, address, bank account if set, room count, assigned Manager) and sets it as the active context. A Manager can view but not edit or delete. A Manager with access to exactly one property skips the list and opens its detail directly; an Owner always sees the list, because *Tambah Properti* starts there.
+List with room count and assigned managers. Selecting one shows its detail (name, address and verification state, bank account if set, room count, assigned Manager) and sets it as the active context. A Manager can view but not edit or delete. A Manager with access to exactly one property skips the list and opens its detail directly; an Owner always sees the list, because *Tambah Properti* starts there.
 
 **UC-12 Edit property** (FR-12) · **Owner only** · *Properti → [property] → Ubah Properti (Edit)*
-Form pre-filled with name, address and bank account. Changing the bank account needs a recent re-authentication: on `REAUTHENTICATION_REQUIRED` the app asks for the password, re-authenticates and retries the save. Properties with `editable` false show no edit action.
+Form pre-filled with name, address and bank account. Keeping an existing address preserves its API verification; replacing it with manual text clears verification. Changing the bank account needs a recent re-authentication: on `REAUTHENTICATION_REQUIRED` the app asks for the password, re-authenticates and retries the save. Properties with `editable` false show no edit action.
 
 **UC-13 Delete property** (FR-12) · **Owner only** · *Properti → [property] → Hapus Properti (Delete)*
 Rejected if the property has an active lease. On success the property's rooms and manager assignments are removed too.
@@ -487,3 +487,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 05-12-2026 | UC-06 specifies that the Tenant notification action opens the current detail for the named bill. | NKMA-130 |
 | 05-12-2026 | Tenant *Akun* offers *Bantuan (Help)* through the support email address (§6a). | NKMA-126 |
 | 10-12-2026 | Added Tenant installment requests, management review and per-property permissions, a schedule and payment history, and installment notification handling. | NKMA-131 |
+| 13-12-2026 | Property addresses support optional attributed search, API verification and manual fallback. | NKMA-7 |

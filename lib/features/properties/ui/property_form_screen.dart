@@ -13,6 +13,7 @@ import 'package:niscala/core/widgets/reauth_dialog.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/auth/data/auth_repository.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/properties/ui/address_attribution.dart';
 import 'package:niscala_api/api.dart';
 
 const _bankGroup = 'Rekening untuk transfer sewa (opsional)';
@@ -83,6 +84,84 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     text: widget.property?.bankAccount?.accountHolderName,
   );
   var _busy = false;
+  bool _searching = false;
+  int _searchRevision = 0;
+  String? _selectedPlaceId;
+  String? _selectedAddress;
+  String? _searchError;
+  List<PropertyAddressMatch> _matches = [];
+  bool _searched = false;
+
+  bool get _addressVerified =>
+      widget.property?.addressVerified == true &&
+      _address.text.trim() == widget.property?.address &&
+      _selectedAddress == null;
+
+  void _addressChanged(String value) {
+    setState(() {
+      _searchRevision++;
+      _searching = false;
+      _matches = [];
+      _searched = false;
+      _searchError = null;
+      _selectedPlaceId = null;
+      _selectedAddress = value.trim() == widget.property?.address
+          ? null
+          : value.trim();
+    });
+  }
+
+  Future<void> _searchAddress() async {
+    final query = _address.text.trim();
+    if (query.isEmpty || _searching) return;
+    final revision = ++_searchRevision;
+    setState(() {
+      _searching = true;
+      _searchError = null;
+      _matches = [];
+      _searched = false;
+    });
+    try {
+      final results = await ref.read(propertyAddressSearchProvider)(query);
+      if (!mounted ||
+          revision != _searchRevision ||
+          _address.text.trim() != query) {
+        return;
+      }
+      setState(() {
+        _searching = false;
+        _searched = true;
+        _matches = results;
+      });
+    } on Object {
+      if (!mounted ||
+          revision != _searchRevision ||
+          _address.text.trim() != query) {
+        return;
+      }
+      setState(() {
+        _searching = false;
+        _searchError = 'Pencarian alamat tidak tersedia. Anda tetap dapat memasukkan alamat secara manual.';
+      });
+    }
+  }
+
+  void _selectAddress(PropertyAddressMatch match) {
+    if (_busy) return;
+    setState(() {
+      _searchRevision++;
+      _address.value = TextEditingValue(
+        text: match.address,
+        selection: TextSelection.collapsed(offset: match.address.length),
+      );
+      _selectedAddress = match.address;
+      _selectedPlaceId = match.placeId;
+      _matches = [];
+      _searched = false;
+      _searchError = null;
+    });
+  }
+
   String? _nameError;
   String? _addressError;
   String? _bankNameError;
@@ -137,6 +216,7 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     final input = PropertyInput(
       name: name,
       address: address,
+      addressPlaceId: _selectedPlaceId,
       bankAccount: hasBank
           ? BankAccount(
               bankName: bankName,
@@ -212,9 +292,21 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
   }
 
   void _showFailure(ApiFailure failure) {
-    final message = errorMessageFor(failure);
+    final addressMatchFailure =
+        failure.code == 'PROPERTY_ADDRESS_MATCH_INVALID' ||
+        (failure.code == 'PROPERTY_ADDRESS_SEARCH_UNAVAILABLE' &&
+            _selectedPlaceId != null);
+    final message = addressMatchFailure
+        ? 'Alamat tidak dapat diverifikasi. Cari ulang atau simpan alamat secara manual.'
+        : errorMessageFor(failure);
     setState(() {
       _busy = false;
+      if (addressMatchFailure) {
+        _selectedPlaceId = null;
+        _selectedAddress = _address.text.trim();
+        _searchError = message;
+        return;
+      }
       switch (failure.field) {
         case 'name':
           _nameError = message;
@@ -268,6 +360,8 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
                     required: true,
                     child: TextField(
                       controller: _address,
+                      enabled: !_busy,
+                      onChanged: _addressChanged,
                       decoration: InputDecoration(
                         hintText: 'Jalan, nomor, kelurahan, kota',
                         errorText: _addressError,
@@ -276,6 +370,36 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
                       textInputAction: TextInputAction.next,
                     ),
                   ),
+                  Text(
+                    _addressVerified
+                        ? 'Alamat terverifikasi'
+                        : _selectedPlaceId != null
+                        ? 'Alamat dipilih, akan diverifikasi saat disimpan'
+                        : 'Belum terverifikasi',
+                  ),
+                  if (_addressVerified || _selectedPlaceId != null)
+                    const AddressAttribution(),
+                  OutlinedButton(
+                    onPressed: _busy || _searching ? null : _searchAddress,
+                    child: const Text('Cari alamat'),
+                  ),
+                  if (_searching)
+                    const CircularProgressIndicator(
+                      semanticsLabel: 'Mencari alamat',
+                    ),
+                  if (_searchError != null) FormMessage(_searchError!),
+                  if (_searched && _matches.isEmpty)
+                    const Text(
+                      'Alamat tidak ditemukan. Anda tetap dapat menyimpan alamat manual.',
+                    ),
+                  if (_matches.isNotEmpty) ...[
+                    const AddressAttribution(),
+                    for (final match in _matches)
+                      ListTile(
+                        title: Text(match.address),
+                        onTap: _busy ? null : () => _selectAddress(match),
+                      ),
+                  ],
                   formGap,
                   Semantics(
                     header: true,
