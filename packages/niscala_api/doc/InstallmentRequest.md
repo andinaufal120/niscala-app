@@ -9,6 +9,7 @@ import 'package:niscala_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **canDecide** | **bool** |  | 
+**context** | [**InstallmentRequestContext**](InstallmentRequestContext.md) |  | [optional] 
 **id** | **String** |  | 
 **installments** | [**List<Installment>**](Installment.md) |  | [default to const []]
 **rentBillId** | **String** |  | 

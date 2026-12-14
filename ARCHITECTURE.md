@@ -41,6 +41,7 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 - Binary bodies bypass the typed methods: a receipt image is read from the raw response of `getReceiptWithHttpInfo` (`bodyBytes`), because the generated `getReceipt` returns nothing; a complaint photo is read the same way from `getComplaintPhotoWithHttpInfo`. A receipt or complaint photo is uploaded as a multipart file through `uploadReceipt` or `uploadComplaintPhoto`. Both are chosen through `ImageChooser` (`core/image_chooser.dart`, over `image_picker`), which re-encodes camera photos to JPEG first.
 - Property address search uses the generated API client; selected provider IDs are sent with the display address for backend revalidation. Manual addresses have no selected provider ID and verification is displayed from the API.
 - Complaint filters and lifecycle actions use the API contract. Complaint PATCH serialization preserves omitted fields and supports an explicit urgency clear.
+- The pending installment queue displays the optional tenant, room and property context returned by the API; responses without it retain the schedule-only card.
 - The app computes no backend value (billing, occupancy, risk, gating). Where a screen needs a value the API does not provide, that is a contract gap.
 - A successful tenant add or edit invalidates the cached management payment overview, the tenant's bills, and the property's payable bills. These views show the refreshed API data.
 

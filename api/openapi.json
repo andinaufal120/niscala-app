@@ -1437,6 +1437,16 @@
             "title": "Candecide",
             "type": "boolean"
           },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRequestContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1479,6 +1489,30 @@
           "canDecide"
         ],
         "title": "InstallmentRequest",
+        "type": "object"
+      },
+      "InstallmentRequestContext": {
+        "description": "Identifying details for a management review queue item.",
+        "properties": {
+          "propertyName": {
+            "title": "Propertyname",
+            "type": "string"
+          },
+          "roomNumber": {
+            "title": "Roomnumber",
+            "type": "string"
+          },
+          "tenantName": {
+            "title": "Tenantname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantName",
+          "roomNumber",
+          "propertyName"
+        ],
+        "title": "InstallmentRequestContext",
         "type": "object"
       },
       "InstallmentRequestList": {

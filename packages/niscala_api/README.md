@@ -222,6 +222,7 @@ Class | Method | HTTP request | Description
  - [InstallmentPlan](doc//InstallmentPlan.md)
  - [InstallmentPlanSummary](doc//InstallmentPlanSummary.md)
  - [InstallmentRequest](doc//InstallmentRequest.md)
+ - [InstallmentRequestContext](doc//InstallmentRequestContext.md)
  - [InstallmentRequestList](doc//InstallmentRequestList.md)
  - [InstallmentRequestReplacement](doc//InstallmentRequestReplacement.md)
  - [InstallmentRequestStatus](doc//InstallmentRequestStatus.md)

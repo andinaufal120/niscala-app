@@ -43,17 +43,30 @@ class _RequestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final billContext = request.context;
     final installments = request.installments;
     final count = installments.length;
     final amount = installments.fold(0, (sum, item) => sum + item.amount);
     return Card(
       child: MergeSemantics(
         child: ListTile(
-          title: Text('$count cicilan · ${formatRupiah(amount)}'),
-          subtitle: Text(
-            installments.isEmpty
-                ? 'Menunggu keputusan'
-                : 'Jatuh tempo pertama ${formatDate(installments.first.dueDate)}',
+          title: billContext == null
+              ? Text('$count cicilan · ${formatRupiah(amount)}')
+              : Text(
+                  '${billContext.tenantName} · Kamar ${billContext.roomNumber}'
+                  ' · ${billContext.propertyName}',
+                ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (billContext != null)
+                Text('$count cicilan · ${formatRupiah(amount)}'),
+              Text(
+                installments.isEmpty
+                    ? 'Menunggu keputusan'
+                    : 'Jatuh tempo pertama ${formatDate(installments.first.dueDate)}',
+              ),
+            ],
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(
