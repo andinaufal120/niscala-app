@@ -127,6 +127,49 @@ void main() {
       expect(repo.complaints.single.editedAt, isNotNull);
     });
 
+    testWidgets('saving a correction locks its inputs until detail refreshes', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = _repo(
+        _withInitialHistory(tenantUrgency: ComplaintUrgency.high),
+      )..editScript.gate = gate;
+      await _openTenant(tester, repo);
+      await tapVisible(tester, _button(_edit));
+
+      const savedDescription = 'Keran kamar mandi sudah diperbaiki teknisi.';
+      final description = find.byType(TextField).first;
+      final urgency = find.byType(DropdownButton<ComplaintUrgency?>);
+      await tester.enterText(description, savedDescription);
+      await tester.tap(find.text('Simpan'));
+      await tester.pump();
+
+      try {
+        expect(repo.edited, hasLength(1));
+        final field = tester.widget<TextField>(description);
+        expect(field.enabled == false || field.readOnly, isTrue);
+        expect(field.controller!.text, savedDescription);
+        expect(
+          tester.widget<DropdownButton<ComplaintUrgency?>>(urgency).onChanged,
+          isNull,
+        );
+
+        await tester.tap(urgency, warnIfMissed: false);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Rendah').hitTestable(), findsNothing);
+        expect(repo.edited, hasLength(1));
+      } finally {
+        gate.complete();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+      expect(find.text('Simpan'), findsNothing);
+      expect(find.text(savedDescription), findsOneWidget);
+      expect(repo.complaints.single.tenantUrgency, ComplaintUrgency.high);
+    });
+
     testWidgets('a delayed edit refreshes the detail and list after leaving edit', (
       tester,
     ) async {
