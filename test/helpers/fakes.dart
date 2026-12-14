@@ -1820,7 +1820,9 @@ class FakeComplaintRepository implements ComplaintRepository {
       createdAt: old.createdAt,
       editedAt: DateTime.utc(2026, 10, 20, 8, 30),
       withdrawnAt: old.withdrawnAt,
-      tenantUrgency: input.tenantUrgency,
+      tenantUrgency: input is ClearComplaintUrgencyInput
+          ? null
+          : input.tenantUrgency ?? old.tenantUrgency,
       hasPhoto: old.hasPhoto,
       property: old.property,
       room: old.room,
