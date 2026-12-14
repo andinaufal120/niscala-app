@@ -303,7 +303,7 @@ void main() {
       expect(find.text('Bulanan'), findsOneWidget);
       expect(find.text('Masa tenggang'), findsOneWidget);
       expect(find.text('3 hari'), findsOneWidget);
-      expect(find.text('Tagihan berikutnya'), findsOneWidget);
+      expect(find.text('Periode tagihan berikutnya'), findsOneWidget);
       expect(find.text('1 Nov 2026'), findsOneWidget);
     });
 
@@ -318,7 +318,7 @@ void main() {
     testWidgets('shows a dash when there is no next bill', (tester) async {
       await _open(tester, _repo(_notActivated(noNextBillDate: true)));
 
-      expect(find.text('Tagihan berikutnya'), findsOneWidget);
+      expect(find.text('Periode tagihan berikutnya'), findsOneWidget);
       expect(find.text('-'), findsOneWidget);
       expect(find.text('1 Nov 2026'), findsNothing);
     });

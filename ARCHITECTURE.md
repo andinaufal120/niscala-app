@@ -40,6 +40,7 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 - Error text shown to the user is Indonesian, mapped from `ApiFailure.code` in `core/api/error_messages.dart`. The API's English message is never displayed. Unknown codes and `VALIDATION_FAILED` show the generic message; a field error is shown next to its field using `ApiFailure.field`.
 - Binary bodies bypass the typed methods: a receipt image is read from the raw response of `getReceiptWithHttpInfo` (`bodyBytes`), because the generated `getReceipt` returns nothing; a complaint photo is read the same way from `getComplaintPhotoWithHttpInfo`. A receipt or complaint photo is uploaded as a multipart file through `uploadReceipt` or `uploadComplaintPhoto`. Both are chosen through `ImageChooser` (`core/image_chooser.dart`, over `image_picker`), which re-encodes camera photos to JPEG first.
 - The app computes no backend value (billing, occupancy, risk, gating). Where a screen needs a value the API does not provide, that is a contract gap.
+- A successful tenant add or edit invalidates the cached management payment overview, the tenant's bills, and the property's payable bills. These views show the refreshed API data.
 
 ## 4. Session and routing
 

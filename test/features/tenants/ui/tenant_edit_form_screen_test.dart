@@ -155,11 +155,13 @@ void _expectErrors(WidgetTester tester, Map<String, String> errors) {
   }
 }
 
-/// The note that a change of rent or billing cycle counts from the next bill.
+/// The existing edit-only note that a change counts from the next bill.
 Finder _nextBillNote() => find.byWidgetPredicate(
   (widget) =>
       widget is Text &&
-      (widget.data ?? '').toLowerCase().contains('tagihan berikutnya'),
+      (widget.data ?? '').contains(
+        'Perubahan tarif sewa atau siklus penagihan berlaku mulai tagihan berikutnya',
+      ),
   description: 'note about the next bill',
 );
 
