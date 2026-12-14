@@ -68,6 +68,7 @@ Links that Android opens in the app (invitation, password reset and email change
 - A status is always shown with its text label; `StatusBadge(label, tone, icon)` takes the label from a data table owned by the feature (SPEC §5), so colour never carries meaning alone.
 - Empty, error and confirmation states use `EmptyState`, `ErrorView` and `showConfirmDialog`.
 - Money and dates go through `formatRupiah` and `formatDate`.
+- Google account actions use the shared `GoogleButton` with Google's bundled multicolour G. The visible Indonesian text provides the button's accessible name.
 - Every screen is covered by the shared accessibility checks in `test/helpers/a11y.dart` (`docs/ACCESSIBILITY.md` §3).
 
 ## 6. Testing
