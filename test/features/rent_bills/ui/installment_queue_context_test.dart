@@ -32,7 +32,7 @@ Map<String, Object> _proposal({
   'context': ?context,
 };
 
-Future<GoRouter> _open(
+Future<void> _open(
   WidgetTester tester,
   List<Map<String, Object>> proposals,
 ) async {
@@ -68,7 +68,6 @@ Future<GoRouter> _open(
     ),
   );
   await tester.pumpAndSettle();
-  return router;
 }
 
 Finder _textContaining(String value) =>
@@ -83,7 +82,7 @@ void main() {
   testWidgets('two identical schedules show their distinct bill context', (
     tester,
   ) async {
-    final router = await _open(tester, [
+    await _open(tester, [
       _proposal(
         billId: _firstBill,
         requestId: _firstRequest,
@@ -144,7 +143,7 @@ void main() {
   testWidgets('an older response without context keeps the schedule usable', (
     tester,
   ) async {
-    final router = await _open(tester, [
+    await _open(tester, [
       _proposal(billId: _firstBill, requestId: _firstRequest),
     ]);
 
