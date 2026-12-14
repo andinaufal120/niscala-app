@@ -9,6 +9,7 @@ import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
 import '../../../helpers/fakes.dart';
+import '../../../helpers/fields.dart';
 import 'complaint_ui_helpers.dart';
 
 const _markInProgress = 'Tandai Diproses';
@@ -95,6 +96,26 @@ Future<void> _pumpBriefly(WidgetTester tester) async {
 
 void main() {
   group('the status action', () {
+    for (final (status, action, confirmation) in [
+      (ComplaintStatus.new_, _markDone, _confirmDone),
+      (ComplaintStatus.done, _reopen, _confirmInProgress),
+    ]) {
+      testWidgets('$action announces the required reason on its field', (
+        tester,
+      ) async {
+        const label = 'Catatan penanganan (wajib)';
+        final repo = _repo(status);
+        await _open(tester, repo);
+
+        await _openSheet(tester, action);
+        await _confirm(tester, confirmation);
+
+        expect(repo.statusChanged, isEmpty);
+        expect(labeledFieldError(tester, label), 'Alasan wajib diisi.');
+        expectFieldNode(tester, label, error: 'Alasan wajib diisi.');
+      });
+    }
+
     testWidgets(
       'a new complaint offers next-step and direct-resolution actions',
       (tester) async {

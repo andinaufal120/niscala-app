@@ -313,6 +313,45 @@ void main() {
       expect(currentPath(tester), '/penyewa/keluhan/new-1');
     });
 
+    testWidgets('counts trimmed Unicode code points when creating a complaint', (
+      tester,
+    ) async {
+      final repo = FakeComplaintRepository();
+      await _open(tester, repo);
+      final description = '${'a' * 1998}🔧e';
+      await _write(tester, '  $description  \n');
+
+      expect(_characterCount(2000), findsOneWidget);
+      await _submit(tester);
+
+      expect(repo.submitted, [description]);
+      expect(currentPath(tester), '/penyewa/keluhan/new-1');
+    });
+
+    testWidgets('uses the same Unicode limit when editing a complaint', (
+      tester,
+    ) async {
+      final repo = FakeComplaintRepository(complaints: [makeComplaint()]);
+      await pumpComplaintApp(
+        tester,
+        repo,
+        path: '/penyewa/keluhan/c1',
+      );
+      await tapVisible(tester, find.text('Ubah Keluhan'));
+
+      final description = '${'a' * 1998}🔧e';
+      await _write(tester, '${description}b');
+      await tapVisible(tester, find.text('Simpan'));
+      expect(repo.edited, isEmpty);
+      expect(labeledTextField(tester, _label).controller!.text, '${description}b');
+
+      await _write(tester, '  $description  \n');
+      await tapVisible(tester, find.text('Simpan'));
+
+      expect(repo.edited.single.input.description, description);
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+    });
+
     testWidgets('a description of 2001 characters is a field error', (
       tester,
     ) async {

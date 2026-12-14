@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
+import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/screen_header.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_detail_screen.dart';
 import 'package:niscala/features/complaints/ui/management_complaint_list_screen.dart';
@@ -111,13 +112,17 @@ Future<void> _open(
   largeText: largeText,
 );
 
-FocusNode _filterFocus(WidgetTester tester, String label) {
-  final decorator = find.byWidgetPredicate(
-    (widget) =>
-        widget is InputDecorator && widget.decoration.labelText == label,
-  );
-  return Focus.of(tester.element(decorator), createDependency: false);
-}
+Finder _filterDecorator(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is LabeledField && widget.label == label,
+  ),
+  matching: find.byType(InputDecorator),
+);
+
+FocusNode _filterFocus(WidgetTester tester, String label) => Focus.of(
+  tester.element(_filterDecorator(label)),
+  createDependency: false,
+);
 
 void main() {
   group('header', () {
@@ -1048,6 +1053,62 @@ void main() {
         lessThanOrEqualTo(paragraph.size.height),
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('clearing a failed property query preserves its urgency filter', (
+      tester,
+    ) async {
+      final properties = FakePropertyRepository(properties: [makeProperty()]);
+      final repo = _repo();
+      await _open(tester, repo, properties: properties);
+      final property = _filterDecorator('Properti');
+      final urgency = _filterDecorator('Urgensi klasifikasi');
+
+      await tester.tap(urgency);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggi').hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+
+      final gate = Completer<void>();
+      repo.listScript
+        ..gate = gate
+        ..queue.add(const ApiFailure.network());
+      await tester.tap(property);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kos Melati').hitTestable().last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        repo.listQueries,
+        contains((propertyId: 'p1', urgency: ComplaintUrgency.high, status: null)),
+      );
+      expect(property.hitTestable(), findsOneWidget);
+      expect(urgency.hitTestable(), findsOneWidget);
+
+      await tester.tap(property);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Semua properti').hitTestable(), findsWidgets);
+      await tester.tap(find.text('Kos Melati').hitTestable().last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      repo.listScript.gate = null;
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(property.hitTestable(), findsOneWidget);
+      expect(urgency.hitTestable(), findsOneWidget);
+
+      await tester.tap(property);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua properti').hitTestable().last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Coba lagi'), findsNothing);
+      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+      expect(find.text('Lampu kamar sering mati.'), findsNothing);
     });
 
     testWidgets('clears a removed property filter and keeps urgency', (
