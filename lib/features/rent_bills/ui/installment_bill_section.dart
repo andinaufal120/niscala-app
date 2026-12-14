@@ -7,6 +7,7 @@ import 'package:niscala/core/format.dart';
 import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/rupiah_input.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala_api/api.dart';
 
@@ -418,7 +419,7 @@ DateTime? _parseDate(String? value) {
 }
 
 String? _validateAmount(String? value) =>
-    (int.tryParse(value?.trim() ?? '') ?? 0) > 0
+    (parseRupiahInput(value?.trim() ?? '') ?? 0) > 0
     ? null
     : 'Masukkan jumlah dalam rupiah.';
 
@@ -428,7 +429,7 @@ String? _validateDate(String? value) => _parseDate(value) != null
 
 class _DraftInstallment {
   _DraftInstallment([Installment? initial])
-    : amount = TextEditingController(text: initial?.amount.toString()),
+    : amount = TextEditingController(text: formatRupiahInput(initial?.amount)),
       date = TextEditingController(
         text: initial == null ? '' : _dateText(initial.dueDate),
       );
@@ -478,7 +479,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
     Navigator.pop(context, [
       for (final draft in _drafts)
         Installment(
-          amount: int.parse(draft.amount.text.trim()),
+          amount: parseRupiahInput(draft.amount.text.trim())!,
           dueDate: _parseDate(draft.date.text)!,
         ),
     ]);
@@ -509,6 +510,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
                     child: TextFormField(
                       controller: draft.amount,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [RupiahInputFormatter()],
                       validator: _validateAmount,
                     ),
                   ),
@@ -608,7 +610,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
     Navigator.pop(
       context,
       _PaymentInput(
-        int.parse(_amount.text.trim()),
+        parseRupiahInput(_amount.text.trim())!,
         _parseDate(_date.text),
         _image,
       ),
@@ -636,6 +638,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
             child: TextFormField(
               controller: _amount,
               keyboardType: TextInputType.number,
+              inputFormatters: const [RupiahInputFormatter()],
               validator: _validateAmount,
             ),
           ),
