@@ -352,7 +352,7 @@ void main() {
       );
       expect(
         tester.widget<TextField>(_amountField()).controller!.text,
-        '600000',
+        '600.000',
       );
       await _tapVisible(tester, find.text('Kirim usulan'));
       expect(repository.replacements, hasLength(1));
@@ -425,11 +425,11 @@ void main() {
       }
       expect(
         tester.widget<TextField>(_amountField()).controller!.text,
-        '400000',
+        '400.000',
       );
       expect(
         tester.widget<TextField>(_amountField(1)).controller!.text,
-        '600000',
+        '600.000',
       );
       expect([
         for (var i = 0; i < 2; i++)

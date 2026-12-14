@@ -371,22 +371,27 @@ void main() {
       await _pump(tester, repository: repository, child: _section());
       await tester.tap(find.text('Ubah usulan'));
       await tester.pumpAndSettle();
-      final fields = find.descendant(
+      final amountFields = find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.byType(TextFormField),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.keyboardType == TextInputType.number,
+        ),
       );
+      expect(amountFields, findsNWidgets(2));
       expect(
-        tester.widget<TextFormField>(fields.at(0)).controller!.text,
+        tester.widget<TextField>(amountFields.at(0)).controller!.text,
         '400.000',
       );
       expect(
-        tester.widget<TextFormField>(fields.at(1)).controller!.text,
+        tester.widget<TextField>(amountFields.at(1)).controller!.text,
         '600.000',
       );
-      await tester.enterText(fields.at(0), '1000000');
+      await tester.enterText(amountFields.at(0), '1000000');
       await tester.pump();
       expect(
-        tester.widget<TextFormField>(fields.at(0)).controller!.text,
+        tester.widget<TextField>(amountFields.at(0)).controller!.text,
         '1.000.000',
       );
       await tester.tap(find.text('Kirim usulan'));
@@ -826,7 +831,7 @@ void main() {
 
       expect(repository.uploads, hasLength(1));
       expect(changes, 0);
-      expect(tester.widget<TextField>(amount).controller!.text, '250000');
+      expect(tester.widget<TextField>(amount).controller!.text, '250.000');
       expect(_inDialog(find.text(receipt.name)), findsOneWidget);
       expect(_inDialog(find.text(_networkMessage)), findsOneWidget);
       await expectMeetsA11yGuidelines(tester);
