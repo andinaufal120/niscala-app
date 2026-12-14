@@ -136,8 +136,10 @@ final class _Repository implements InstallmentRepository {
 
   final InstallmentRequestList requestList;
   final bool pendingReceipt;
+  final proposalScript = CallScript();
   final uploadScript = CallScript();
   final reasonScript = CallScript();
+  final proposals = <List<Installment>>[];
   final uploads = <(String, int, String, Uint8List)>[];
   final reasons = <(String, String, String, String)>[];
   bool failRequests;
@@ -159,6 +161,18 @@ final class _Repository implements InstallmentRepository {
     planCalls++;
     expect(billId, _billId);
     return _plan(pendingReceipt: pendingReceipt);
+  }
+
+  @override
+  Future<InstallmentRequest> propose(
+    String billId,
+    List<Installment> installments,
+  ) async {
+    expect(billId, _billId);
+    proposals.add(List.of(installments));
+    final failure = await proposalScript.next();
+    if (failure != null) throw failure;
+    return InstallmentRequest.fromJson(_request())!;
   }
 
   @override
@@ -245,6 +259,23 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pickDate(WidgetTester tester, Finder field) async {
+  await _tap(tester, field);
+  final picker = find.byType(DatePickerDialog);
+  final initial = tester.widget<DatePickerDialog>(picker).initialDate!;
+  final localizations = MaterialLocalizations.of(tester.element(picker));
+  final day = find.descendant(
+    of: picker,
+    matching: find.text('${initial.day}'),
+  );
+  await tester.tap(day.first);
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(of: picker, matching: find.text(localizations.okButtonLabel)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -400,6 +431,55 @@ void main() {
   });
 
   group('dismissing while a request is pending', () {
+    testWidgets('a proposal can be dismissed and refreshes after success', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repository = _Repository(requestList: _requests(canSubmit: true))
+        ..proposalScript.gate = gate;
+      var changes = 0;
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(onChanged: () => changes++),
+      );
+      final requestCallsBefore = repository.requestsCalls;
+
+      await _tap(tester, find.text('Ajukan cicilan'));
+      final fields = _inDialog(find.byType(TextField));
+      await tester.enterText(fields.at(0), '400000');
+      await _pickDate(tester, fields.at(1));
+      await tester.enterText(fields.at(2), '600000');
+      await _pickDate(tester, fields.at(3));
+      final submit = _inDialog(find.text('Kirim usulan'));
+      await tester.tap(submit);
+      await tester.pump();
+      expect(repository.proposals, hasLength(1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(_inDialog(find.text('Kembali')));
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsNothing);
+      final action = find.text('Ajukan cicilan');
+      final actionButton = find.ancestor(
+        of: action,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton,
+        ),
+      );
+      expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+      await tester.tap(action);
+      await tester.pump();
+      expect(repository.proposals, hasLength(1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(changes, 1);
+      expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
     testWidgets('an upload can be dismissed and refreshes after success', (
       tester,
     ) async {
