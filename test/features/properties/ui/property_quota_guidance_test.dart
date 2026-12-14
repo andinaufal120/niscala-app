@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
@@ -38,6 +40,46 @@ void main() {
     expect(content, contains('properti'));
     expect(properties.created, isEmpty);
   });
+
+  testWidgets(
+    'disables subscription navigation while a save is pending',
+    (tester) async {
+      final gate = Completer<void>();
+      final properties = FakePropertyRepository()..createScript.gate = gate;
+      final subscriptions = FakeSubscriptionRepository(
+        subscription: makeSubscription(propertyCount: 1),
+        plans: [makeSubscriptionPlan(code: PlanCode.free, maxProperties: 1)],
+      );
+      await _open(tester, properties, subscriptions);
+      await typeInto(tester, 'Nama properti (wajib)', 'Kos Baru');
+      await typeInto(tester, 'Alamat (wajib)', 'Jl. Baru 5');
+
+      final subscriptionAction = find.widgetWithText(
+        TextButton,
+        'Lihat Langganan',
+      );
+      expect(subscriptionAction, findsOneWidget);
+      expect(
+        tester.widget<TextButton>(subscriptionAction).onPressed,
+        isNotNull,
+      );
+
+      await tapAndPump(tester, find.text('Simpan Properti'));
+
+      expect(properties.created, hasLength(1));
+      expect(subscriptionAction, findsOneWidget);
+      expect(
+        tester.widget<TextButton>(subscriptionAction).onPressed,
+        isNull,
+      );
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/properti');
+      expect(find.text('Kos Baru'), findsOneWidget);
+    },
+  );
 
   testWidgets('owner at the limit is offered subscription management before saving', (tester) async {
     final properties = FakePropertyRepository();

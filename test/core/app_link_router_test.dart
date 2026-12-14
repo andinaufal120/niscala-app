@@ -263,6 +263,49 @@ void main() {
       expect(field(_inviteLink), findsNothing);
     });
 
+    for (final (accountRole, invitationRole, path) in [
+      (UserRole.tenant, InvitationRole.tenant, '/penyewa/akun/undangan'),
+      (UserRole.manager, InvitationRole.manager, '/akun/undangan'),
+    ]) {
+      testWidgets('a second invitation replaces the mounted $accountRole preview', (
+        tester,
+      ) async {
+        invitations.previewAcceptanceResult = makeAcceptancePreview(
+          accountRole: accountRole,
+          invitation: makeInvitationPreview(role: invitationRole),
+        );
+        await _openKnown(
+          tester,
+          _invitationLink,
+          stored: storedSession(role: accountRole),
+          invitations: invitations,
+        );
+
+        expect(currentPath(tester), path);
+        expect(invitations.acceptancePreviews, ['tok-1']);
+        expect(find.text('Dari Siti Pemilik'), findsOneWidget);
+
+        invitations.previewAcceptanceResult = makeAcceptancePreview(
+          accountRole: accountRole,
+          invitation: makeInvitationPreview(
+            role: invitationRole,
+            inviterName: 'Rina Pemilik',
+          ),
+        );
+        expect(
+          await tester.binding.handlePushRoute('/invitations/tok-2'),
+          isTrue,
+        );
+        await tester.pumpAndSettle();
+
+        expect(currentPath(tester), path);
+        expect(_currentUri(tester).queryParameters['token'], 'tok-2');
+        expect(invitations.acceptancePreviews, ['tok-1', 'tok-2']);
+        expect(find.text('Dari Rina Pemilik'), findsOneWidget);
+        expect(find.text('Dari Siti Pemilik'), findsNothing);
+      });
+    }
+
     testWidgets('a signed in manager with a dead token sees the message and '
         'the paste field', (tester) async {
       invitations.previewAcceptanceFailure = const ApiFailure(
@@ -366,6 +409,28 @@ void main() {
       expect(field(_newPassword), findsOneWidget);
     });
 
+    testWidgets('a second password reset link replaces the mounted preview', (
+      tester,
+    ) async {
+      await _openKnown(tester, _resetLink, auth: auth);
+
+      expect(auth.passwordResetPreviews, ['tok-1']);
+      expect(find.text('Untuk akun budi@example.com'), findsOneWidget);
+
+      auth.passwordResetPreviewEmail = 'rina@example.com';
+      expect(
+        await tester.binding.handlePushRoute('/password-reset?token=tok-2'),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/atur-ulang-kata-sandi');
+      expect(_currentUri(tester).queryParameters['token'], 'tok-2');
+      expect(auth.passwordResetPreviews, ['tok-1', 'tok-2']);
+      expect(find.text('Untuk akun rina@example.com'), findsOneWidget);
+      expect(find.text('Untuk akun budi@example.com'), findsNothing);
+    });
+
     testWidgets('a dead token shows the message and the paste field', (
       tester,
     ) async {
@@ -462,6 +527,34 @@ void main() {
       expect(currentPath(tester), '/konfirmasi-email-baru');
       expect(auth.emailChangeConfirmations, ['tok-1']);
       expect(find.text('Email diperbarui'), findsOneWidget);
+    });
+
+    testWidgets('handles a second email change link on the mounted screen', (
+      tester,
+    ) async {
+      await _openKnown(tester, _emailLink, auth: auth);
+
+      expect(auth.emailChangeConfirmations, ['tok-1']);
+      expect(find.text('Email diperbarui'), findsOneWidget);
+
+      auth.confirmEmailChangeFailure = const ApiFailure(
+        code: 'EMAIL_CHANGE_NOT_FOUND',
+        statusCode: 404,
+      );
+      expect(
+        await tester.binding.handlePushRoute('/email-change?token=tok-2'),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), '/konfirmasi-email-baru');
+      expect(_currentUri(tester).queryParameters['token'], 'tok-2');
+      expect(auth.emailChangeConfirmations, ['tok-1', 'tok-2']);
+      expect(find.text('Email diperbarui'), findsNothing);
+      expect(
+        find.text(messageOfCode('EMAIL_CHANGE_NOT_FOUND')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a dead token shows the message and the paste field', (
