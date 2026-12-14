@@ -66,6 +66,8 @@ The same works for `/password-reset?token=<token>` and `/email-change?token=<tok
 
 Release builds are signed with an upload key that stays on your machine.
 
+Build with Flutter 3.47.8 or later on the stable channel, which includes Dart 3.13.7 or later and the Android TLS certificate validation patch. Record the output of `flutter --version` when you build the release. [Dart SDK security advisory](https://github.com/dart-lang/sdk/security/advisories/GHSA-frr6-h895-5pxp)
+
 1. Create the upload keystore once, outside the repository, and back it up together with its passwords:
 
    ```sh
@@ -92,6 +94,24 @@ Release builds are signed with an upload key that stays on your machine.
 4. Raise the build number (`+N`) in `pubspec.yaml` before every upload.
 
 With Play App Signing, Google re-signs the app with its own key. For Google sign-in to work on Play builds, add the *App signing key certificate* SHA-1 (Play Console, *Test and release*, *App integrity*) to the Android OAuth client for `com.andinaufal.niscala`. Keep the upload key's SHA-1 there too for release builds installed directly.
+
+### Verify the installed release
+
+Use a test device with the Play-delivered candidate installed to verify the app signing certificate used in production. Confirm the HTTPS host configured by `API_BASE_URL` matches the host in generated links and publishes the Play App Signing SHA-256 fingerprint for `com.andinaufal.niscala` in `/.well-known/assetlinks.json`.
+
+For a directly installed APK, run `apksigner verify --print-certs <apk>` and compare its signing SHA-256 with the association published by the host used in that build. Record the result separately from the Play-installed candidate.
+
+On Android 12 or later, request a fresh verification and allow the system a few minutes to complete it.
+
+```sh
+adb shell pm set-app-links --package com.andinaufal.niscala 0 all
+adb shell pm verify-app-links --re-verify com.andinaufal.niscala
+adb shell pm get-app-links --user cur com.andinaufal.niscala
+```
+
+Check that the expected domain reports `verified` and that link handling is allowed. With the app signed out, open an invitation, a password reset, and an email change link for a test account from outside the app and confirm each opens its matching screen. [Android App Links verification](https://developer.android.com/training/app-links/verify-applinks)
+
+Record the git revision, Flutter version, build number, API host, signing certificate SHA-256, domain verification state, and the three routing results in the release notes or test record.
 
 ## Docs
 
