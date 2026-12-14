@@ -202,6 +202,7 @@ Login and sign-up are preconditions, not use cases. All use cases assume a valid
 - **Owner** signs up and logs in with Google or a local password (FR-20).
 - **Tenant** activates through an invitation link shared by management. During activation the tenant completes whatever data management left empty, including email and at least 2 emergency contacts if management gave none, then chooses Google or a local password (FR-01). A person who already has a Tenant account can accept the link with that account, so one account may rent in several places.
 - **Manager** activates through an invitation link shared by the Owner, enters their own email, and chooses Google or a local password; a person who already has a Manager account can accept the link with that account (FR-26).
+- **Indonesian mobile numbers:** Tenant and Manager phone numbers and emergency-contact phone numbers accept `08`, `628` or `+628` followed by 8 to 11 digits after removing spaces and dashes. The API stores and returns digits starting with `08`.
 - **Profile menu (FR-30):** a Google-only user can add a local password. A password user can link Google, but only after logging in with the password. The app never links accounts automatically by matching email.
 - **Local password rules (NFR-11, NIST SP 800-63B Rev. 3, AAL1).** These apply only to accounts with a local password:
     - minimum 8 characters, and at least 64 accepted;
@@ -302,7 +303,7 @@ List with number, base rate and occupancy; default filter *Semua (All)*. Detail 
 
 **UC-18 Add tenant** (FR-13) · *[property] → Penyewa → Tambah Penyewa (Tenants → Add)*
 Required fields: room (vacant rooms only), name, phone number. Optional fields: occupation, emergency contacts (2 to 4, or none for the tenant to complete during activation), lease dates, billing cycle (§3, default monthly), grace period (default 0), rent (per billing cycle; pre-filled with the room's base rate for a monthly lease, editable; required for other cycles).
-Phone number: an Indonesian mobile number (`08` or `628` followed by 8 to 11 digits, spaces and dashes ignored). Exactly 1 emergency contact is a field error. Email is not entered here.
+Phone number: an Indonesian mobile number (`08`, `628` or `+628` followed by 8 to 11 digits, spaces and dashes ignored). The same format applies to emergency contacts. Exactly 1 emergency contact is a field error. Email is not entered here.
 On save, the room becomes *Terisi* and an **invitation link** is shown. The link can be shared via WhatsApp or shown as a QR code. While the QR screen is open the screen is at full brightness, and it returns to its previous brightness when the screen closes or the app goes to the background. If link creation fails, the tenant is still saved, and the link can be regenerated in UC-20. The API issues the first current-period bill when an eligible lease is saved with a start date of today or earlier. For a future start, the API issues the first bill automatically on or after the start date. The form explains first and later bill issuance.
 
 **UC-19 View tenants** (FR-13) · *[property] → Penyewa (Tenants)*
@@ -436,6 +437,7 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 
 | Date       | Change                                                                                                          | Decided in |
 |------------|-----------------------------------------------------------------------------------------------------------------|------------|
+| 13-12-2026 | Tenant and Manager phone fields and emergency contacts accept Indonesian numbers starting with `+628`; stored numbers remain canonical `08` format. | NKMA-8 |
 | 12-10-2026 | Initial version, derived from requirements baseline v1.1 (11-10-2026).                                          | NKMA-14    |
 | 13-10-2026 | Traceability IDs kept out of source and test names; TBD-2 marked open (NKMA-24); `/health` shape points to U-1. | NKMA-14    |
 | 13-10-2026 | Accessibility requirements live in `docs/ACCESSIBILITY.md`; §6 rule 9 points to it.                             | NKMA-14    |

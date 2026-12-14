@@ -754,7 +754,7 @@ void main() {
         0,
         name: '  Ibu Budi ',
         relationship: ' Ibu ',
-        phone: ' 081255204471 ',
+        phone: ' +62 812-5520 4471 ',
       );
       await fillContact(
         tester,
@@ -771,7 +771,7 @@ void main() {
         EmergencyContact(
           name: 'Ibu Budi',
           relationship: 'Ibu',
-          phone: '081255204471',
+          phone: '+62 812-5520 4471',
         ),
         EmergencyContact(
           name: 'Adi',

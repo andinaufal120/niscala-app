@@ -32,7 +32,8 @@ const _contactRelation = 'Hubungan (wajib)';
 const _contactPhone = 'Nomor telepon kontak (wajib)';
 const _addContact = 'Tambah Kontak Darurat';
 
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _contactsCount = 'Isi minimal 2 kontak darurat, atau kosongkan semuanya.';
 const _endBeforeStart = 'Tanggal berakhir tidak boleh sebelum tanggal mulai.';
 
@@ -677,7 +678,7 @@ void main() {
       'too long with 08': '08${'1' * 12}',
       'too short with 628': '628${'1' * 7}',
       'too long with 628': '628${'1' * 12}',
-      'a plus sign': '+6281255204471',
+      'a foreign country prefix': '+6381255204471',
       'another prefix': '0712${'3' * 8}',
     };
     for (final entry in invalidPhones.entries) {
@@ -698,6 +699,7 @@ void main() {
       '628 and 11 digits': '628${'1' * 11}',
       'dashes': '0812-5520-4471',
       'spaces and dashes': '0812 - 5520 4471',
+      'an international prefix with separators': '+62 812-5520 4471',
     };
     for (final entry in validPhones.entries) {
       testWidgets('accepts a phone with ${entry.key}', (tester) async {
@@ -708,6 +710,7 @@ void main() {
         await _submit(tester);
 
         expect(repo.updated, hasLength(1));
+        expect(repo.updated.single.input.phone, entry.value);
       });
     }
 
