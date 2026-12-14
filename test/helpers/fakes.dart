@@ -25,6 +25,7 @@ import 'package:niscala/features/lease/data/lease_repository.dart';
 import 'package:niscala/features/managers/data/manager_repository.dart';
 import 'package:niscala/features/notifications/data/notification_repository.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/rent_bills/data/installment_repository.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
 import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
@@ -1854,6 +1855,7 @@ PaymentStatusChange makePaymentStatusChange({
 RentBillSummary rentBillSummaryOf(RentBill bill) => RentBillSummary(
   id: bill.id,
   amount: bill.amount,
+  installmentPlan: bill.installmentPlan,
   daysOverdue: bill.daysOverdue,
   dueDate: bill.dueDate,
   periodStart: bill.periodStart,
@@ -3994,6 +3996,7 @@ Widget buildTestApp({
   ManagerRepository? managers,
   ComplaintRepository? complaints,
   RentBillRepository? rentBills,
+  InstallmentRepository? installments,
   ManagementRentBillRepository? managementRentBills,
   LeaseRepository? leases,
   AccountRepository? accounts,
@@ -4032,6 +4035,8 @@ Widget buildTestApp({
       complaintRepositoryProvider.overrideWithValue(
         complaints ?? FakeComplaintRepository(),
       ),
+      if (installments != null)
+        installmentRepositoryProvider.overrideWithValue(installments),
       rentBillRepositoryProvider.overrideWithValue(
         rentBills ?? FakeRentBillRepository(),
       ),

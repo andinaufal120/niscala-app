@@ -20,12 +20,14 @@ class InstallmentBillEntry extends StatefulWidget {
     required this.bill,
     required this.management,
     this.initiallyExpanded = false,
+    this.showBalance = true,
     this.onChanged,
   });
 
   final RentBill bill;
   final bool management;
   final bool initiallyExpanded;
+  final bool showBalance;
   final VoidCallback? onChanged;
 
   @override
@@ -46,6 +48,7 @@ class _InstallmentBillEntryState extends State<InstallmentBillEntry> {
         InstallmentBillSection(
           bill: widget.bill,
           management: widget.management,
+          showBalance: widget.showBalance,
           onChanged: widget.onChanged,
         ),
     ],
@@ -57,11 +60,13 @@ class InstallmentBillSection extends ConsumerStatefulWidget {
     super.key,
     required this.bill,
     required this.management,
+    this.showBalance = true,
     this.onChanged,
   });
 
   final RentBill bill;
   final bool management;
+  final bool showBalance;
   final VoidCallback? onChanged;
 
   @override
@@ -357,7 +362,8 @@ class _InstallmentBillSectionState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Sisa tagihan: ${formatRupiah(plan.remainingAmount)}'),
+              if (widget.showBalance)
+                Text('Sisa tagihan: ${formatRupiah(plan.remainingAmount)}'),
               if (plan.overdueAmount > 0)
                 Text('Terlambat: ${formatRupiah(plan.overdueAmount)}'),
               const SizedBox(height: 8),
