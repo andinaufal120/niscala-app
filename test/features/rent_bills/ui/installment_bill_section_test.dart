@@ -141,11 +141,14 @@ final class _Repository implements InstallmentRepository {
   final uploads = <(String, int, String, Uint8List)>[];
   final reasons = <(String, String, String, String)>[];
   bool failRequests;
+  int requestsCalls = 0;
+  int planCalls = 0;
   bool canDecide = true;
   final decisions = <(String, String, bool)>[];
 
   @override
   Future<InstallmentRequestList> requests(String billId) async {
+    requestsCalls++;
     expect(billId, _billId);
     if (failRequests) throw StateError('Unavailable');
     return requestList;
@@ -153,6 +156,7 @@ final class _Repository implements InstallmentRepository {
 
   @override
   Future<InstallmentPlan> plan(String billId) async {
+    planCalls++;
     expect(billId, _billId);
     return _plan(pendingReceipt: pendingReceipt);
   }
@@ -393,6 +397,120 @@ void main() {
       expect(tester.takeException(), isNull);
       await expectMeetsA11yGuidelines(tester);
     });
+  });
+
+  group('dismissing while a request is pending', () {
+    testWidgets('an upload can be dismissed and refreshes after success', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repository = _Repository(requestList: _requests())
+        ..uploadScript.gate = gate;
+      final receipt = jpegFile(name: 'bukti-cicilan.jpg');
+      final chooser = FakeImageChooser()..queue.add(receipt);
+      var changes = 0;
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(installment: true, onChanged: () => changes++),
+        imageChooser: chooser,
+      );
+      final requestCallsBefore = repository.requestsCalls;
+      final planCallsBefore = repository.planCalls;
+
+      await _tap(tester, find.text('Unggah bukti cicilan'));
+      await tester.enterText(_inDialog(find.byType(TextField)), '250000');
+      await _tap(tester, _inDialog(find.text('Pilih dari galeri')));
+      final submit = _inDialog(find.text('Unggah'));
+      await tester.tap(submit);
+      await tester.pump();
+      expect(repository.uploads, hasLength(1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(_inDialog(find.text('Kembali')));
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsNothing);
+      final action = find.text('Unggah bukti cicilan');
+      final actionButton = find.ancestor(
+        of: action,
+        matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+      );
+      expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+      await tester.tap(action);
+      await tester.pump();
+      expect(repository.uploads, hasLength(1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(changes, 1);
+      expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+      expect(repository.planCalls, greaterThan(planCallsBefore));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    for (final (action, paymentId, pendingReceipt, useSystemBack) in [
+      ('Tolak bukti', _pendingPaymentId, true, true),
+      ('Batalkan pembayaran', _recordedPaymentId, false, false),
+    ]) {
+      testWidgets('$action can be dismissed while pending and refreshes on success', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        final repository = _Repository(
+          requestList: _requests(),
+          pendingReceipt: pendingReceipt,
+        )..reasonScript.gate = gate;
+        var changes = 0;
+        await _pump(
+          tester,
+          repository: repository,
+          child: _section(
+            management: true,
+            installment: true,
+            onChanged: () => changes++,
+          ),
+        );
+        final requestCallsBefore = repository.requestsCalls;
+        final planCallsBefore = repository.planCalls;
+
+        await _tap(tester, find.text(action));
+        const reason = 'Pencatatan perlu dikoreksi sesuai bukti yang ada.';
+        await tester.enterText(_inDialog(find.byType(TextField)), reason);
+        final submit = _inDialog(find.text('Konfirmasi'));
+        await tester.tap(submit);
+        await tester.pump();
+        expect(repository.reasons, [(action, _billId, paymentId, reason)]);
+        expect(find.byType(AlertDialog), findsOneWidget);
+
+        if (useSystemBack) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(_inDialog(find.text('Kembali')));
+        }
+        await tester.pump();
+        expect(find.byType(AlertDialog), findsNothing);
+        final actionFinder = find.text(action);
+        final actionButton = find.ancestor(
+          of: actionFinder,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ButtonStyleButton,
+          ),
+        );
+        expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+        await tester.tap(actionFinder);
+        await tester.pump();
+        expect(repository.reasons, hasLength(1));
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(changes, 1);
+        expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+        expect(repository.planCalls, greaterThan(planCallsBefore));
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+    }
   });
 
   group('payment draft recovery', () {
