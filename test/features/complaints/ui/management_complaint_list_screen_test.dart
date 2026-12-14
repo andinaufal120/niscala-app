@@ -522,6 +522,8 @@ void main() {
         _repo([makeComplaint(description: description)]),
         largeText: true,
       );
+      tester.view.physicalSize = const Size(1080, 3000);
+      await tester.pumpAndSettle();
       final firstFilter = find.text('Semua', skipOffstage: false);
       final lastHeading = find.text('Kamar 08 · Budi Santoso');
       final scrollable = find.byType(Scrollable).first;
