@@ -14,6 +14,8 @@ import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/auth/data/auth_repository.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala/features/properties/ui/address_attribution.dart';
+import 'package:niscala/features/properties/ui/property_quota_notice.dart';
+import 'package:niscala/features/subscription/data/subscription_repository.dart';
 import 'package:niscala_api/api.dart';
 
 const _bankGroup = 'Rekening untuk transfer sewa (opsional)';
@@ -162,6 +164,7 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     });
   }
 
+  var _limitRejected = false;
   String? _nameError;
   String? _addressError;
   String? _bankNameError;
@@ -209,6 +212,7 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
       _accountNumberError = accountNumberError;
       _holderError = holderError;
       _banner = null;
+      _limitRejected = false;
       _busy = valid;
     });
     if (!valid) return;
@@ -278,7 +282,11 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
 
   void _finish() {
     final id = widget.propertyId;
-    if (id != null) clearVersionConflict(ref, VersionedResource.property, id);
+    if (id == null) {
+      ref.invalidate(subscriptionProvider);
+    } else {
+      clearVersionConflict(ref, VersionedResource.property, id);
+    }
     _refresh();
     final messenger = ScaffoldMessenger.of(context);
     context.pop();
@@ -299,8 +307,11 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
     final message = addressMatchFailure
         ? 'Alamat tidak dapat diverifikasi. Cari ulang atau simpan alamat secara manual.'
         : errorMessageFor(failure);
+    final limitRejected = failure.code == 'PROPERTY_LIMIT_REACHED';
+    if (limitRejected) ref.invalidate(subscriptionProvider);
     setState(() {
       _busy = false;
+      _limitRejected = limitRejected;
       if (addressMatchFailure) {
         _selectedPlaceId = null;
         _selectedAddress = _address.text.trim();
@@ -341,6 +352,8 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_banner != null) ...[FormMessage(_banner!), formGap],
+                  if (!isEdit)
+                    PropertyQuotaNotice(limitRejected: _limitRejected),
                   LabeledField(
                     label: 'Nama properti',
                     required: true,
