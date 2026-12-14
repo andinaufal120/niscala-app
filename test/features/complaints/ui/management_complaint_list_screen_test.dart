@@ -111,6 +111,14 @@ Future<void> _open(
   largeText: largeText,
 );
 
+FocusNode _filterFocus(WidgetTester tester, String label) {
+  final decorator = find.byWidgetPredicate(
+    (widget) =>
+        widget is InputDecorator && widget.decoration.labelText == label,
+  );
+  return Focus.of(tester.element(decorator), createDependency: false);
+}
+
 void main() {
   group('header', () {
     for (final role in _roles) {
@@ -318,8 +326,7 @@ void main() {
         ]),
         largeText: true,
       );
-      final urgencyFilter = find.text('Semua urgensi');
-      Focus.of(tester.element(urgencyFilter)).requestFocus();
+      _filterFocus(tester, 'Urgensi klasifikasi').requestFocus();
       await tester.pumpAndSettle();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -346,7 +353,10 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
-      expect(Focus.of(tester.element(urgencyFilter)).hasPrimaryFocus, isTrue);
+      expect(
+        _filterFocus(tester, 'Urgensi klasifikasi').hasPrimaryFocus,
+        isTrue,
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
@@ -424,7 +434,7 @@ void main() {
           largeText: true,
         );
         final urgencyFilter = find.text('Semua urgensi');
-        Focus.of(tester.element(urgencyFilter)).requestFocus();
+        _filterFocus(tester, 'Urgensi klasifikasi').requestFocus();
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
@@ -452,7 +462,10 @@ void main() {
 
         final filter = backwards ? urgencyFilter : find.text('Semua');
         expect(filter.hitTestable(), findsOneWidget);
-        expect(Focus.of(tester.element(filter)).hasPrimaryFocus, isTrue);
+        final filterFocus = backwards
+            ? _filterFocus(tester, 'Urgensi klasifikasi')
+            : Focus.of(tester.element(filter));
+        expect(filterFocus.hasPrimaryFocus, isTrue);
       });
     }
 
@@ -528,8 +541,6 @@ void main() {
         await _open(tester, _repo([makeComplaint()]), largeText: true);
         final firstFilter = find.text('Semua');
         final withdrawnFilter = find.text('Ditarik');
-        final propertyFilter = find.text('Semua properti');
-        final urgencyFilter = find.text('Semua urgensi');
         final heading = find.text('Kamar 08 · Budi Santoso');
         final firstFocus = Focus.of(tester.element(firstFilter));
         firstFocus.requestFocus();
@@ -549,12 +560,15 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(
-          Focus.of(tester.element(propertyFilter)).hasPrimaryFocus,
+          _filterFocus(tester, 'Properti').hasPrimaryFocus,
           isTrue,
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(Focus.of(tester.element(urgencyFilter)).hasPrimaryFocus, isTrue);
+        expect(
+          _filterFocus(tester, 'Urgensi klasifikasi').hasPrimaryFocus,
+          isTrue,
+        );
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(Focus.of(tester.element(heading)).hasPrimaryFocus, isTrue);
