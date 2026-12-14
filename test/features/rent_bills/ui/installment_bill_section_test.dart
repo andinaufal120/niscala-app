@@ -152,7 +152,12 @@ final class _Repository implements InstallmentRepository {
   final uploadedAmounts = <int>[];
 
   @override
-  Future<InstallmentRequest> replace(String billId, String requestId, int version, List<Installment> installments) async {
+  Future<InstallmentRequest> replace(
+    String billId,
+    String requestId,
+    int version,
+    List<Installment> installments,
+  ) async {
     replacements.add(installments);
     return InstallmentRequest.fromJson(_request())!;
   }
@@ -289,7 +294,10 @@ Future<void> _pickDate(WidgetTester tester, Finder field) async {
   await tester.tap(day.first);
   await tester.pumpAndSettle();
   await tester.tap(
-    find.descendant(of: picker, matching: find.text(localizations.okButtonLabel)),
+    find.descendant(
+      of: picker,
+      matching: find.text(localizations.okButtonLabel),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -313,12 +321,25 @@ void main() {
 
   group('rupiah amount entry', () {
     for (final invalid in ['-500', '10,5']) {
-      testWidgets('rejects $invalid without sending a cash payment', (tester) async {
-        final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
-        await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+      testWidgets('rejects $invalid without sending a cash payment', (
+        tester,
+      ) async {
+        final repository = _Repository(
+          requestList: _requests(hasRequest: true, status: 'approved'),
+        );
+        await _pump(
+          tester,
+          repository: repository,
+          child: _section(management: true, installment: true),
+        );
         await tester.tap(find.text('Catat tunai'));
         await tester.pumpAndSettle();
-        final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+        final field = find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextFormField),
+            )
+            .first;
         await tester.enterText(field, invalid);
         await tester.pump();
         expect(tester.widget<TextFormField>(field).controller!.text, isEmpty);
@@ -329,37 +350,70 @@ void main() {
 
         await tester.enterText(field, '1000000');
         await tester.pump();
-        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        expect(
+          tester.widget<TextFormField>(field).controller!.text,
+          '1.000.000',
+        );
         await tester.enterText(field, invalid);
         await tester.pump();
-        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        expect(
+          tester.widget<TextFormField>(field).controller!.text,
+          '1.000.000',
+        );
         expect(repository.cashAmounts, isEmpty);
       });
     }
 
-    testWidgets('proposal edit prefill groups amounts and saves integers', (tester) async {
+    testWidgets('proposal edit prefill groups amounts and saves integers', (
+      tester,
+    ) async {
       final repository = _Repository(requestList: _requests(hasRequest: true));
       await _pump(tester, repository: repository, child: _section());
       await tester.tap(find.text('Ubah usulan'));
       await tester.pumpAndSettle();
-      final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField));
-      expect(tester.widget<TextFormField>(fields.at(0)).controller!.text, '400.000');
-      expect(tester.widget<TextFormField>(fields.at(2)).controller!.text, '600.000');
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextFormField),
+      );
+      expect(
+        tester.widget<TextFormField>(fields.at(0)).controller!.text,
+        '400.000',
+      );
+      expect(
+        tester.widget<TextFormField>(fields.at(1)).controller!.text,
+        '600.000',
+      );
       await tester.enterText(fields.at(0), '1000000');
       await tester.pump();
-      expect(tester.widget<TextFormField>(fields.at(0)).controller!.text, '1.000.000');
+      expect(
+        tester.widget<TextFormField>(fields.at(0)).controller!.text,
+        '1.000.000',
+      );
       await tester.tap(find.text('Kirim usulan'));
       await tester.pumpAndSettle();
       expect(repository.replacements.single.first.amount, 1000000);
       expect(repository.replacements.single.last.amount, 600000);
     });
 
-    testWidgets('cash amount groups input and sends numeric rupiah', (tester) async {
-      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
-      await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+    testWidgets('cash amount groups input and sends numeric rupiah', (
+      tester,
+    ) async {
+      final repository = _Repository(
+        requestList: _requests(hasRequest: true, status: 'approved'),
+      );
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(management: true, installment: true),
+      );
       await tester.tap(find.text('Catat tunai'));
       await tester.pumpAndSettle();
-      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      final field = find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextFormField),
+          )
+          .first;
       await tester.enterText(field, '1000000');
       await tester.pump();
       expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
@@ -368,15 +422,40 @@ void main() {
       expect(repository.cashAmounts, [1000000]);
     });
 
-    testWidgets('transfer amount groups input and sends numeric rupiah', (tester) async {
-      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
-      final chooser = FakeImageChooser()..always = PickedImage(
-        name: 'receipt.png', bytes: Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    testWidgets('transfer amount groups input and sends numeric rupiah', (
+      tester,
+    ) async {
+      final repository = _Repository(
+        requestList: _requests(hasRequest: true, status: 'approved'),
       );
-      await _pump(tester, repository: repository, child: _section(installment: true), imageChooser: chooser);
+      final chooser = FakeImageChooser()
+        ..always = PickedImage(
+          name: 'receipt.png',
+          bytes: Uint8List.fromList([
+            0x89,
+            0x50,
+            0x4e,
+            0x47,
+            0x0d,
+            0x0a,
+            0x1a,
+            0x0a,
+          ]),
+        );
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(installment: true),
+        imageChooser: chooser,
+      );
       await tester.tap(find.text('Unggah bukti cicilan'));
       await tester.pumpAndSettle();
-      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      final field = find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextFormField),
+          )
+          .first;
       await tester.enterText(field, '1.000.000');
       await tester.pump();
       expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
@@ -387,12 +466,25 @@ void main() {
       expect(repository.uploadedAmounts, [1000000]);
     });
 
-    testWidgets('zero cash amount is refused without a request', (tester) async {
-      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
-      await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+    testWidgets('zero cash amount is refused without a request', (
+      tester,
+    ) async {
+      final repository = _Repository(
+        requestList: _requests(hasRequest: true, status: 'approved'),
+      );
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(management: true, installment: true),
+      );
       await tester.tap(find.text('Catat tunai'));
       await tester.pumpAndSettle();
-      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      final field = find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextFormField),
+          )
+          .first;
       await tester.enterText(field, '0');
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
@@ -620,7 +712,9 @@ void main() {
       final action = find.text('Unggah bukti cicilan');
       final actionButton = find.ancestor(
         of: action,
-        matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton,
+        ),
       );
       expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
       await tester.tap(action);
@@ -640,64 +734,68 @@ void main() {
       ('Tolak bukti', _pendingPaymentId, true, true),
       ('Batalkan pembayaran', _recordedPaymentId, false, false),
     ]) {
-      testWidgets('$action can be dismissed while pending and refreshes on success', (
-        tester,
-      ) async {
-        final gate = Completer<void>();
-        final repository = _Repository(
-          requestList: _requests(),
-          pendingReceipt: pendingReceipt,
-        )..reasonScript.gate = gate;
-        var changes = 0;
-        await _pump(
-          tester,
-          repository: repository,
-          child: _section(
-            management: true,
-            installment: true,
-            onChanged: () => changes++,
-          ),
-        );
-        final requestCallsBefore = repository.requestsCalls;
-        final planCallsBefore = repository.planCalls;
+      testWidgets(
+        '$action can be dismissed while pending and refreshes on success',
+        (tester) async {
+          final gate = Completer<void>();
+          final repository = _Repository(
+            requestList: _requests(),
+            pendingReceipt: pendingReceipt,
+          )..reasonScript.gate = gate;
+          var changes = 0;
+          await _pump(
+            tester,
+            repository: repository,
+            child: _section(
+              management: true,
+              installment: true,
+              onChanged: () => changes++,
+            ),
+          );
+          final requestCallsBefore = repository.requestsCalls;
+          final planCallsBefore = repository.planCalls;
 
-        await _tap(tester, find.text(action));
-        const reason = 'Pencatatan perlu dikoreksi sesuai bukti yang ada.';
-        await tester.enterText(_inDialog(find.byType(TextField)), reason);
-        final submit = _inDialog(find.text('Konfirmasi'));
-        await tester.tap(submit);
-        await tester.pump();
-        expect(repository.reasons, [(action, _billId, paymentId, reason)]);
-        expect(find.byType(AlertDialog), findsOneWidget);
+          await _tap(tester, find.text(action));
+          const reason = 'Pencatatan perlu dikoreksi sesuai bukti yang ada.';
+          await tester.enterText(_inDialog(find.byType(TextField)), reason);
+          final submit = _inDialog(find.text('Konfirmasi'));
+          await tester.tap(submit);
+          await tester.pump();
+          expect(repository.reasons, [(action, _billId, paymentId, reason)]);
+          expect(find.byType(AlertDialog), findsOneWidget);
 
-        if (useSystemBack) {
-          await tester.binding.handlePopRoute();
-        } else {
-          await tester.tap(_inDialog(find.text('Kembali')));
-        }
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byType(AlertDialog), findsNothing);
-        final actionFinder = find.text(action);
-        final actionButton = find.ancestor(
-          of: actionFinder,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is ButtonStyleButton,
-          ),
-        );
-        expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
-        await tester.tap(actionFinder);
-        await tester.pump();
-        expect(repository.reasons, hasLength(1));
+          if (useSystemBack) {
+            await tester.binding.handlePopRoute();
+          } else {
+            await tester.tap(_inDialog(find.text('Kembali')));
+          }
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byType(AlertDialog), findsNothing);
+          final actionFinder = find.text(action);
+          final actionButton = find.ancestor(
+            of: actionFinder,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is ButtonStyleButton,
+            ),
+          );
+          expect(
+            tester.widget<ButtonStyleButton>(actionButton).onPressed,
+            isNull,
+          );
+          await tester.tap(actionFinder);
+          await tester.pump();
+          expect(repository.reasons, hasLength(1));
 
-        gate.complete();
-        await tester.pumpAndSettle();
+          gate.complete();
+          await tester.pumpAndSettle();
 
-        expect(changes, 1);
-        expect(repository.requestsCalls, greaterThan(requestCallsBefore));
-        expect(repository.planCalls, greaterThan(planCallsBefore));
-        expect(find.byType(AlertDialog), findsNothing);
-      });
+          expect(changes, 1);
+          expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+          expect(repository.planCalls, greaterThan(planCallsBefore));
+          expect(find.byType(AlertDialog), findsNothing);
+        },
+      );
     }
   });
 
