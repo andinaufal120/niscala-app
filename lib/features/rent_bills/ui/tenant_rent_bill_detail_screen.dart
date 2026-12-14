@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
+import 'package:niscala/features/rent_bills/ui/installment_balance_summary.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/error_view.dart';
@@ -109,7 +110,9 @@ class _BillDetails extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    formatRupiah(bill.amount),
+                    bill.installmentPlan == null
+                        ? formatRupiah(bill.amount)
+                        : 'Tagihan awal ${formatRupiah(bill.amount)}',
                     style: theme.textTheme.titleLarge,
                   ),
                   PaymentBadge(status),
@@ -120,7 +123,11 @@ class _BillDetails extends StatelessWidget {
                 '${formatDate(bill.periodStart)} - '
                 '${formatDate(bill.periodEnd)}',
               ),
-              Text('Jatuh tempo ${formatDate(bill.dueDate)}'),
+              Text(
+                '${bill.installmentPlan == null ? 'Jatuh tempo' : 'Jatuh tempo tagihan awal'} ${formatDate(bill.dueDate)}',
+              ),
+              if (bill.installmentPlan case final plan?)
+                InstallmentBalanceSummary(plan: plan, billId: bill.id),
               if (status == PaymentStatus.rejected && reason != null)
                 Text('Alasan ditolak: $reason'),
             ],
@@ -131,6 +138,7 @@ class _BillDetails extends StatelessWidget {
           bill: bill,
           management: false,
           initiallyExpanded: showInstallments,
+          showBalance: bill.installmentPlan == null,
           onChanged: onInstallmentChanged,
         ),
         if (bill.canUploadReceipt && bill.installmentPlan == null) ...[
