@@ -15,6 +15,7 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/subscription/data/subscription_repository.dart';
 import 'package:niscala_api/api.dart';
 
 const _readOnlyOwner =
@@ -69,6 +70,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
     }
     if (!mounted) return;
     ref.invalidate(propertyListProvider);
+    ref.invalidate(subscriptionProvider);
     final messenger = ScaffoldMessenger.of(context);
     leavePage(context, '/properti');
     messenger.showSnackBar(const SnackBar(content: Text('Properti dihapus')));
