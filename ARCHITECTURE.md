@@ -39,6 +39,7 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 - `AuthHttpClient` adds the bearer token to every request. When the API answers `401` with `ACCESS_TOKEN_INVALID` it refreshes the token pair once (one refresh shared by concurrent requests) and retries the request once. A failed refresh ends the session.
 - Error text shown to the user is Indonesian, mapped from `ApiFailure.code` in `core/api/error_messages.dart`. The API's English message is never displayed. Unknown codes and `VALIDATION_FAILED` show the generic message; a field error is shown next to its field using `ApiFailure.field`.
 - Binary bodies bypass the typed methods: a receipt image is read from the raw response of `getReceiptWithHttpInfo` (`bodyBytes`), because the generated `getReceipt` returns nothing; a complaint photo is read the same way from `getComplaintPhotoWithHttpInfo`. A receipt or complaint photo is uploaded as a multipart file through `uploadReceipt` or `uploadComplaintPhoto`. Both are chosen through `ImageChooser` (`core/image_chooser.dart`, over `image_picker`), which re-encodes camera photos to JPEG first.
+- Complaint filters and lifecycle actions use the API contract. Complaint PATCH serialization preserves omitted fields and supports an explicit urgency clear.
 - The app computes no backend value (billing, occupancy, risk, gating). Where a screen needs a value the API does not provide, that is a contract gap.
 
 ## 4. Session and routing

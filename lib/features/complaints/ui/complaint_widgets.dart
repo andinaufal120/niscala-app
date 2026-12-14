@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:niscala/features/complaints/data/complaint_repository.dart';
 import 'package:niscala/core/format.dart';
 import 'package:niscala/core/tokens.dart';
+import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
 import 'package:niscala/features/complaints/complaint_labels.dart';
@@ -8,6 +11,9 @@ import 'package:niscala_api/api.dart';
 
 /// A complaint status, urgency or classification state as a text badge.
 class ComplaintBadge extends StatelessWidget {
+  ComplaintBadge.withdrawn({super.key})
+    : _style = (label: 'Ditarik', colors: (tokens) => tokens.readOnly);
+
   ComplaintBadge.status(ComplaintStatus status, {super.key})
     : _style = complaintStatusStyles[status]!;
 
@@ -168,18 +174,21 @@ const unreadablePhotoMessage = 'Foto tidak dapat ditampilkan.';
 /// The photo of a complaint as a row that opens it full screen. Assistive
 /// technology reads the photo with the day the complaint was sent, e.g. "Foto
 /// keluhan, 18 Okt 2026".
-class ComplaintPhotoTile extends StatelessWidget {
+class ComplaintPhotoTile extends ConsumerWidget {
   const ComplaintPhotoTile({
     super.key,
     required this.sentAt,
+    required this.complaintId,
     required this.onOpen,
   });
 
   final DateTime sentAt;
+  final String complaintId;
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photo = ref.watch(complaintPhotoBytesProvider(complaintId));
     // A container of its own, so the label is not folded into the card around
     // the tile, and TalkBack reads the photo as one button.
     return Semantics(
@@ -190,7 +199,18 @@ class ComplaintPhotoTile extends StatelessWidget {
       onTap: onOpen,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.photo_outlined),
+        leading: photo.when(
+          data: (bytes) => Image.memory(
+            bytes,
+            width: 56,
+            height: 56,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const Icon(Icons.photo_outlined),
+          ),
+          loading: () => const Icon(Icons.photo_outlined),
+          error: (_, _) => const Icon(Icons.photo_outlined),
+        ),
         title: const Text('Foto keluhan'),
         trailing: const Icon(Icons.chevron_right),
         onTap: onOpen,
@@ -221,7 +241,7 @@ class ComplaintStatusHistory extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${complaintStatusStyles[change.status]!.label} · '
+                    '${change.event == ComplaintHistoryEvent.withdrawn ? 'Ditarik' : complaintStatusStyles[change.status]!.label} · '
                     '${formatDate(change.changedAt.toLocal())}',
                     style: theme.textTheme.labelLarge,
                   ),
@@ -233,4 +253,37 @@ class ComplaintStatusHistory extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The tenant's optional assessment, independent of management triage.
+class TenantUrgencyField extends StatelessWidget {
+  const TenantUrgencyField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+  final ComplaintUrgency? value;
+  final ValueChanged<ComplaintUrgency?>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => LabeledField(
+    label: 'Urgensi menurut Anda',
+    required: false,
+    child: DropdownButton<ComplaintUrgency?>(
+      value: value,
+      isExpanded: true,
+      items: [
+        const DropdownMenuItem<ComplaintUrgency?>(
+          value: null,
+          child: Text('Tidak dipilih'),
+        ),
+        for (final urgency in ComplaintUrgency.values)
+          DropdownMenuItem<ComplaintUrgency?>(
+            value: urgency,
+            child: Text(complaintUrgencyStyles[urgency]!.label),
+          ),
+      ],
+      onChanged: onChanged,
+    ),
+  );
 }

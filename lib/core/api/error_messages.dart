@@ -175,6 +175,8 @@ const _messages = {
   'EMAIL_CHANGE_EXPIRED':
       'Tautan sudah kedaluwarsa. Minta admin mengirim ulang.',
   'COMPLAINT_NOT_FOUND': 'Keluhan tidak ditemukan.',
+  'COMPLAINT_WITHDRAWN':
+      'Keluhan ini sudah ditarik dan tidak dapat diklasifikasikan.',
   'COMPLAINT_STATUS_NOT_NEXT':
       'Status keluhan sudah diubah oleh pengguna lain.',
   'COMPLAINT_CATEGORY_INVALID':

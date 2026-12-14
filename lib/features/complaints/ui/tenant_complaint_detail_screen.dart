@@ -6,6 +6,8 @@ import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
+import 'package:niscala/core/widgets/confirm_dialog.dart';
+import 'package:niscala/features/complaints/ui/complaint_edit_screen.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/section_card.dart';
@@ -62,6 +64,8 @@ class _TenantComplaintDetailScreenState
     extends ConsumerState<TenantComplaintDetailScreen> {
   /// Set while a photo is being uploaded.
   var _uploading = false;
+  var _withdrawing = false;
+  String? _actionError;
 
   /// The message for a photo that was rejected, could not be chosen or did not
   /// upload.
@@ -102,6 +106,45 @@ class _TenantComplaintDetailScreenState
     setState(() => _uploading = false);
   }
 
+  Future<void> _edit(Complaint complaint) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ComplaintEditScreen(complaint: complaint),
+      ),
+    );
+  }
+
+  Future<void> _withdraw() async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Tarik Keluhan',
+      message: 'Keluhan yang ditarik tidak dapat diubah lagi.',
+      confirmLabel: 'Tarik Keluhan',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _withdrawing = true;
+      _actionError = null;
+    });
+    final container = ProviderScope.containerOf(context, listen: false);
+    final complaintId = widget.complaintId;
+    try {
+      await container.read(complaintRepositoryProvider).withdraw(complaintId);
+      container.invalidate(complaintDetailProvider(complaintId));
+      container.invalidate(complaintListProvider);
+      if (mounted) setState(() => _withdrawing = false);
+    } on Object catch (error) {
+      if (!mounted) return;
+      ref.invalidate(complaintDetailProvider(widget.complaintId));
+      setState(() {
+        _withdrawing = false;
+        _actionError = error is ApiFailure && error.code == 'COMPLAINT_NOT_NEW'
+            ? 'Keluhan hanya dapat ditarik saat berstatus Baru.'
+            : errorMessageFor(error);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final complaint = ref.watch(complaintDetailProvider(widget.complaintId));
@@ -140,16 +183,37 @@ class _TenantComplaintDetailScreenState
             ),
             formGap,
           ],
+          if (_actionError != null) ...[FormMessage(_actionError!), formGap],
           SectionCard(
             title: 'Status',
-            child: ComplaintStatusSteps(status: c.status),
+            child: c.withdrawnAt != null
+                ? const Text('Ditarik')
+                : ComplaintStatusSteps(status: c.status),
           ),
+          if (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ...[
+            formGap,
+            FilledButton(
+              onPressed: _withdrawing ? null : () => _edit(c),
+              child: const Text('Ubah Keluhan'),
+            ),
+            OutlinedButton(
+              onPressed: _withdrawing ? null : _withdraw,
+              child: const Text('Tarik Keluhan'),
+            ),
+          ],
           formGap,
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(c.description, style: theme.textTheme.bodyLarge),
+                if (c.editedAt != null)
+                  Text('Diubah ${formatDate(c.editedAt!.toLocal())}'),
+                if (c.tenantUrgency != null) ...[
+                  const SizedBox(height: 8),
+                  const Text('Urgensi menurut Anda'),
+                  ComplaintBadge.urgency(c.tenantUrgency!),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   'Dikirim ${formatDate(c.createdAt.toLocal())}',
@@ -160,7 +224,7 @@ class _TenantComplaintDetailScreenState
           ),
           formGap,
           if (c.hasPhoto ||
-              c.status == ComplaintStatus.new_ ||
+              (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ||
               _photoError != null) ...[
             _photoCard(c),
             formGap,
@@ -210,6 +274,7 @@ class _TenantComplaintDetailScreenState
         children: [
           if (c.hasPhoto)
             ComplaintPhotoTile(
+              complaintId: c.id,
               sentAt: c.createdAt,
               onOpen: () => context.go('/penyewa/keluhan/${c.id}/foto'),
             ),
@@ -217,7 +282,7 @@ class _TenantComplaintDetailScreenState
             const SizedBox(height: NiscalaSpacing.s),
             FieldMessage(_photoError!),
           ],
-          if (c.status == ComplaintStatus.new_) ...[
+          if (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ...[
             const SizedBox(height: NiscalaSpacing.s),
             if (_uploading)
               const Center(
