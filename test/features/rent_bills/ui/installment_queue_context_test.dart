@@ -44,7 +44,12 @@ Future<GoRouter> _open(
       ),
       GoRoute(
         path: '/pembayaran/tagihan/:billId',
-        builder: (_, _) => const Scaffold(body: Text('Rincian tagihan')),
+        builder: (_, state) => Scaffold(
+          body: Text(
+            '${state.pathParameters['billId']}|'
+            '${state.uri.queryParameters['cicilan']}',
+          ),
+        ),
       ),
     ],
   );
@@ -104,6 +109,11 @@ void main() {
       ('Budi Santoso', 'B17', 'Kos Kenanga'),
     ]) {
       final card = _requestCard(tenant);
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(card);
       expect(card, findsOneWidget);
       expect(
@@ -128,14 +138,7 @@ void main() {
 
     await tester.tap(_textContaining('Budi Santoso'));
     await tester.pumpAndSettle();
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      '/pembayaran/tagihan/$_secondBill',
-    );
-    expect(
-      router.routeInformationProvider.value.uri.queryParameters['cicilan'],
-      '1',
-    );
+    expect(find.text('$_secondBill|1'), findsOneWidget);
   });
 
   testWidgets('an older response without context keeps the schedule usable', (
@@ -153,9 +156,6 @@ void main() {
 
     await tester.tap(_textContaining('2 cicilan'));
     await tester.pumpAndSettle();
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      '/pembayaran/tagihan/$_firstBill',
-    );
+    expect(find.text('$_firstBill|1'), findsOneWidget);
   });
 }
