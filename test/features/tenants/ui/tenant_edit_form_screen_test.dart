@@ -222,7 +222,7 @@ void main() {
       expect(_text(tester, _end), '31 Des 2026');
       expect(_cycleValue(tester), BillingCycle.quarterly);
       expect(_text(tester, _grace), '3');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
     });
 
     testWidgets('pre-fills the emergency contacts as blocks', (tester) async {
@@ -247,7 +247,7 @@ void main() {
       expect(_text(tester, _end), isEmpty);
       expect(_text(tester, _start), '1 Jan 2026');
       expect(_text(tester, _grace), '0');
-      expect(_text(tester, _rent), '100000');
+      expect(_text(tester, _rent), '100.000');
       expect(_cycleValue(tester), BillingCycle.weekly);
       expect(fieldLabeled(_contactName), findsNothing);
       expect(find.text(_addContact), findsOneWidget);
@@ -766,7 +766,7 @@ void main() {
       expect(_text(tester, _phone), '081255204471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '5');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
       expect(labeledTextAt(tester, _contactName, 1), 'Joko');
     });
 
@@ -866,10 +866,10 @@ void main() {
 
       await choose(tester, _cycle, 'Mingguan');
       expect(_cycleValue(tester), BillingCycle.weekly);
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
 
       await choose(tester, _cycle, 'Bulanan');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
     });
 
     testWidgets('the rent field has a Rp prefix and accepts digits only', (
@@ -877,7 +877,10 @@ void main() {
     ) async {
       await _openEdit(tester, _repo());
 
-      await typeInto(tester, _rent, 'a1b2.c3,');
+      await typeInto(tester, _rent, 'a1b2c3');
+      expect(_text(tester, _rent), '123');
+
+      await typeInto(tester, _rent, '10,5');
 
       expect(_text(tester, _rent), '123');
       expect(
@@ -1258,7 +1261,7 @@ void main() {
 
       expect(_text(tester, _name), 'Budi Santoso');
       expect(_text(tester, _occupation), 'Mahasiswa');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
       expect(busyButton(), findsNothing);
 
       await typeInto(tester, _phone, '081255204472');

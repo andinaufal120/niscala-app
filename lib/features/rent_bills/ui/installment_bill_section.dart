@@ -8,6 +8,7 @@ import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/rupiah_input.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala_api/api.dart';
 
@@ -443,7 +444,7 @@ class _InstallmentBillSectionState
 }
 
 String? _validateAmount(String? value) =>
-    (int.tryParse(value?.trim() ?? '') ?? 0) > 0
+    (parseRupiahInput(value?.trim() ?? '') ?? 0) > 0
     ? null
     : 'Masukkan jumlah dalam rupiah.';
 
@@ -537,7 +538,7 @@ class _InstallmentDateField extends StatelessWidget {
 
 class _DraftInstallment {
   _DraftInstallment([Installment? initial])
-    : amount = TextEditingController(text: initial?.amount.toString()),
+    : amount = TextEditingController(text: formatRupiahInput(initial?.amount)),
       dateText = TextEditingController(
         text: initial == null ? '' : formatDate(initial.dueDate),
       ),
@@ -597,7 +598,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
     final installments = [
       for (final draft in _drafts)
         Installment(
-          amount: int.parse(draft.amount.text.trim()),
+          amount: parseRupiahInput(draft.amount.text.trim())!,
           dueDate: draft.date!,
         ),
     ];
@@ -655,6 +656,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
                       controller: draft.amount,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [RupiahInputFormatter()],
                       validator: _validateAmount,
                     ),
                   ),
@@ -750,7 +752,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 
   Future<void> _submit() async {
     if (_saving || !_form.currentState!.validate()) return;
-    final amount = int.parse(_amount.text.trim());
+    final amount = parseRupiahInput(_amount.text.trim())!;
     if (widget.onCashSubmit case final submit?) {
       setState(() {
         _saving = true;
@@ -829,6 +831,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               controller: _amount,
               enabled: !_saving,
               keyboardType: TextInputType.number,
+              inputFormatters: const [RupiahInputFormatter()],
               validator: _validateAmount,
             ),
           ),

@@ -147,6 +147,20 @@ final class _Repository implements InstallmentRepository {
   int planCalls = 0;
   bool canDecide = true;
   final decisions = <(String, String, bool)>[];
+  final replacements = <List<Installment>>[];
+  final cashAmounts = <int>[];
+  final uploadedAmounts = <int>[];
+
+  @override
+  Future<InstallmentRequest> replace(String billId, String requestId, int version, List<Installment> installments) async {
+    replacements.add(installments);
+    return InstallmentRequest.fromJson(_request())!;
+  }
+
+  @override
+  Future<void> cash(String billId, int amount, DateTime date) async {
+    cashAmounts.add(amount);
+  }
 
   @override
   Future<InstallmentRequestList> requests(String billId) async {
@@ -183,6 +197,7 @@ final class _Repository implements InstallmentRepository {
     Uint8List bytes,
   ) async {
     uploads.add((billId, amount, filename, bytes));
+    uploadedAmounts.add(amount);
     final failure = await uploadScript.next();
     if (failure != null) throw failure;
   }
@@ -295,6 +310,96 @@ Widget _section({
 
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
+
+  group('rupiah amount entry', () {
+    for (final invalid in ['-500', '10,5']) {
+      testWidgets('rejects $invalid without sending a cash payment', (tester) async {
+        final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
+        await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+        await tester.tap(find.text('Catat tunai'));
+        await tester.pumpAndSettle();
+        final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+        await tester.enterText(field, invalid);
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, isEmpty);
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+        expect(repository.cashAmounts, isEmpty);
+        expect(find.text('Masukkan jumlah dalam rupiah.'), findsOneWidget);
+
+        await tester.enterText(field, '1000000');
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        await tester.enterText(field, invalid);
+        await tester.pump();
+        expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+        expect(repository.cashAmounts, isEmpty);
+      });
+    }
+
+    testWidgets('proposal edit prefill groups amounts and saves integers', (tester) async {
+      final repository = _Repository(requestList: _requests(hasRequest: true));
+      await _pump(tester, repository: repository, child: _section());
+      await tester.tap(find.text('Ubah usulan'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField));
+      expect(tester.widget<TextFormField>(fields.at(0)).controller!.text, '400.000');
+      expect(tester.widget<TextFormField>(fields.at(2)).controller!.text, '600.000');
+      await tester.enterText(fields.at(0), '1000000');
+      await tester.pump();
+      expect(tester.widget<TextFormField>(fields.at(0)).controller!.text, '1.000.000');
+      await tester.tap(find.text('Kirim usulan'));
+      await tester.pumpAndSettle();
+      expect(repository.replacements.single.first.amount, 1000000);
+      expect(repository.replacements.single.last.amount, 600000);
+    });
+
+    testWidgets('cash amount groups input and sends numeric rupiah', (tester) async {
+      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
+      await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+      await tester.tap(find.text('Catat tunai'));
+      await tester.pumpAndSettle();
+      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      await tester.enterText(field, '1000000');
+      await tester.pump();
+      expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(repository.cashAmounts, [1000000]);
+    });
+
+    testWidgets('transfer amount groups input and sends numeric rupiah', (tester) async {
+      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
+      final chooser = FakeImageChooser()..always = PickedImage(
+        name: 'receipt.png', bytes: Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      );
+      await _pump(tester, repository: repository, child: _section(installment: true), imageChooser: chooser);
+      await tester.tap(find.text('Unggah bukti cicilan'));
+      await tester.pumpAndSettle();
+      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      await tester.enterText(field, '1.000.000');
+      await tester.pump();
+      expect(tester.widget<TextFormField>(field).controller!.text, '1.000.000');
+      await tester.tap(find.text('Pilih dari galeri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unggah'));
+      await tester.pumpAndSettle();
+      expect(repository.uploadedAmounts, [1000000]);
+    });
+
+    testWidgets('zero cash amount is refused without a request', (tester) async {
+      final repository = _Repository(requestList: _requests(hasRequest: true, status: 'approved'));
+      await _pump(tester, repository: repository, child: _section(management: true, installment: true));
+      await tester.tap(find.text('Catat tunai'));
+      await tester.pumpAndSettle();
+      final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextFormField)).first;
+      await tester.enterText(field, '0');
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(repository.cashAmounts, isEmpty);
+      expect(find.text('Masukkan jumlah dalam rupiah.'), findsOneWidget);
+    });
+  });
 
   group('installment request controls', () {
     testWidgets('offers a proposal when the server allows one', (tester) async {

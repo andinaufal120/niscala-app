@@ -11,6 +11,7 @@ import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/rupiah_input.dart';
 import 'package:niscala/core/widgets/tappable_date_field.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
@@ -202,7 +203,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
     _end.text = _dateText(_endDate);
     _cycle = lease.billingCycle;
     _grace.text = '${lease.gracePeriodDays}';
-    _rent.text = '${lease.rent}';
+    _rent.text = formatRupiahInput(lease.rent);
     _contacts.addAll(tenant.emergencyContacts.map(_draftOf));
   }
 
@@ -239,7 +240,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
     if (_editing || _rentEdited) return;
     final room = _room;
     _rent.text = room != null && _cycle == BillingCycle.monthly
-        ? '${room.baseRate}'
+        ? formatRupiahInput(room.baseRate)
         : '';
   }
 
@@ -297,7 +298,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
     final phone = _phone.text.trim();
     final occupation = _occupation.text.trim();
     final rentText = _rent.text;
-    final rent = int.tryParse(rentText);
+    final rent = parseRupiahInput(rentText);
     final start = _startDate;
     final end = _endDate;
 
@@ -639,7 +640,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
                   child: TextField(
                     controller: _rent,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    inputFormatters: const [RupiahInputFormatter()],
                     onChanged: (_) {
                       _rentEdited = true;
                     },
