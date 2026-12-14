@@ -500,13 +500,6 @@ void main() {
             makeComplaint(
               status: ComplaintStatus.done,
               withdrawnAt: withdrawnAt,
-              statusChanges: [
-                statusChangeOf(
-                  ComplaintStatus.done,
-                  withdrawnAt,
-                  event: ComplaintHistoryEvent.withdrawn,
-                ),
-              ],
             ),
           ],
         ),
