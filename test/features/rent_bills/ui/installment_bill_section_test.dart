@@ -459,6 +459,7 @@ void main() {
 
       await tester.tap(_inDialog(find.text('Kembali')));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlertDialog), findsNothing);
       final action = find.text('Ajukan cicilan');
       final actionButton = find.ancestor(
@@ -509,6 +510,7 @@ void main() {
 
       await tester.tap(_inDialog(find.text('Kembali')));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlertDialog), findsNothing);
       final action = find.text('Unggah bukti cicilan');
       final actionButton = find.ancestor(
@@ -569,6 +571,7 @@ void main() {
           await tester.tap(_inDialog(find.text('Kembali')));
         }
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.byType(AlertDialog), findsNothing);
         final actionFinder = find.text(action);
         final actionButton = find.ancestor(
