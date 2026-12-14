@@ -127,6 +127,45 @@ void main() {
       expect(repo.complaints.single.editedAt, isNotNull);
     });
 
+    testWidgets('a delayed edit refreshes the detail and list after leaving edit', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = _repo(_withInitialHistory())..editScript.gate = gate;
+      await pumpComplaintApp(
+        tester,
+        repo,
+        role: UserRole.tenant,
+        path: '/penyewa/keluhan',
+      );
+      await tapVisible(tester, find.text(_withInitialHistory().description));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, _button(_edit));
+      await tester.enterText(
+        find.byType(TextField).first,
+        'Keran kamar mandi sudah diperbaiki teknisi.',
+      );
+      final save = find.descendant(
+        of: find.byType(ActionFooter),
+        matching: find.byType(FilledButton),
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(repo.edited, hasLength(1));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Keran kamar mandi sudah diperbaiki teknisi.'), findsOneWidget);
+
+      goTo(tester, '/penyewa/keluhan');
+      await tester.pumpAndSettle();
+      expect(find.text('Keran kamar mandi sudah diperbaiki teknisi.'), findsOneWidget);
+    });
+
     testWidgets('urgency-only edit omits the unchanged description', (
       tester,
     ) async {
@@ -174,6 +213,39 @@ void main() {
       } finally {
         handle.dispose();
       }
+    });
+
+    testWidgets('a delayed withdrawal refreshes the list after leaving detail', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = _repo(_withInitialHistory())..withdrawScript.gate = gate;
+      await pumpComplaintApp(
+        tester,
+        repo,
+        role: UserRole.tenant,
+        path: '/penyewa/keluhan',
+      );
+      await tapVisible(tester, find.text(_withInitialHistory().description));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, _button(_withdraw));
+      final confirm = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      );
+      await tester.tap(confirm);
+      await tester.pump();
+      expect(repo.withdrawn, ['c1']);
+
+      goTo(tester, '/penyewa/keluhan');
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ditarik'), findsOneWidget);
+      expect(find.text('Baru'), findsNothing);
     });
 
     testWidgets('asks before withdrawing and leaves the complaint on cancel', (
