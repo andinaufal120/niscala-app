@@ -69,6 +69,7 @@ class _Backend {
   FutureOr<http.Response> Function(String query) search = (_) =>
       _lookupResult();
   bool rejectSelectedSave = false;
+  Completer<void>? writeGate;
 
   Map<String, Object?> _property({
     String name = 'Kos Melati',
@@ -110,6 +111,7 @@ class _Backend {
       case ('POST', '/properties') || ('PUT', '/properties/p1'):
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         writes.add(body);
+        await writeGate?.future;
         final placeId = body['addressPlaceId'] as String?;
         if (rejectSelectedSave && placeId != null) {
           return _error(
@@ -135,6 +137,7 @@ Future<void> _open(
   _Backend backend,
   String path, {
   bool largeText = false,
+  FakeExternalLinkOpener? externalLinks,
 }) async {
   final app = buildTestApp(
     store: InMemorySessionStore(storedSession(role: UserRole.owner)),
@@ -142,6 +145,7 @@ Future<void> _open(
       properties: PropertiesApi(backend.client),
     ),
     apiClient: backend.client,
+    externalLinks: externalLinks,
   );
   if (largeText) {
     await pumpAtLargeText(tester, app);
@@ -225,12 +229,74 @@ void main() {
     await expectMeetsA11yGuidelines(tester);
     await tapVisible(tester, find.text(_matchAddress));
     expect(_fieldText(tester, _address), _matchAddress);
+    expect(
+      find.text('Alamat dipilih, akan diverifikasi saat disimpan'),
+      findsOneWidget,
+    );
+    expect(_verified, findsNothing);
     await tapVisible(tester, find.text(_save));
 
     expect(backend.writes.single['address'], _matchAddress);
     expect(backend.writes.single['addressPlaceId'], _matchId);
     expect(backend.writes.single, isNot(contains('addressVerified')));
     expect(_verified, findsWidgets);
+  });
+
+  testWidgets('provider attribution links open their canonical pages', (
+    tester,
+  ) async {
+    final backend = _Backend();
+    final links = FakeExternalLinkOpener();
+    await _open(tester, backend, _addPath, externalLinks: links);
+    await typeInto(tester, _name, 'Kos Terpilih');
+    await _search(tester, backend);
+    await tester.pumpAndSettle();
+
+    final geoapify = find.text('Geoapify');
+    final openStreetMap = find.text('© OpenStreetMap contributors');
+    expect(geoapify, findsOneWidget);
+    expect(openStreetMap, findsOneWidget);
+    await tapVisible(tester, geoapify);
+    await tapVisible(tester, openStreetMap);
+
+    expect(links.opened, [
+      Uri.parse('https://www.geoapify.com/'),
+      Uri.parse('https://www.openstreetmap.org/copyright'),
+    ]);
+  });
+
+  testWidgets('address and choices stay fixed while a save is pending', (
+    tester,
+  ) async {
+    final backend = _Backend()..writeGate = Completer<void>();
+    await _open(tester, backend, _addPath);
+    await typeInto(tester, _name, 'Kos Terpilih');
+    await _search(tester, backend);
+    await tester.pumpAndSettle();
+
+    final addressChoice = find.text(_matchAddress);
+    await tester.ensureVisible(fieldLabeled(_address));
+    await tester.tap(find.text(_save));
+    await tester.pump();
+
+    expect(backend.writes, hasLength(1));
+    expect(backend.writes.single['address'], _query);
+    expect(backend.writes.single['addressPlaceId'], isNull);
+    expect(labeledTextField(tester, _address).enabled, isFalse);
+    await tester.ensureVisible(addressChoice);
+    await tester.tap(addressChoice);
+    await tester.pump();
+    expect(_fieldText(tester, _address), _query);
+    expect(labeledTextField(tester, _address).enabled, isFalse);
+    expect(
+      find.text('Alamat dipilih, akan diverifikasi saat disimpan'),
+      findsNothing,
+    );
+
+    backend.writeGate!.complete();
+    await tester.pumpAndSettle();
+    expect(backend.writes.single['address'], _query);
+    expect(backend.writes.single['addressPlaceId'], isNull);
   });
 
   testWidgets('late results do not replace a more recent manual draft', (
