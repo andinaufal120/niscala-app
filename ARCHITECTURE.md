@@ -34,7 +34,7 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 ## 3. The API boundary
 
 - The generated client in `packages/niscala_api` is the only code that knows endpoint paths and wire types. Feature repositories wrap it and turn failures into `ApiFailure {code, field, statusCode}` (`core/api/api_failure_mapper.dart`). Screens never see HTTP exceptions.
-- Local configuration comes from `--dart-define-from-file=.env` (see `.env.example`): `API_BASE_URL` and `GOOGLE_SERVER_CLIENT_ID`. Plain `--dart-define` also works.
+- Local configuration comes from `--dart-define-from-file=.env` (see `.env.example`): `API_BASE_URL`, `GOOGLE_SERVER_CLIENT_ID` and the optional comma-separated `INVITATION_SCAN_LEGACY_HOSTS`. Plain `--dart-define` also works.
 - The base URL comes from `--dart-define=API_BASE_URL` (default `http://10.0.2.2:8000`, the host machine seen from an Android emulator). Debug builds may use plain HTTP; release builds are HTTPS only.
 - `AuthHttpClient` adds the bearer token to every request. When the API answers `401` with `ACCESS_TOKEN_INVALID` it refreshes the token pair once (one refresh shared by concurrent requests) and retries the request once. A failed refresh ends the session.
 - Error text shown to the user is Indonesian, mapped from `ApiFailure.code` in `core/api/error_messages.dart`. The API's English message is never displayed. Unknown codes and `VALIDATION_FAILED` show the generic message; a field error is shown next to its field using `ApiFailure.field`.
@@ -62,6 +62,8 @@ Signing in raises `sessionGenerationProvider`. `apiClientProvider` watches it, s
 Each shell is a `StatefulShellRoute` with a bottom navigation bar (SPEC §6a).
 
 Links that Android opens in the app (invitation, password reset and email change) arrive as the router's location. `isAppLink` recognises the three paths, and `redirectForLink` maps them by session to the existing screens with the token in the query (`/aktivasi?token=`, `<akun>/undangan?token=`, `/atur-ulang-kata-sandi?token=`, `/konfirmasi-email-baru?token=`); while the session is loading the link route shows the loading screen. A signed-in user stays on their home for reset and email-change links, and an Owner or Admin for invitation links. The manifest's intent filter takes its host from the `API_BASE_URL` dart-define through the `appLinkHost` manifest placeholder in `android/app/build.gradle.kts`; the paste flows remain for links opened elsewhere.
+
+Activation and signed-in acceptance also share the invitation entry controls. They open the Android QR camera only from the scan action, using `mobile_scanner` with QR recognition. The scanner returns text to the invitation entry, which checks the configured API host and optional legacy hosts before requesting the existing invitation preview. Paste is explicit and only fills the editable field. Both screens retain manual token entry.
 
 ## 5. UI conventions
 

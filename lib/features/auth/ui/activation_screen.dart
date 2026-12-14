@@ -107,9 +107,13 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
       appBar: _activationAppBar(context),
       children: [
         if (_banner != null) ...[FormMessage(_banner!), formGap],
-        InvitationLinkField(controller: _link, error: _linkError),
-        formGap,
-        BusyButton(label: 'Lanjut', busy: _busy, onPressed: _checkLink),
+        InvitationLinkField(
+          controller: _link,
+          error: _linkError,
+          busy: _busy,
+          onContinue: _checkLink,
+          onScannedToken: _checkToken,
+        ),
       ],
     );
   }
