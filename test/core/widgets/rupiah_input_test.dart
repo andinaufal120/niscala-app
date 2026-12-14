@@ -48,6 +48,13 @@ void main() {
     );
   });
 
+  test('regroups after backspace at the end and keeps the caret there', () {
+    expect(
+      formatter.formatEditUpdate(_atEnd('12.345'), _atEnd('12.34')),
+      _atEnd('1.234'),
+    );
+  });
+
   test('regroups when a digit next to a separator is deleted', () {
     const before = TextEditingValue(
       text: '1.000.000',
