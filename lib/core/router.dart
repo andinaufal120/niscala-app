@@ -133,7 +133,8 @@ bool _isManagerScreen(String location) {
 }
 
 /// Where [location] must be redirected for the session, or null to stay.
-String? redirectFor(SessionState session, String location) {
+/// A null [location] means the router found no matching screen.
+String? redirectFor(SessionState session, String? location) {
   switch (session) {
     case SessionLoading():
       return location == _loading ? null : _loading;
@@ -142,6 +143,7 @@ String? redirectFor(SessionState session, String location) {
     case SignedIn(emailVerified: false):
       return location == _verifyEmail ? null : _verifyEmail;
     case SignedIn(:final role):
+      if (location == null) return _homeOf(role);
       if (role == UserRole.tenant) {
         final allowed =
             _tenantRoutes.contains(location) ||
@@ -545,7 +547,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: session,
     redirect: (context, state) => isAppLink(state.uri)
         ? redirectForLink(session.value, state.uri)
-        : redirectFor(session.value, state.uri.path),
+        : redirectFor(
+            session.value,
+            state.error == null ? state.uri.path : null,
+          ),
     routes: [
       GoRoute(
         path: _loading,
