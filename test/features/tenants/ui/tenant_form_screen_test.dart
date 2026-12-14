@@ -314,7 +314,10 @@ void main() {
     ) async {
       await _open(tester, _repo());
 
-      await typeInto(tester, _rent, 'a1b2.c3,');
+      await typeInto(tester, _rent, 'a1b2.c3');
+      expect(_text(tester, _rent), '123');
+
+      await typeInto(tester, _rent, '10,5');
 
       expect(_prefix(tester, _rent), 'Rp');
       expect(_text(tester, _rent), '123');

@@ -152,7 +152,9 @@ String _prefix(WidgetTester tester, String label) {
 
 void main() {
   group('add form', () {
-    testWidgets('groups a pasted rupiah rate and sends the integer', (tester) async {
+    testWidgets('groups a pasted rupiah rate and sends the integer', (
+      tester,
+    ) async {
       final repo = _repo();
       await _pumpAdd(tester, repo);
       await _fill(tester, rate: '1.000.000');
@@ -161,16 +163,21 @@ void main() {
       expect(repo.created.single.input.baseRate, 1000000);
     });
 
-    testWidgets('backspace preserves the intended digit and caret', (tester) async {
+    testWidgets('backspace preserves the intended digit and caret', (
+      tester,
+    ) async {
       await _pumpAdd(tester, _repo());
       await typeInto(tester, _rate, '1000000');
       final controller = labeledTextField(tester, _rate).controller!;
       expect(controller.text, '1.000.000');
       await tester.tap(fieldLabeled(_rate));
       await tester.pump();
-      tester.testTextInput.updateEditingValue(const TextEditingValue(
-        text: '1.00.000', selection: TextSelection.collapsed(offset: 4),
-      ));
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '1.00.000',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
       await tester.pump();
       expect(controller.text, '100.000');
       expect(controller.selection.baseOffset, 3);
@@ -218,7 +225,10 @@ void main() {
     testWidgets('the rate field accepts digits only', (tester) async {
       await _pumpAdd(tester, _repo());
 
-      await typeInto(tester, _rate, 'a1b2.c3,');
+      await typeInto(tester, _rate, 'a1b2.c3');
+      expect(_text(tester, _rate), '123');
+
+      await typeInto(tester, _rate, '10,5');
 
       expect(_text(tester, _rate), '123');
     });
