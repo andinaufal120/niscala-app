@@ -41,6 +41,31 @@ void main() {
     });
   }
 
+  for (final invalid in [
+    '−500',
+    '1e3',
+    '1E3',
+    '－500',
+    '﹣500',
+    '＋500',
+    '10٫5',
+  ]) {
+    test('rejects ambiguous pasted amount $invalid and keeps old input', () {
+      const previous = TextEditingValue(
+        text: '1.000.000',
+        selection: TextSelection(baseOffset: 0, extentOffset: 9),
+      );
+      final paste = _atEnd(invalid);
+
+      expect(
+        formatter.formatEditUpdate(TextEditingValue.empty, paste),
+        TextEditingValue.empty,
+      );
+      expect(formatter.formatEditUpdate(previous, paste), previous);
+      expect(parseRupiahInput(invalid), isNull);
+    });
+  }
+
   test('regroups when a digit is typed after an existing separator', () {
     expect(
       formatter.formatEditUpdate(_atEnd('12.345'), _atEnd('12.3456')),
