@@ -353,7 +353,10 @@ class _PropertyFormState extends ConsumerState<_PropertyForm> {
                 children: [
                   if (_banner != null) ...[FormMessage(_banner!), formGap],
                   if (!isEdit)
-                    PropertyQuotaNotice(limitRejected: _limitRejected),
+                    PropertyQuotaNotice(
+                      limitRejected: _limitRejected,
+                      navigationEnabled: !_busy,
+                    ),
                   LabeledField(
                     label: 'Nama properti',
                     required: true,

@@ -8,9 +8,14 @@ import 'package:niscala/features/subscription/data/subscription_repository.dart'
 /// property. A rejection from the save endpoint takes priority over the
 /// advisory count.
 class PropertyQuotaNotice extends ConsumerWidget {
-  const PropertyQuotaNotice({super.key, this.limitRejected = false});
+  const PropertyQuotaNotice({
+    super.key,
+    this.limitRejected = false,
+    this.navigationEnabled = true,
+  });
 
   final bool limitRejected;
+  final bool navigationEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +45,9 @@ class PropertyQuotaNotice extends ConsumerWidget {
           const Text('Batas properti paket Anda sudah tercapai.'),
         if (limitRejected || atLimit)
           TextButton(
-            onPressed: () => context.push<void>('/akun/langganan'),
+            onPressed: navigationEnabled
+                ? () => context.push<void>('/akun/langganan')
+                : null,
             child: const Text('Lihat Langganan'),
           ),
         formGap,
