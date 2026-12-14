@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:niscala/core/api/api_failure.dart';
+import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/features/managers/ui/installment_review_permission_tile.dart';
 import 'package:niscala/features/rent_bills/data/installment_repository.dart';
@@ -10,11 +15,17 @@ import 'package:niscala/features/rent_bills/ui/installment_request_queue_screen.
 import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
+import '../../../helpers/fakes.dart';
+import 'rent_bill_ui_helpers.dart' show jpegFile;
 
 const _billId = '6b6f1566-02bc-4d11-8ef7-cb4b4563c5a3';
 const _requestId = 'e70bd79d-936c-451c-8ad9-da47fb4b03cc';
 const _managerId = '7724bcc1-41fc-4c14-a3a6-ad42221312f8';
 const _propertyId = '9723f738-279a-4e7d-a598-712651a56f8c';
+const _recordedPaymentId = 'b9cbfdbf-692b-45a8-bfef-6ae5d75170c6';
+const _pendingPaymentId = '2fdb2e17-0606-47b4-ae25-d4ad2c81b645';
+const _networkMessage =
+    'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
 const _summary = <String, Object>{
   'paidAmount': 400000,
   'remainingAmount': 600000,
@@ -86,36 +97,60 @@ InstallmentRequestList _requests({
   'items': [if (hasRequest) _request(canDecide: canDecide, status: status)],
 })!;
 
-InstallmentPlan _plan() => InstallmentPlan.fromJson({
-  ..._summary,
-  'canUploadReceipt': true,
-  'canRecordCash': true,
-  'installments': [
-    {..._proposal[0], 'paidAmount': 400000, 'remainingAmount': 0},
-    {..._proposal[1], 'paidAmount': 0, 'remainingAmount': 600000},
-  ],
-  'payments': [
-    {
-      'id': 'b9cbfdbf-692b-45a8-bfef-6ae5d75170c6',
-      'amount': 400000,
-      'method': 'cash',
-      'status': 'recorded',
-      'receivedOn': '2026-12-05',
-      'reason': null,
-    },
-  ],
-})!;
+InstallmentPlan _plan({required bool pendingReceipt}) =>
+    InstallmentPlan.fromJson({
+      ..._summary,
+      'canUploadReceipt': true,
+      'canRecordCash': true,
+      'installments': [
+        {..._proposal[0], 'paidAmount': 400000, 'remainingAmount': 0},
+        {..._proposal[1], 'paidAmount': 0, 'remainingAmount': 600000},
+      ],
+      'payments': [
+        {
+          'id': _recordedPaymentId,
+          'amount': 400000,
+          'method': 'cash',
+          'status': 'recorded',
+          'receivedOn': '2026-12-05',
+          'reason': null,
+        },
+        if (pendingReceipt)
+          {
+            'id': _pendingPaymentId,
+            'amount': 200000,
+            'method': 'transfer',
+            'status': 'awaitingVerification',
+            'receivedOn': '2026-12-06',
+            'reason': null,
+          },
+      ],
+    })!;
 
 final class _Repository implements InstallmentRepository {
-  _Repository({required this.requestList, this.failRequests = false});
+  _Repository({
+    required this.requestList,
+    this.failRequests = false,
+    this.pendingReceipt = false,
+  });
 
   final InstallmentRequestList requestList;
+  final bool pendingReceipt;
+  final proposalScript = CallScript();
+  final uploadScript = CallScript();
+  final reasonScript = CallScript();
+  final proposals = <List<Installment>>[];
+  final uploads = <(String, int, String, Uint8List)>[];
+  final reasons = <(String, String, String, String)>[];
   bool failRequests;
+  int requestsCalls = 0;
+  int planCalls = 0;
   bool canDecide = true;
   final decisions = <(String, String, bool)>[];
 
   @override
   Future<InstallmentRequestList> requests(String billId) async {
+    requestsCalls++;
     expect(billId, _billId);
     if (failRequests) throw StateError('Unavailable');
     return requestList;
@@ -123,8 +158,51 @@ final class _Repository implements InstallmentRepository {
 
   @override
   Future<InstallmentPlan> plan(String billId) async {
+    planCalls++;
     expect(billId, _billId);
-    return _plan();
+    return _plan(pendingReceipt: pendingReceipt);
+  }
+
+  @override
+  Future<InstallmentRequest> propose(
+    String billId,
+    List<Installment> installments,
+  ) async {
+    expect(billId, _billId);
+    proposals.add(List.of(installments));
+    final failure = await proposalScript.next();
+    if (failure != null) throw failure;
+    return InstallmentRequest.fromJson(_request())!;
+  }
+
+  @override
+  Future<void> upload(
+    String billId,
+    int amount,
+    String filename,
+    Uint8List bytes,
+  ) async {
+    uploads.add((billId, amount, filename, bytes));
+    final failure = await uploadScript.next();
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<void> reject(String billId, String paymentId, String reason) async {
+    reasons.add(('Tolak bukti', billId, paymentId, reason));
+    final failure = await reasonScript.next();
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<void> voidPayment(
+    String billId,
+    String paymentId,
+    String reason,
+  ) async {
+    reasons.add(('Batalkan pembayaran', billId, paymentId, reason));
+    final failure = await reasonScript.next();
+    if (failure != null) throw failure;
   }
 
   @override
@@ -155,25 +233,65 @@ Future<void> _pump(
   WidgetTester tester, {
   required _Repository repository,
   required Widget child,
+  ImageChooser? imageChooser,
+  bool largeText = false,
 }) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [installmentRepositoryProvider.overrideWithValue(repository)],
-      child: MaterialApp(home: child),
-    ),
+  final app = ProviderScope(
+    overrides: [
+      installmentRepositoryProvider.overrideWithValue(repository),
+      if (imageChooser != null)
+        imageChooserProvider.overrideWithValue(imageChooser),
+    ],
+    child: MaterialApp(home: child),
+  );
+  if (largeText) {
+    await pumpAtLargeText(tester, app);
+  } else {
+    await tester.pumpWidget(app);
+  }
+  await tester.pumpAndSettle();
+}
+
+Finder _inDialog(Finder matching) =>
+    find.descendant(of: find.byType(AlertDialog), matching: matching);
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pickDate(WidgetTester tester, Finder field) async {
+  await _tap(tester, field);
+  final picker = find.byType(DatePickerDialog);
+  final initial = tester.widget<DatePickerDialog>(picker).initialDate!;
+  final localizations = MaterialLocalizations.of(tester.element(picker));
+  final day = find.descendant(
+    of: picker,
+    matching: find.text('${initial.day}'),
+  );
+  await tester.tap(day.first);
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(of: picker, matching: find.text(localizations.okButtonLabel)),
   );
   await tester.pumpAndSettle();
 }
 
-Widget _section({bool management = false, bool installment = false}) =>
-    Scaffold(
-      body: SingleChildScrollView(
-        child: InstallmentBillSection(
-          bill: _bill(installment: installment),
-          management: management,
-        ),
-      ),
-    );
+Widget _section({
+  bool management = false,
+  bool installment = false,
+  VoidCallback? onChanged,
+}) => Scaffold(
+  body: SingleChildScrollView(
+    child: InstallmentBillSection(
+      bill: _bill(installment: installment),
+      management: management,
+      onChanged: onChanged,
+    ),
+  ),
+);
 
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
@@ -310,6 +428,285 @@ void main() {
       expect(tester.takeException(), isNull);
       await expectMeetsA11yGuidelines(tester);
     });
+  });
+
+  group('dismissing while a request is pending', () {
+    testWidgets('a proposal can be dismissed and refreshes after success', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repository = _Repository(requestList: _requests(canSubmit: true))
+        ..proposalScript.gate = gate;
+      var changes = 0;
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(onChanged: () => changes++),
+      );
+      final requestCallsBefore = repository.requestsCalls;
+
+      await _tap(tester, find.text('Ajukan cicilan'));
+      final fields = _inDialog(find.byType(TextField));
+      await tester.enterText(fields.at(0), '400000');
+      await _pickDate(tester, fields.at(1));
+      await tester.enterText(fields.at(2), '600000');
+      await _pickDate(tester, fields.at(3));
+      final submit = _inDialog(find.text('Kirim usulan'));
+      await tester.tap(submit);
+      await tester.pump();
+      expect(repository.proposals, hasLength(1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(_inDialog(find.text('Kembali')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(AlertDialog), findsNothing);
+      final action = find.text('Ajukan cicilan');
+      final actionButton = find.ancestor(
+        of: action,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton,
+        ),
+      );
+      expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+      await tester.tap(action);
+      await tester.pump();
+      expect(repository.proposals, hasLength(1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(changes, 1);
+      expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('an upload can be dismissed and refreshes after success', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repository = _Repository(requestList: _requests())
+        ..uploadScript.gate = gate;
+      final receipt = jpegFile(name: 'bukti-cicilan.jpg');
+      final chooser = FakeImageChooser()..queue.add(receipt);
+      var changes = 0;
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(installment: true, onChanged: () => changes++),
+        imageChooser: chooser,
+      );
+      final requestCallsBefore = repository.requestsCalls;
+      final planCallsBefore = repository.planCalls;
+
+      await _tap(tester, find.text('Unggah bukti cicilan'));
+      await tester.enterText(_inDialog(find.byType(TextField)), '250000');
+      await _tap(tester, _inDialog(find.text('Pilih dari galeri')));
+      final submit = _inDialog(find.text('Unggah'));
+      await tester.tap(submit);
+      await tester.pump();
+      expect(repository.uploads, hasLength(1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(_inDialog(find.text('Kembali')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(AlertDialog), findsNothing);
+      final action = find.text('Unggah bukti cicilan');
+      final actionButton = find.ancestor(
+        of: action,
+        matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+      );
+      expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+      await tester.tap(action);
+      await tester.pump();
+      expect(repository.uploads, hasLength(1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(changes, 1);
+      expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+      expect(repository.planCalls, greaterThan(planCallsBefore));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    for (final (action, paymentId, pendingReceipt, useSystemBack) in [
+      ('Tolak bukti', _pendingPaymentId, true, true),
+      ('Batalkan pembayaran', _recordedPaymentId, false, false),
+    ]) {
+      testWidgets('$action can be dismissed while pending and refreshes on success', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        final repository = _Repository(
+          requestList: _requests(),
+          pendingReceipt: pendingReceipt,
+        )..reasonScript.gate = gate;
+        var changes = 0;
+        await _pump(
+          tester,
+          repository: repository,
+          child: _section(
+            management: true,
+            installment: true,
+            onChanged: () => changes++,
+          ),
+        );
+        final requestCallsBefore = repository.requestsCalls;
+        final planCallsBefore = repository.planCalls;
+
+        await _tap(tester, find.text(action));
+        const reason = 'Pencatatan perlu dikoreksi sesuai bukti yang ada.';
+        await tester.enterText(_inDialog(find.byType(TextField)), reason);
+        final submit = _inDialog(find.text('Konfirmasi'));
+        await tester.tap(submit);
+        await tester.pump();
+        expect(repository.reasons, [(action, _billId, paymentId, reason)]);
+        expect(find.byType(AlertDialog), findsOneWidget);
+
+        if (useSystemBack) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(_inDialog(find.text('Kembali')));
+        }
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(AlertDialog), findsNothing);
+        final actionFinder = find.text(action);
+        final actionButton = find.ancestor(
+          of: actionFinder,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ButtonStyleButton,
+          ),
+        );
+        expect(tester.widget<ButtonStyleButton>(actionButton).onPressed, isNull);
+        await tester.tap(actionFinder);
+        await tester.pump();
+        expect(repository.reasons, hasLength(1));
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(changes, 1);
+        expect(repository.requestsCalls, greaterThan(requestCallsBefore));
+        expect(repository.planCalls, greaterThan(planCallsBefore));
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+    }
+  });
+
+  group('payment draft recovery', () {
+    testWidgets('transfer failure keeps the amount and selected receipt', (
+      tester,
+    ) async {
+      final repository = _Repository(requestList: _requests())
+        ..uploadScript.queue.add(const ApiFailure.network());
+      final receipt = jpegFile(name: 'bukti-cicilan.jpg');
+      final chooser = FakeImageChooser()..queue.add(receipt);
+      var changes = 0;
+      await _pump(
+        tester,
+        repository: repository,
+        child: _section(installment: true, onChanged: () => changes++),
+        imageChooser: chooser,
+        largeText: true,
+      );
+
+      await _tap(tester, find.text('Unggah bukti cicilan'));
+      final amount = _inDialog(find.byType(TextField));
+      await tester.enterText(amount, '250000');
+      await _tap(tester, _inDialog(find.text('Pilih dari galeri')));
+      final submit = _inDialog(find.text('Unggah'));
+      await _tap(tester, submit);
+      await tester.pump(const Duration(seconds: 6));
+
+      expect(repository.uploads, hasLength(1));
+      expect(changes, 0);
+      expect(tester.widget<TextField>(amount).controller!.text, '250000');
+      expect(_inDialog(find.text(receipt.name)), findsOneWidget);
+      expect(_inDialog(find.text(_networkMessage)), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+
+      final gate = Completer<void>();
+      repository.uploadScript.gate = gate;
+      await tester.tap(submit);
+      await tester.pump();
+      expect(repository.uploads, hasLength(2));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(changes, 0);
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      for (final (billId, amount, filename, bytes) in repository.uploads) {
+        expect((billId, amount, filename), (_billId, 250000, receipt.name));
+        expect(bytes, orderedEquals(receipt.bytes));
+      }
+      expect(chooser.requested, [ImageOrigin.gallery]);
+      expect(changes, 1);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      await _tap(tester, find.text('Unggah bukti cicilan'));
+      expect(tester.widget<TextField>(amount).controller!.text, isEmpty);
+      expect(_inDialog(find.text(receipt.name)), findsNothing);
+    });
+
+    for (final (action, paymentId, failure, message) in [
+      (
+        'Tolak bukti',
+        _pendingPaymentId,
+        const ApiFailure(code: 'FORBIDDEN', statusCode: 403),
+        'Anda tidak memiliki akses untuk tindakan ini.',
+      ),
+      (
+        'Batalkan pembayaran',
+        _recordedPaymentId,
+        const ApiFailure.network(),
+        _networkMessage,
+      ),
+    ]) {
+      testWidgets('$action retains the reason after a failed save', (
+        tester,
+      ) async {
+        final repository = _Repository(
+          requestList: _requests(),
+          pendingReceipt: action == 'Tolak bukti',
+        )..reasonScript.queue.add(failure);
+        var changes = 0;
+        await _pump(
+          tester,
+          repository: repository,
+          child: _section(
+            management: true,
+            installment: true,
+            onChanged: () => changes++,
+          ),
+        );
+
+        await _tap(tester, find.text(action));
+        const reason = 'Pencatatan perlu dikoreksi sesuai bukti yang ada.';
+        final field = _inDialog(find.byType(TextField));
+        await tester.enterText(field, reason);
+        final submit = _inDialog(find.text('Konfirmasi'));
+        await _tap(tester, submit);
+        await tester.pump(const Duration(seconds: 6));
+
+        expect(repository.reasons, [(action, _billId, paymentId, reason)]);
+        expect(changes, 0);
+        expect(tester.widget<TextField>(field).controller!.text, reason);
+        expect(_inDialog(find.text(message)), findsOneWidget);
+        await expectMeetsA11yGuidelines(tester);
+
+        await _tap(tester, submit);
+
+        expect(repository.reasons, [
+          (action, _billId, paymentId, reason),
+          (action, _billId, paymentId, reason),
+        ]);
+        expect(changes, 1);
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+    }
   });
 
   testWidgets('a request loading error offers the shared retry action', (

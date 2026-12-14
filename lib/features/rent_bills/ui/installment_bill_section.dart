@@ -95,6 +95,17 @@ class _InstallmentBillSectionState
     }
   }
 
+  Future<void> _saveFromDialog(Future<void> Function() action) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await action();
+      if (mounted) _refreshAfterSave();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   void _refreshAfterSave() {
     ref.invalidate(installmentRequestsProvider(_billId));
     ref.invalidate(installmentPlanProvider(_billId));
@@ -110,7 +121,7 @@ class _InstallmentBillSectionState
       builder: (_) => _ProposalDialog(
         amount: widget.bill.amount,
         installments: previous?.installments,
-        onSubmit: (installments) async {
+        onSubmit: (installments) => _saveFromDialog(() async {
           if (previous == null) {
             await repository.propose(billId, installments);
           } else {
@@ -121,13 +132,11 @@ class _InstallmentBillSectionState
               installments,
             );
           }
-        },
+        }),
       ),
     );
     if (!mounted) return;
-    if (saved == true) {
-      _refreshAfterSave();
-    } else if (previous != null) {
+    if (saved != true && previous != null) {
       ref.invalidate(installmentRequestsProvider(billId));
     }
   }
@@ -186,44 +195,47 @@ class _InstallmentBillSectionState
   }
 
   Future<void> _upload() async {
-    final input = await showDialog<_PaymentInput>(
+    final repository = _repository;
+    final billId = _billId;
+    await showDialog<bool>(
       context: context,
-      builder: (_) => _PaymentDialog(bank: widget.bill.bankAccount),
-    );
-    if (!mounted || input == null) return;
-    final image = input.image;
-    await _save(
-      () => _repository.upload(_billId, input.amount, image.name, image.bytes),
+      builder: (_) => _PaymentDialog(
+        bank: widget.bill.bankAccount,
+        onUploadSubmit: (amount, image) => _saveFromDialog(
+          () => repository.upload(billId, amount, image.name, image.bytes),
+        ),
+      ),
     );
   }
 
   Future<void> _cash() async {
     final repository = _repository;
     final billId = _billId;
-    final saved = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (_) => _PaymentDialog(
-        onCashSubmit: (amount, date) => repository.cash(billId, amount, date),
+        onCashSubmit: (amount, date) =>
+            _saveFromDialog(() => repository.cash(billId, amount, date)),
       ),
     );
-    if (mounted && saved == true) _refreshAfterSave();
   }
 
   Future<void> _paymentReason(
     InstallmentPayment payment, {
     required bool voidPayment,
   }) async {
-    final reason = await showDialog<String>(
+    final repository = _repository;
+    final billId = _billId;
+    await showDialog<bool>(
       context: context,
       builder: (_) => _ReasonDialog(
         title: voidPayment ? 'Batalkan pembayaran' : 'Tolak bukti cicilan',
+        onSubmit: (reason) => _saveFromDialog(
+          () => voidPayment
+              ? repository.voidPayment(billId, payment.id, reason)
+              : repository.reject(billId, payment.id, reason),
+        ),
       ),
-    );
-    if (!mounted || reason == null) return;
-    await _save(
-      () => voidPayment
-          ? _repository.voidPayment(_billId, payment.id, reason)
-          : _repository.reject(_billId, payment.id, reason),
     );
   }
 
@@ -492,9 +504,7 @@ class _InstallmentDateField extends StatelessWidget {
       label: label,
       required: true,
       child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.enter): ?onTap,
-        },
+        bindings: {const SingleActivator(LogicalKeyboardKey.enter): ?onTap},
         child: Semantics(
           button: true,
           hint: row,
@@ -591,7 +601,9 @@ class _ProposalDialogState extends State<_ProposalDialog> {
     });
     try {
       await widget.onSubmit(installments);
-      if (mounted) Navigator.pop(context, true);
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        Navigator.pop(context, true);
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -603,97 +615,88 @@ class _ProposalDialogState extends State<_ProposalDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_saving,
-    child: AlertDialog(
-      scrollable: true,
-      title: Text(
-        widget.installments == null ? 'Ajukan cicilan' : 'Ubah usulan',
-      ),
-      content: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_error case final error?) ...[
-              FormMessage(error, key: _errorKey),
-              formGap,
-            ],
-            Text('Total tagihan: ${formatRupiah(widget.amount)}'),
-            for (final (index, draft) in _drafts.indexed)
-              Padding(
-                key: ObjectKey(draft),
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text('Cicilan ${index + 1}'),
-                    ),
-                    LabeledField(
-                      label: 'Jumlah (rupiah)',
-                      required: true,
-                      child: TextFormField(
-                        controller: draft.amount,
-                        enabled: !_saving,
-                        keyboardType: TextInputType.number,
-                        validator: _validateAmount,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _InstallmentDateField(
-                      label: 'Tanggal jatuh tempo',
-                      controller: draft.dateText,
-                      date: draft.date,
-                      enabled: !_saving,
-                      row: 'Cicilan ${index + 1}',
-                      onPicked: (date) => setState(() => draft.date = date),
-                    ),
-                    if (_drafts.length > 2)
-                      TextButton(
-                        onPressed: _saving
-                            ? null
-                            : () => setState(
-                                () => _removed.add(_drafts.removeAt(index)),
-                              ),
-                        child: Text('Hapus cicilan ${index + 1}'),
-                      ),
-                  ],
-                ),
-              ),
-            TextButton(
-              onPressed: _saving
-                  ? null
-                  : () => setState(() => _drafts.add(_DraftInstallment())),
-              child: const Text('Tambah cicilan'),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Kembali'),
-        ),
-        BusyButton(label: 'Kirim usulan', busy: _saving, onPressed: _submit),
-      ],
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(
+      widget.installments == null ? 'Ajukan cicilan' : 'Ubah usulan',
     ),
+    content: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error case final error?) ...[
+            FormMessage(error, key: _errorKey),
+            formGap,
+          ],
+          Text('Total tagihan: ${formatRupiah(widget.amount)}'),
+          for (final (index, draft) in _drafts.indexed)
+            Padding(
+              key: ObjectKey(draft),
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text('Cicilan ${index + 1}'),
+                  ),
+                  LabeledField(
+                    label: 'Jumlah (rupiah)',
+                    required: true,
+                    child: TextFormField(
+                      controller: draft.amount,
+                      enabled: !_saving,
+                      keyboardType: TextInputType.number,
+                      validator: _validateAmount,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _InstallmentDateField(
+                    label: 'Tanggal jatuh tempo',
+                    controller: draft.dateText,
+                    date: draft.date,
+                    enabled: !_saving,
+                    row: 'Cicilan ${index + 1}',
+                    onPicked: (date) => setState(() => draft.date = date),
+                  ),
+                  if (_drafts.length > 2)
+                    TextButton(
+                      onPressed: _saving
+                          ? null
+                          : () => setState(
+                              () => _removed.add(_drafts.removeAt(index)),
+                            ),
+                      child: Text('Hapus cicilan ${index + 1}'),
+                    ),
+                ],
+              ),
+            ),
+          TextButton(
+            onPressed: _saving
+                ? null
+                : () => setState(() => _drafts.add(_DraftInstallment())),
+            child: const Text('Tambah cicilan'),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Kembali'),
+      ),
+      BusyButton(label: 'Kirim usulan', busy: _saving, onPressed: _submit),
+    ],
   );
 }
 
-class _PaymentInput {
-  const _PaymentInput(this.amount, this.image);
-
-  final int amount;
-  final PickedImage image;
-}
-
 class _PaymentDialog extends ConsumerStatefulWidget {
-  const _PaymentDialog({this.onCashSubmit, this.bank});
+  const _PaymentDialog({this.onCashSubmit, this.onUploadSubmit, this.bank});
 
   final Future<void> Function(int, DateTime)? onCashSubmit;
+  final Future<void> Function(int, PickedImage)? onUploadSubmit;
   final BankAccount? bank;
 
   bool get cash => onCashSubmit != null;
@@ -750,7 +753,9 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       });
       try {
         await submit(amount, _date);
-        if (mounted) Navigator.pop(context, true);
+        if (mounted && ModalRoute.isCurrentOf(context) == true) {
+          Navigator.pop(context, true);
+        }
       } on Object catch (error) {
         if (!mounted) return;
         final message = errorMessageFor(error);
@@ -772,87 +777,102 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       setState(() => _imageError ??= 'Pilih foto bukti transfer.');
       return;
     }
-    Navigator.pop(context, _PaymentInput(amount, image));
+    setState(() {
+      _saving = true;
+      _error = null;
+      _imageError = null;
+    });
+    try {
+      await widget.onUploadSubmit!(amount, image);
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        Navigator.pop(context, true);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = errorMessageFor(error);
+      });
+      _revealDialogError(_errorKey);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_saving,
-    child: AlertDialog(
-      scrollable: true,
-      title: Text(widget.cash ? 'Catat tunai' : 'Unggah bukti cicilan'),
-      content: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_error case final error?) ...[
-              FormMessage(error, key: _errorKey),
-              formGap,
-            ],
-            if (widget.bank case final bank?) ...[
-              Text(bank.bankName),
-              SelectableText(bank.accountNumber),
-              Text(bank.accountHolderName),
-            ],
-            LabeledField(
-              label: 'Jumlah (rupiah)',
-              required: true,
-              child: TextFormField(
-                controller: _amount,
-                enabled: !_saving,
-                keyboardType: TextInputType.number,
-                validator: _validateAmount,
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (widget.cash)
-              _InstallmentDateField(
-                label: 'Tanggal diterima',
-                controller: _dateText,
-                date: _date,
-                enabled: !_saving,
-                error: _dateError,
-                onPicked: (date) => setState(() {
-                  _date = date;
-                  _dateError = null;
-                }),
-              )
-            else ...[
-              OutlinedButton(
-                onPressed: () => _choose(ImageOrigin.camera),
-                child: const Text('Ambil foto'),
-              ),
-              OutlinedButton(
-                onPressed: () => _choose(ImageOrigin.gallery),
-                child: const Text('Pilih dari galeri'),
-              ),
-              if (_image case final image?) Text(image.name),
-              if (_imageError case final error?) Text(error),
-            ],
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(widget.cash ? 'Catat tunai' : 'Unggah bukti cicilan'),
+    content: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error case final error?) ...[
+            FormMessage(error, key: _errorKey),
+            formGap,
           ],
-        ),
+          if (widget.bank case final bank?) ...[
+            Text(bank.bankName),
+            SelectableText(bank.accountNumber),
+            Text(bank.accountHolderName),
+          ],
+          LabeledField(
+            label: 'Jumlah (rupiah)',
+            required: true,
+            child: TextFormField(
+              controller: _amount,
+              enabled: !_saving,
+              keyboardType: TextInputType.number,
+              validator: _validateAmount,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (widget.cash)
+            _InstallmentDateField(
+              label: 'Tanggal diterima',
+              controller: _dateText,
+              date: _date,
+              enabled: !_saving,
+              error: _dateError,
+              onPicked: (date) => setState(() {
+                _date = date;
+                _dateError = null;
+              }),
+            )
+          else ...[
+            OutlinedButton(
+              onPressed: _saving ? null : () => _choose(ImageOrigin.camera),
+              child: const Text('Ambil foto'),
+            ),
+            OutlinedButton(
+              onPressed: _saving ? null : () => _choose(ImageOrigin.gallery),
+              child: const Text('Pilih dari galeri'),
+            ),
+            if (_image case final image?) Text(image.name),
+            if (_imageError case final error?) Text(error),
+          ],
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Kembali'),
-        ),
-        BusyButton(
-          label: widget.cash ? 'Simpan' : 'Unggah',
-          busy: _saving,
-          onPressed: _submit,
-        ),
-      ],
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Kembali'),
+      ),
+      BusyButton(
+        label: widget.cash ? 'Simpan' : 'Unggah',
+        busy: _saving,
+        onPressed: _submit,
+      ),
+    ],
   );
 }
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.title});
+  const _ReasonDialog({required this.title, required this.onSubmit});
 
   final String title;
+  final Future<void> Function(String) onSubmit;
 
   @override
   State<_ReasonDialog> createState() => _ReasonDialogState();
@@ -861,11 +881,36 @@ class _ReasonDialog extends StatefulWidget {
 class _ReasonDialogState extends State<_ReasonDialog> {
   final _form = GlobalKey<FormState>();
   final _reason = TextEditingController();
+  final _errorKey = GlobalKey();
+  var _saving = false;
+  String? _error;
 
   @override
   void dispose() {
     _reason.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    final reason = _reason.text.trim();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(reason);
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        Navigator.pop(context, true);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = errorMessageFor(error);
+      });
+      _revealDialogError(_errorKey);
+    }
   }
 
   @override
@@ -874,16 +919,27 @@ class _ReasonDialogState extends State<_ReasonDialog> {
     title: Text(widget.title),
     content: Form(
       key: _form,
-      child: LabeledField(
-        label: 'Alasan',
-        required: true,
-        child: TextFormField(
-          controller: _reason,
-          minLines: 2,
-          maxLines: 4,
-          validator: (value) =>
-              (value?.trim().isEmpty ?? true) ? 'Masukkan alasan.' : null,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error case final error?) ...[
+            FormMessage(error, key: _errorKey),
+            formGap,
+          ],
+          LabeledField(
+            label: 'Alasan',
+            required: true,
+            child: TextFormField(
+              controller: _reason,
+              enabled: !_saving,
+              minLines: 2,
+              maxLines: 4,
+              validator: (value) =>
+                  (value?.trim().isEmpty ?? true) ? 'Masukkan alasan.' : null,
+            ),
+          ),
+        ],
       ),
     ),
     actions: [
@@ -891,14 +947,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Kembali'),
       ),
-      FilledButton(
-        onPressed: () {
-          if (_form.currentState!.validate()) {
-            Navigator.pop(context, _reason.text.trim());
-          }
-        },
-        child: const Text('Konfirmasi'),
-      ),
+      BusyButton(label: 'Konfirmasi', busy: _saving, onPressed: _submit),
     ],
   );
 }
