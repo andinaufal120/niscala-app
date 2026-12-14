@@ -159,6 +159,7 @@ ThemeData buildTheme() {
       focusedErrorBorder: _outline(NiscalaColors.danger, 2),
       helperStyle: _style(12, FontWeight.w400, NiscalaColors.textMuted),
       errorStyle: _style(12, FontWeight.w600, NiscalaColors.danger),
+      errorMaxLines: 10,
     ),
     cardTheme: CardThemeData(
       color: NiscalaColors.surface,

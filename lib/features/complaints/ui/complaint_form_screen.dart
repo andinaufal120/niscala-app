@@ -42,6 +42,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   final _description = TextEditingController();
 
   var _busy = false;
+  ComplaintUrgency? _urgency;
   String? _descriptionError;
 
   /// The room picked when the tenant has several leases. Null until chosen.
@@ -81,9 +82,9 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
     final text = _description.text.trim();
     final descriptionError = text.isEmpty
         ? _required
-        : text.length < _minLength
+        : text.runes.length < _minLength
         ? _tooShort
-        : text.length > _maxLength
+        : text.runes.length > _maxLength
         ? _tooLong
         : null;
     final roomId = leases.length == 1 ? leases.single.room.id : _roomId;
@@ -101,7 +102,11 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
     final repository = ref.read(complaintRepositoryProvider);
     final Complaint complaint;
     try {
-      complaint = await repository.submit(description, roomId);
+      complaint = await repository.submit(
+        description,
+        roomId,
+        tenantUrgency: _urgency,
+      );
     } on ApiFailure catch (failure) {
       if (mounted) _showFailure(failure);
       return;
@@ -180,12 +185,19 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                   helper: _helper,
                   child: TextField(
                     controller: _description,
+                    onChanged: (_) => setState(() {}),
                     keyboardType: TextInputType.multiline,
                     textCapitalization: TextCapitalization.sentences,
                     minLines: 4,
                     maxLines: null,
                     decoration: InputDecoration(errorText: _descriptionError),
                   ),
+                ),
+                Text('${_description.text.trim().runes.length} / 2000 karakter'),
+                formGap,
+                TenantUrgencyField(
+                  value: _urgency,
+                  onChanged: (value) => setState(() => _urgency = value),
                 ),
                 formGap,
                 _photoField(Theme.of(context)),
@@ -212,6 +224,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Foto (opsional)', style: theme.textTheme.titleSmall),
+        const Text('JPG atau PNG, maksimal 5 MB.'),
         const SizedBox(height: 6),
         if (photo != null) ...[
           SizedBox(

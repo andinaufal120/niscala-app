@@ -18,7 +18,7 @@ class ComplaintsApi {
 
   /// Change Complaint Status
   ///
-  /// Move a complaint to its next status, optionally with a handling note.
+  /// Advance, resolve directly or reopen a complaint.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -55,7 +55,7 @@ class ComplaintsApi {
 
   /// Change Complaint Status
   ///
-  /// Move a complaint to its next status, optionally with a handling note.
+  /// Advance, resolve directly or reopen a complaint.
   ///
   /// Parameters:
   ///
@@ -181,6 +181,67 @@ class ComplaintsApi {
   /// * [ComplaintInput] complaintInput (required):
   Future<Complaint?> createComplaint(ComplaintInput complaintInput,) async {
     final response = await createComplaintWithHttpInfo(complaintInput,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Complaint',) as Complaint;
+    
+    }
+    return null;
+  }
+
+  /// Edit Complaint
+  ///
+  /// Correct the submitting tenant's complaint while it is new.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] complaintId (required):
+  ///
+  /// * [ComplaintEditInput] complaintEditInput (required):
+  Future<Response> editComplaintWithHttpInfo(String complaintId, ComplaintEditInput complaintEditInput,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/complaints/{complaintId}'
+      .replaceAll('{complaintId}', complaintId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = complaintEditInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Edit Complaint
+  ///
+  /// Correct the submitting tenant's complaint while it is new.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] complaintId (required):
+  ///
+  /// * [ComplaintEditInput] complaintEditInput (required):
+  Future<Complaint?> editComplaint(String complaintId, ComplaintEditInput complaintEditInput,) async {
+    final response = await editComplaintWithHttpInfo(complaintId, complaintEditInput,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -350,10 +411,18 @@ class ComplaintsApi {
 
   /// List Complaints
   ///
-  /// List the caller's complaints: a tenant's own, or those on accessible properties.
+  /// List the caller's complaints, with optional property, triage and status filters.
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> listComplaintsWithHttpInfo() async {
+  ///
+  /// Parameters:
+  ///
+  /// * [String] propertyId:
+  ///
+  /// * [ComplaintUrgency] urgency:
+  ///
+  /// * [ComplaintStatusFilter] status:
+  Future<Response> listComplaintsWithHttpInfo({ String? propertyId, ComplaintUrgency? urgency, ComplaintStatusFilter? status, }) async {
     // ignore: prefer_const_declarations
     final path = r'/complaints';
 
@@ -363,6 +432,16 @@ class ComplaintsApi {
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
+
+    if (propertyId != null) {
+      queryParams.addAll(_queryParams('', 'propertyId', propertyId));
+    }
+    if (urgency != null) {
+      queryParams.addAll(_queryParams('', 'urgency', urgency));
+    }
+    if (status != null) {
+      queryParams.addAll(_queryParams('', 'status', status));
+    }
 
     const contentTypes = <String>[];
 
@@ -380,9 +459,17 @@ class ComplaintsApi {
 
   /// List Complaints
   ///
-  /// List the caller's complaints: a tenant's own, or those on accessible properties.
-  Future<ComplaintList?> listComplaints() async {
-    final response = await listComplaintsWithHttpInfo();
+  /// List the caller's complaints, with optional property, triage and status filters.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] propertyId:
+  ///
+  /// * [ComplaintUrgency] urgency:
+  ///
+  /// * [ComplaintStatusFilter] status:
+  Future<ComplaintList?> listComplaints({ String? propertyId, ComplaintUrgency? urgency, ComplaintStatusFilter? status, }) async {
+    final response = await listComplaintsWithHttpInfo( propertyId: propertyId, urgency: urgency, status: status, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -454,6 +541,63 @@ class ComplaintsApi {
   /// * [MultipartFile] file (required):
   Future<Complaint?> uploadComplaintPhoto(String complaintId, MultipartFile file,) async {
     final response = await uploadComplaintPhotoWithHttpInfo(complaintId, file,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Complaint',) as Complaint;
+    
+    }
+    return null;
+  }
+
+  /// Withdraw Complaint
+  ///
+  /// Withdraw the submitting tenant's complaint while it is new.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] complaintId (required):
+  Future<Response> withdrawComplaintWithHttpInfo(String complaintId,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/complaints/{complaintId}/withdrawals'
+      .replaceAll('{complaintId}', complaintId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Withdraw Complaint
+  ///
+  /// Withdraw the submitting tenant's complaint while it is new.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] complaintId (required):
+  Future<Complaint?> withdrawComplaint(String complaintId,) async {
+    final response = await withdrawComplaintWithHttpInfo(complaintId,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

@@ -37,8 +37,10 @@ const _addContact = 'Tambah Kontak Darurat';
 const _save = 'Simpan Penyewa';
 
 const _phoneHelper =
-    'Nomor ponsel Indonesia, diawali 08 atau 628. Contoh: 0812-5520-4471.';
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+    'Nomor ponsel Indonesia dengan awalan 08, 628, atau +628. '
+    'Contoh: +62 812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _contactsHelper =
     'Isi 2 sampai 4 kontak, atau kosongkan agar penyewa melengkapinya saat '
     'aktivasi.';
@@ -314,7 +316,10 @@ void main() {
     ) async {
       await _open(tester, _repo());
 
-      await typeInto(tester, _rent, 'a1b2.c3,');
+      await typeInto(tester, _rent, 'a1b2c3');
+      expect(_text(tester, _rent), '123');
+
+      await typeInto(tester, _rent, '10,5');
 
       expect(_prefix(tester, _rent), 'Rp');
       expect(_text(tester, _rent), '123');
@@ -491,6 +496,16 @@ void main() {
   });
 
   group('rent pre-fill', () {
+    testWidgets('groups rent and submits its numeric amount', (tester) async {
+      final repo = _repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      await typeInto(tester, _rent, '1000000');
+      expect(_text(tester, _rent), '1.000.000');
+      await _submit(tester);
+      expect(repo.created.single.input.lease?.rent, 1000000);
+    });
+
     testWidgets('is empty while no room is chosen', (tester) async {
       await _open(tester, _repo());
 
@@ -504,13 +519,13 @@ void main() {
 
       await choose(tester, _room, 'Kamar 09');
 
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
     });
 
     testWidgets('a preselected room fills the rent at once', (tester) async {
       await _open(tester, _repo(), query: '?kamar=r3');
 
-      expect(_text(tester, _rent), '900000');
+      expect(_text(tester, _rent), '900.000');
     });
 
     testWidgets('changing the room updates an untouched rent', (tester) async {
@@ -519,7 +534,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 10');
 
-      expect(_text(tester, _rent), '900000');
+      expect(_text(tester, _rent), '900.000');
     });
 
     for (final entry in {
@@ -557,7 +572,7 @@ void main() {
 
       await choose(tester, _cycle, 'Bulanan');
 
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
     });
 
     testWidgets('a typed rent is kept when the room changes', (tester) async {
@@ -567,7 +582,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 10');
 
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
     });
 
     testWidgets('a typed rent is kept when the cycle changes', (tester) async {
@@ -575,10 +590,10 @@ void main() {
       await typeInto(tester, _rent, '700000');
 
       await choose(tester, _cycle, '3 Bulan');
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
 
       await choose(tester, _cycle, 'Bulanan');
-      expect(_text(tester, _rent), '700000');
+      expect(_text(tester, _rent), '700.000');
     });
 
     testWidgets('a rent typed before choosing a room is kept', (tester) async {
@@ -587,7 +602,7 @@ void main() {
 
       await choose(tester, _room, 'Kamar 09');
 
-      expect(_text(tester, _rent), '500000');
+      expect(_text(tester, _rent), '500.000');
     });
 
     testWidgets('a rent the user cleared is not filled in again', (
@@ -1053,7 +1068,7 @@ void main() {
       'too long with 08': '08${'1' * 12}',
       'too short with 628': '628${'1' * 7}',
       'too long with 628': '628${'1' * 12}',
-      'a plus sign': '+6281255204471',
+      'a foreign country prefix': '+6381255204471',
       'another prefix': '0712${'3' * 8}',
       'a landline prefix': '021${'3' * 8}',
       'a letter inside': '0812552044a1',
@@ -1082,6 +1097,7 @@ void main() {
       'spaces': '0812 5520 4471',
       'spaces and dashes': '0812 - 5520 4471',
       '628 and dashes': '62-812-5520-4471',
+      'an international prefix with separators': '+62 812-5520 4471',
     };
     for (final entry in validPhones.entries) {
       testWidgets('accepts a phone with ${entry.key}', (tester) async {
@@ -1092,6 +1108,7 @@ void main() {
         await _submit(tester);
 
         expect(repo.created, hasLength(1));
+        expect(repo.created.single.input.phone, entry.value);
       });
     }
 
@@ -1173,7 +1190,7 @@ void main() {
       expect(_text(tester, _phone), '0812-5520-4471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '4');
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
       expect(labeledTextAt(tester, _contactName, 1), 'Kontak 2');
     });
 
@@ -1420,7 +1437,7 @@ void main() {
         0,
         name: '  Siti Rahma ',
         relation: ' Ibu ',
-        phone: ' 081355512345 ',
+        phone: ' +62 813-5551 2345 ',
       );
       await _fillBlock(
         tester,
@@ -1436,7 +1453,7 @@ void main() {
         EmergencyContact(
           name: 'Siti Rahma',
           relationship: 'Ibu',
-          phone: '081355512345',
+          phone: '+62 813-5551 2345',
         ),
         EmergencyContact(
           name: 'Joko',
@@ -1735,7 +1752,7 @@ void main() {
       expect(_text(tester, _phone), '0812-5520-4471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '3');
-      expect(_text(tester, _rent), '650000');
+      expect(_text(tester, _rent), '650.000');
       expect(_text(tester, _start), formatDate(_day(5)));
       expect(labeledTextAt(tester, _contactName, 1), 'Kontak 2');
     });
@@ -1810,7 +1827,7 @@ void main() {
         expect(_text(tester, _name), 'Rina Putri');
         expect(_text(tester, _phone), '0812-5520-4471');
         expect(_text(tester, _occupation), 'Mahasiswa');
-        expect(_text(tester, _rent), '650000');
+        expect(_text(tester, _rent), '650.000');
       });
     }
 

@@ -72,6 +72,16 @@ void main() {
       expectTargetSize(tester, photoTileText);
     });
 
+    testWidgets('shows the 5 MB limit before choosing a photo', (tester) async {
+      final s = _setup();
+      await _open(tester, s);
+
+      expect(find.textContaining('5 MB'), findsOneWidget);
+      expect(s.picker.requested, isEmpty);
+      expect(find.text(cameraChoice), findsNothing);
+      expect(find.text(galleryChoice), findsNothing);
+    });
+
     testWidgets('starts without a preview, a remove action or an error', (
       tester,
     ) async {

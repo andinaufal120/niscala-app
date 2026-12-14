@@ -18,7 +18,8 @@ import 'package:niscala/features/tenants/ui/emergency_contact_fields.dart';
 import 'package:niscala_api/api.dart';
 
 const _phoneHelper =
-    'Nomor ponsel Indonesia, diawali 08 atau 628. Contoh: 0812-5520-4471.';
+    'Nomor ponsel Indonesia dengan awalan 08, 628, atau +628. '
+    'Contoh: +62 812-5520-4471.';
 const _group = 'Properti yang ditugaskan (wajib)';
 const _nameRequired = 'Nama wajib diisi.';
 const _phoneRequired = 'Nomor telepon wajib diisi.';

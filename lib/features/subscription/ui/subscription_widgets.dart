@@ -12,6 +12,7 @@ class CurrentStatus extends StatelessWidget {
   const CurrentStatus({
     super.key,
     required this.subscription,
+    required this.currentPlan,
     required this.cancelling,
     required this.onCancelDowngrade,
     required this.onPay,
@@ -19,6 +20,7 @@ class CurrentStatus extends StatelessWidget {
   });
 
   final Subscription subscription;
+  final SubscriptionPlan? currentPlan;
   final bool cancelling;
   final VoidCallback onCancelDowngrade;
   final ValueChanged<SubscriptionOrder> onPay;
@@ -33,6 +35,12 @@ class CurrentStatus extends StatelessWidget {
     final downgrade = subscription.scheduledDowngrade;
     final order = subscription.openOrder;
     final error = this.error;
+    final usage = 'Properti terpakai: ${subscription.propertyCount}';
+    final quota = switch (currentPlan) {
+      SubscriptionPlan(maxProperties: final int limit) => ' dari $limit',
+      SubscriptionPlan() => ' (tidak terbatas)',
+      null => ' (batas belum tersedia)',
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -47,7 +55,7 @@ class CurrentStatus extends StatelessWidget {
           Text(
             'Perpanjangan otomatis: ${subscription.autoRenew ? 'Aktif' : 'Tidak aktif'}',
           ),
-        Text('Properti terpakai: ${subscription.propertyCount}'),
+        Text('$usage$quota'),
         if (downgrade != null) ...[
           formGap,
           Text(
@@ -98,6 +106,9 @@ class PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final action = this.action;
+    final comparison = period == SubscriptionPeriod.yearly
+        ? annualMonthlyEquivalentText(plan)
+        : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(
@@ -132,6 +143,7 @@ class PlanCard extends StatelessWidget {
               planPriceText(plan, period),
               style: theme.textTheme.titleSmall,
             ),
+            if (comparison != null) Text(comparison),
             Text(propertyLimitText(plan)),
             Text(roomLimitText(plan)),
             if (plan.aiEnabled) ...[

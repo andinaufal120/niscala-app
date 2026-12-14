@@ -34,16 +34,20 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 ## 3. The API boundary
 
 - The generated client in `packages/niscala_api` is the only code that knows endpoint paths and wire types. Feature repositories wrap it and turn failures into `ApiFailure {code, field, statusCode}` (`core/api/api_failure_mapper.dart`). Screens never see HTTP exceptions.
-- Local configuration comes from `--dart-define-from-file=.env` (see `.env.example`): `API_BASE_URL` and `GOOGLE_SERVER_CLIENT_ID`. Plain `--dart-define` also works.
+- Local configuration comes from `--dart-define-from-file=.env` (see `.env.example`): `API_BASE_URL`, `GOOGLE_SERVER_CLIENT_ID` and the optional comma-separated `INVITATION_SCAN_LEGACY_HOSTS`. Plain `--dart-define` also works.
 - The base URL comes from `--dart-define=API_BASE_URL` (default `http://10.0.2.2:8000`, the host machine seen from an Android emulator). Debug builds may use plain HTTP; release builds are HTTPS only.
 - `AuthHttpClient` adds the bearer token to every request. When the API answers `401` with `ACCESS_TOKEN_INVALID` it refreshes the token pair once (one refresh shared by concurrent requests) and retries the request once. A failed refresh ends the session.
 - Error text shown to the user is Indonesian, mapped from `ApiFailure.code` in `core/api/error_messages.dart`. The API's English message is never displayed. Unknown codes and `VALIDATION_FAILED` show the generic message; a field error is shown next to its field using `ApiFailure.field`.
 - Binary bodies bypass the typed methods: a receipt image is read from the raw response of `getReceiptWithHttpInfo` (`bodyBytes`), because the generated `getReceipt` returns nothing; a complaint photo is read the same way from `getComplaintPhotoWithHttpInfo`. A receipt or complaint photo is uploaded as a multipart file through `uploadReceipt` or `uploadComplaintPhoto`. Both are chosen through `ImageChooser` (`core/image_chooser.dart`, over `image_picker`), which re-encodes camera photos to JPEG first.
+- Property address search uses the generated API client; selected provider IDs are sent with the display address for backend revalidation. Manual addresses have no selected provider ID and verification is displayed from the API.
+- Complaint filters and lifecycle actions use the API contract. Complaint PATCH serialization preserves omitted fields and supports an explicit urgency clear.
+- The pending installment queue displays the optional tenant, room and property context returned by the API; responses without it retain the schedule-only card.
 - The app computes no backend value (billing, occupancy, risk, gating). Where a screen needs a value the API does not provide, that is a contract gap.
+- A successful tenant add or edit invalidates the cached management payment overview, the tenant's bills, and the property's payable bills. These views show the refreshed API data.
 
 ## 4. Session and routing
 
-`SessionController` holds `SessionLoading`, `SignedOut` (with `accountDeleted` after the user deleted their own account, so the login screen can confirm it) or `SignedIn(role, emailVerified)`, persists tokens in secure storage and implements `TokenSource` for the HTTP client. `NiscalaApp` restores the stored session at start-up. It also checks the server with an unauthenticated `GET /health` at start-up and on every resume (`serverStatusProvider`). This wakes a cold backend before the first real request. While the last check failed, `ServerStatusBanner` (installed through `MaterialApp.router`'s `builder`) shows above every route.
+`SessionController` holds `SessionLoading`, `SignedOut` (with `accountDeleted` after the user deleted their own account, so the login screen can confirm it) or `SignedIn(role, emailVerified)`, persists tokens in secure storage and implements `TokenSource` for the HTTP client. Android backup is disabled; the legacy and modern backup and device-transfer rules also exclude the secure storage preferences, including their key storage, so a session is not transferred to another device. `NiscalaApp` restores the stored session at start-up. It also checks the server with an unauthenticated `GET /health` at start-up and on every resume (`serverStatusProvider`). This wakes a cold backend before the first real request. While the last check failed, `ServerStatusBanner` (installed through `MaterialApp.router`'s `builder`) shows above every route.
 
 Signing in raises `sessionGenerationProvider`. `apiClientProvider` watches it, so every repository and every value cached through one starts empty for the next user. Signing out raises nothing and refetches nothing.
 
@@ -62,12 +66,15 @@ Each shell is a `StatefulShellRoute` with a bottom navigation bar (SPEC §6a).
 
 Links that Android opens in the app (invitation, password reset and email change) arrive as the router's location. `isAppLink` recognises the three paths, and `redirectForLink` maps them by session to the existing screens with the token in the query (`/aktivasi?token=`, `<akun>/undangan?token=`, `/atur-ulang-kata-sandi?token=`, `/konfirmasi-email-baru?token=`); while the session is loading the link route shows the loading screen. A signed-in user stays on their home for reset and email-change links, and an Owner or Admin for invitation links. The manifest's intent filter takes its host from the `API_BASE_URL` dart-define through the `appLinkHost` manifest placeholder in `android/app/build.gradle.kts`; the paste flows remain for links opened elsewhere.
 
+Activation and signed-in acceptance also share the invitation entry controls. They open the Android QR camera only from the scan action, using `mobile_scanner` with QR recognition. The scanner returns text to the invitation entry, which checks the configured API host and optional legacy hosts before requesting the existing invitation preview. Paste is explicit and only fills the editable field. Both screens retain manual token entry.
+
 ## 5. UI conventions
 
 - Colours, type, spacing and radii come from `tokens.dart` through `buildTheme()` and the `NiscalaTokens` extension; widgets do not hard-code them. Form fields are wrapped in `LabeledField`.
 - A status is always shown with its text label; `StatusBadge(label, tone, icon)` takes the label from a data table owned by the feature (SPEC §5), so colour never carries meaning alone.
 - Empty, error and confirmation states use `EmptyState`, `ErrorView` and `showConfirmDialog`.
 - Money and dates go through `formatRupiah` and `formatDate`.
+- Google account actions use the shared `GoogleButton` with Google's bundled multicolour G. The visible Indonesian text provides the button's accessible name.
 - Every screen is covered by the shared accessibility checks in `test/helpers/a11y.dart` (`docs/ACCESSIBILITY.md` §3).
 
 ## 6. Testing

@@ -11,6 +11,7 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
 import 'package:niscala/features/properties/ui/property_detail_screen.dart';
+import 'package:niscala/features/properties/ui/property_quota_notice.dart';
 import 'package:niscala_api/api.dart';
 
 const _ownerEmpty =
@@ -63,12 +64,18 @@ class PropertyListScreen extends ConsumerWidget {
           );
         }
         if (items.isEmpty) {
+          final empty = EmptyState(
+            message: isOwner ? _ownerEmpty : _managerEmpty,
+            actionLabel: isOwner ? 'Tambah Properti Pertama' : null,
+            onAction: isOwner ? () => context.go('/properti/tambah') : null,
+          );
           return _listPage(
-            EmptyState(
-              message: isOwner ? _ownerEmpty : _managerEmpty,
-              actionLabel: isOwner ? 'Tambah Properti Pertama' : null,
-              onAction: isOwner ? () => context.go('/properti/tambah') : null,
-            ),
+            isOwner
+                ? ListView(
+                    padding: const EdgeInsets.all(NiscalaSpacing.gutter),
+                    children: [const PropertyQuotaNotice(), empty],
+                  )
+                : empty,
             action: addAction,
             actionVisible: false,
           );
@@ -77,6 +84,7 @@ class PropertyListScreen extends ConsumerWidget {
             ? 'Semua properti milik Anda'
             : 'Properti yang ditugaskan kepada Anda';
         final cards = [
+          if (isOwner) const PropertyQuotaNotice(),
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) formGap,
             _PropertyCard(property: items[i]),
@@ -162,6 +170,13 @@ class _PropertyCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(property.address),
+              Text(
+                property.addressVerified
+                    ? 'Alamat terverifikasi'
+                    : 'Belum terverifikasi',
+              ),
+              if (property.addressVerified)
+                const Text('Geoapify · © OpenStreetMap contributors'),
               const SizedBox(height: NiscalaSpacing.s),
               Wrap(
                 spacing: NiscalaSpacing.s,

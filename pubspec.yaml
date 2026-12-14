@@ -45,6 +45,7 @@ dependencies:
   intl: ^0.20.3
   share_plus: ^13.3.1
   qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.1
   http: ^1.6.0
   http_parser: ^4.1.2
   flutter_localizations:
@@ -96,6 +97,7 @@ flutter:
 
   assets:
     - assets/icon/niscala_icon.png
+    - assets/icon/google_g.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

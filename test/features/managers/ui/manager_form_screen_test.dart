@@ -25,7 +25,8 @@ const _phone = 'Nomor telepon (WhatsApp) (wajib)';
 const _group = 'Properti yang ditugaskan (wajib)';
 const _save = 'Simpan';
 
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _noProperty = 'Pilih minimal satu properti.';
 const _nameLocked = 'Nama Pengelola yang sudah aktif tidak dapat diubah.';
 
@@ -389,7 +390,7 @@ void main() {
       'too long with 08': '08${'1' * 12}',
       'too short with 628': '628${'1' * 7}',
       'too long with 628': '628${'1' * 12}',
-      'a plus sign': '+6281255204471',
+      'a foreign country prefix': '+6381255204471',
       'another prefix': '0712${'3' * 8}',
       'a landline prefix': '021${'3' * 8}',
       'a letter inside': '0812552044a1',
@@ -418,6 +419,7 @@ void main() {
       'spaces': '0812 5520 4471',
       'spaces and dashes': '0812 - 5520 4471',
       '628 and dashes': '62-812-5520-4471',
+      'an international prefix with separators': '+62 812-5520 4471',
     };
     for (final entry in validPhones.entries) {
       testWidgets('accepts a phone with ${entry.key}', (tester) async {
@@ -428,6 +430,7 @@ void main() {
         await _submit(tester);
 
         expect(repo.created, hasLength(1));
+        expect(repo.created.single.phone, entry.value);
       });
     }
 
@@ -1176,6 +1179,18 @@ void main() {
 
       _expectErrors(tester, {_phone: 'Nomor telepon wajib diisi.'});
       expect(repo.updated, isEmpty);
+    });
+
+    testWidgets('sends the international phone unchanged on edit', (
+      tester,
+    ) async {
+      final repo = _repo();
+      await _openEdit(tester, repo);
+      await typeInto(tester, _phone, '  +62 812-5520 4471  ');
+
+      await _submit(tester);
+
+      expect(repo.updated.single.input.phone, '+62 812-5520 4471');
     });
 
     testWidgets('an invalid phone shows its error', (tester) async {

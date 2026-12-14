@@ -133,7 +133,8 @@ bool _isManagerScreen(String location) {
 }
 
 /// Where [location] must be redirected for the session, or null to stay.
-String? redirectFor(SessionState session, String location) {
+/// A null [location] means the router found no matching screen.
+String? redirectFor(SessionState session, String? location) {
   switch (session) {
     case SessionLoading():
       return location == _loading ? null : _loading;
@@ -142,6 +143,7 @@ String? redirectFor(SessionState session, String location) {
     case SignedIn(emailVerified: false):
       return location == _verifyEmail ? null : _verifyEmail;
     case SignedIn(:final role):
+      if (location == null) return _homeOf(role);
       if (role == UserRole.tenant) {
         final allowed =
             _tenantRoutes.contains(location) ||
@@ -328,7 +330,10 @@ StatefulShellBranch _accountBranch(
         _subPage(
           path: 'undangan',
           builder: (context, state) =>
-              AcceptInvitationScreen(token: state.uri.queryParameters['token']),
+              AcceptInvitationScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
         ),
         _subPage(
           path: 'hapus-akun',
@@ -545,7 +550,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: session,
     redirect: (context, state) => isAppLink(state.uri)
         ? redirectForLink(session.value, state.uri)
-        : redirectFor(session.value, state.uri.path),
+        : redirectFor(
+            session.value,
+            state.error == null ? state.uri.path : null,
+          ),
     routes: [
       GoRoute(
         path: _loading,
@@ -560,19 +568,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       _screen('/daftar', const RegisterOwnerScreen()),
       GoRoute(
         path: _activationScreen,
-        builder: (context, state) =>
-            ActivationScreen(token: state.uri.queryParameters['token']),
+        builder: (context, state) => ActivationScreen(
+          key: ValueKey(state.uri.queryParameters['token']),
+          token: state.uri.queryParameters['token'],
+        ),
       ),
       _screen('/lupa-kata-sandi', const ForgotPasswordScreen()),
       GoRoute(
         path: _resetScreen,
         builder: (context, state) =>
-            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+            ResetPasswordScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
       ),
       GoRoute(
         path: _confirmEmailScreen,
         builder: (context, state) =>
-            ConfirmEmailChangeScreen(token: state.uri.queryParameters['token']),
+            ConfirmEmailChangeScreen(
+              key: ValueKey(state.uri.queryParameters['token']),
+              token: state.uri.queryParameters['token'],
+            ),
       ),
       _screen(_verifyEmail, const VerifyEmailScreen()),
       GoRoute(

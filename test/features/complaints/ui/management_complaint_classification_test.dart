@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/features/complaints/ui/complaint_widgets.dart';
+import 'package:niscala/features/subscription/ui/subscription_screen.dart';
 import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
@@ -12,6 +13,8 @@ import 'complaint_ui_helpers.dart';
 
 const _change = 'Ubah';
 const _classify = 'Klasifikasikan';
+const _subscription = 'Lihat Langganan';
+const _manualOnFree = 'Klasifikasi manual tersedia tanpa langganan aktif.';
 const _sheetTitle = 'Klasifikasi keluhan';
 const _save = 'Simpan';
 const _cancel = 'Batal';
@@ -146,7 +149,10 @@ ButtonStyleButton _saveButton(WidgetTester tester) =>
 bool _canSave(WidgetTester tester) => _saveButton(tester).onPressed != null;
 
 Future<void> _openSheet(WidgetTester tester, String action) async {
-  await tester.tap(_button(action));
+  final button = _button(action);
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -213,6 +219,40 @@ Finder _card(Finder finder) =>
     find.descendant(of: sectionCardOf('Klasifikasi'), matching: finder);
 
 void main() {
+  group('classification without an active subscription', () {
+    final cases = <String, Complaint Function()>{
+      'AI result withheld': _withheld,
+      'AI skipped when the complaint was saved':
+          () => _state(ComplaintClassificationState.notClassified),
+    };
+
+    for (final entry in cases.entries) {
+      testWidgets('an Owner can open the subscription for ${entry.key}', (
+        tester,
+      ) async {
+        await _open(tester, _repo(entry.value()));
+
+        expect(find.text(_manualOnFree), findsOneWidget);
+        expect(_button(_classify), findsOneWidget);
+        expect(_button(_subscription), findsOneWidget);
+
+        await tapVisible(tester, find.text(_subscription));
+
+        expect(find.byType(SubscriptionScreen), findsOneWidget);
+      });
+
+      testWidgets('a Manager keeps manual classification for ${entry.key}', (
+        tester,
+      ) async {
+        await _open(tester, _repo(entry.value()), role: UserRole.manager);
+
+        expect(find.text(_manualOnFree), findsOneWidget);
+        expect(_button(_classify), findsOneWidget);
+        expect(find.text(_subscription), findsNothing);
+      });
+    }
+  });
+
   group('the classification actions', () {
     for (final role in _roles) {
       testWidgets('a $role sees Ubah on an AI classification', (tester) async {

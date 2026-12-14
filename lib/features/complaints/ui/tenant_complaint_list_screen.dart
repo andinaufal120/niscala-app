@@ -169,7 +169,10 @@ class _ComplaintRow extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  ComplaintBadge.status(complaint.status),
+                  if (complaint.withdrawnAt != null)
+                    const Text('Ditarik')
+                  else
+                    ComplaintBadge.status(complaint.status),
                   if (classification != null) ...[
                     Text(classification.category),
                     ComplaintBadge.urgency(classification.urgency),

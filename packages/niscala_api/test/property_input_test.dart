@@ -21,6 +21,11 @@ void main() {
       // TODO
     });
 
+    // String addressPlaceId
+    test('to test the property `addressPlaceId`', () async {
+      // TODO
+    });
+
     // BankAccount bankAccount
     test('to test the property `bankAccount`', () async {
       // TODO

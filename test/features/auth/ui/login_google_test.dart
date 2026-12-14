@@ -50,6 +50,31 @@ void main() {
     google = FakeGoogleIdentity();
   });
 
+  group('invitation recovery', () {
+    testWidgets('unregistered Google account offers direct invitation action', (tester) async {
+      auth.googleLoginFailure = const ApiFailure(code: 'INVALID_CREDENTIALS');
+      await pumpLogin(tester, auth, google: google);
+      await _tapGoogle(tester);
+      expect(find.text(_notRegistered), findsOneWidget);
+      expect(buttonLabelled('Gunakan tautan undangan'), findsOneWidget);
+      expect(find.text('Aktifkan dengan tautan undangan'), findsOneWidget);
+      await tapVisible(tester, buttonLabelled('Gunakan tautan undangan'));
+      expect(currentPath(tester), '/aktivasi');
+    });
+
+    testWidgets('other Google errors and password errors do not offer this action', (tester) async {
+      auth.googleLoginFailure = const ApiFailure(code: 'GOOGLE_TOKEN_INVALID');
+      await pumpLogin(tester, auth, google: google);
+      await _tapGoogle(tester);
+      expect(buttonLabelled('Gunakan tautan undangan'), findsNothing);
+      auth.loginFailure = const ApiFailure(code: 'INVALID_CREDENTIALS');
+      await _fillPasswordForm(tester);
+      await tapVisible(tester, buttonLabelled('Masuk'));
+      expect(find.text('Email atau kata sandi salah.'), findsOneWidget);
+      expect(buttonLabelled('Gunakan tautan undangan'), findsNothing);
+    });
+  });
+
   group('content', () {
     testWidgets('offers the Google button and the email divider', (
       tester,

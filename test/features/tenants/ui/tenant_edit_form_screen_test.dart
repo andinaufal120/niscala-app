@@ -32,7 +32,8 @@ const _contactRelation = 'Hubungan (wajib)';
 const _contactPhone = 'Nomor telepon kontak (wajib)';
 const _addContact = 'Tambah Kontak Darurat';
 
-const _invalidPhone = 'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+const _invalidPhone =
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 const _contactsCount = 'Isi minimal 2 kontak darurat, atau kosongkan semuanya.';
 const _endBeforeStart = 'Tanggal berakhir tidak boleh sebelum tanggal mulai.';
 
@@ -155,11 +156,13 @@ void _expectErrors(WidgetTester tester, Map<String, String> errors) {
   }
 }
 
-/// The note that a change of rent or billing cycle counts from the next bill.
+/// The existing edit-only note that a change counts from the next bill.
 Finder _nextBillNote() => find.byWidgetPredicate(
   (widget) =>
       widget is Text &&
-      (widget.data ?? '').toLowerCase().contains('tagihan berikutnya'),
+      (widget.data ?? '').contains(
+        'Perubahan tarif sewa atau siklus penagihan berlaku mulai tagihan berikutnya',
+      ),
   description: 'note about the next bill',
 );
 
@@ -219,7 +222,7 @@ void main() {
       expect(_text(tester, _end), '31 Des 2026');
       expect(_cycleValue(tester), BillingCycle.quarterly);
       expect(_text(tester, _grace), '3');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
     });
 
     testWidgets('pre-fills the emergency contacts as blocks', (tester) async {
@@ -244,7 +247,7 @@ void main() {
       expect(_text(tester, _end), isEmpty);
       expect(_text(tester, _start), '1 Jan 2026');
       expect(_text(tester, _grace), '0');
-      expect(_text(tester, _rent), '100000');
+      expect(_text(tester, _rent), '100.000');
       expect(_cycleValue(tester), BillingCycle.weekly);
       expect(fieldLabeled(_contactName), findsNothing);
       expect(find.text(_addContact), findsOneWidget);
@@ -675,7 +678,7 @@ void main() {
       'too long with 08': '08${'1' * 12}',
       'too short with 628': '628${'1' * 7}',
       'too long with 628': '628${'1' * 12}',
-      'a plus sign': '+6281255204471',
+      'a foreign country prefix': '+6381255204471',
       'another prefix': '0712${'3' * 8}',
     };
     for (final entry in invalidPhones.entries) {
@@ -696,6 +699,7 @@ void main() {
       '628 and 11 digits': '628${'1' * 11}',
       'dashes': '0812-5520-4471',
       'spaces and dashes': '0812 - 5520 4471',
+      'an international prefix with separators': '+62 812-5520 4471',
     };
     for (final entry in validPhones.entries) {
       testWidgets('accepts a phone with ${entry.key}', (tester) async {
@@ -706,6 +710,7 @@ void main() {
         await _submit(tester);
 
         expect(repo.updated, hasLength(1));
+        expect(repo.updated.single.input.phone, entry.value);
       });
     }
 
@@ -761,7 +766,7 @@ void main() {
       expect(_text(tester, _phone), '081255204471');
       expect(_text(tester, _occupation), 'Mahasiswa');
       expect(_text(tester, _grace), '5');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
       expect(labeledTextAt(tester, _contactName, 1), 'Joko');
     });
 
@@ -861,10 +866,10 @@ void main() {
 
       await choose(tester, _cycle, 'Mingguan');
       expect(_cycleValue(tester), BillingCycle.weekly);
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
 
       await choose(tester, _cycle, 'Bulanan');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
     });
 
     testWidgets('the rent field has a Rp prefix and accepts digits only', (
@@ -872,7 +877,10 @@ void main() {
     ) async {
       await _openEdit(tester, _repo());
 
-      await typeInto(tester, _rent, 'a1b2.c3,');
+      await typeInto(tester, _rent, 'a1b2c3');
+      expect(_text(tester, _rent), '123');
+
+      await typeInto(tester, _rent, '10,5');
 
       expect(_text(tester, _rent), '123');
       expect(
@@ -1253,7 +1261,7 @@ void main() {
 
       expect(_text(tester, _name), 'Budi Santoso');
       expect(_text(tester, _occupation), 'Mahasiswa');
-      expect(_text(tester, _rent), '2100000');
+      expect(_text(tester, _rent), '2.100.000');
       expect(busyButton(), findsNothing);
 
       await typeInto(tester, _phone, '081255204472');

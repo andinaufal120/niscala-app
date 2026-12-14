@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
+import 'package:niscala/features/rent_bills/ui/installment_balance_summary.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
@@ -120,7 +121,9 @@ class _BillCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        formatRupiah(bill.amount),
+                        bill.installmentPlan == null
+                            ? formatRupiah(bill.amount)
+                            : 'Tagihan awal ${formatRupiah(bill.amount)}',
                         style: theme.textTheme.titleLarge,
                       ),
                       PaymentBadge(status),
@@ -132,9 +135,11 @@ class _BillCard extends StatelessWidget {
                     '${formatDate(bill.periodEnd)}',
                   ),
                   Text(
-                    'Jatuh tempo ${formatDate(bill.dueDate)}',
+                    '${bill.installmentPlan == null ? 'Jatuh tempo' : 'Jatuh tempo tagihan awal'} ${formatDate(bill.dueDate)}',
                     style: theme.textTheme.bodySmall,
                   ),
+                  if (bill.installmentPlan case final plan?)
+                    InstallmentBalanceSummary(plan: plan),
                   if (bill.daysOverdue > 0)
                     Text(
                       'Terlambat ${bill.daysOverdue} hari',

@@ -685,6 +685,12 @@ void main() {
       expect(field(_contactName), findsNWidgets(2));
       expect(find.text('Kontak darurat 3'), findsNothing);
       expect(find.text('Adi'), findsOneWidget);
+      for (final index in [1, 2]) {
+        final remove = find.byTooltip('Hapus kontak darurat $index');
+        if (remove.evaluate().isNotEmpty) {
+          expect(tester.widget<IconButton>(remove).onPressed, isNull);
+        }
+      }
     });
 
     testWidgets('submitting empty blocks names the missing fields', (
@@ -721,21 +727,19 @@ void main() {
       expect(repository.activations, isEmpty);
     });
 
-    testWidgets('exactly one contact is an error and sends nothing', (
+    testWidgets('required contacts cannot be removed below two', (
       tester,
     ) async {
       final repository = withContactsRequired();
       await pumpForm(tester, repository);
-      await fill(tester);
-      await fillContact(tester, 0);
-      final handle = tester.ensureSemantics();
-      await tester.tap(find.byTooltip('Hapus kontak darurat 2'));
-      await tester.pumpAndSettle();
-      handle.dispose();
 
-      await submit(tester);
-
-      expect(find.textContaining('minimal 2'), findsOneWidget);
+      for (final index in [1, 2]) {
+        final remove = find.byTooltip('Hapus kontak darurat $index');
+        if (remove.evaluate().isNotEmpty) {
+          expect(tester.widget<IconButton>(remove).onPressed, isNull);
+        }
+      }
+      expect(field(_contactName), findsNWidgets(2));
       expect(repository.activations, isEmpty);
     });
 
@@ -750,7 +754,7 @@ void main() {
         0,
         name: '  Ibu Budi ',
         relationship: ' Ibu ',
-        phone: ' 081255204471 ',
+        phone: ' +62 812-5520 4471 ',
       );
       await fillContact(
         tester,
@@ -767,7 +771,7 @@ void main() {
         EmergencyContact(
           name: 'Ibu Budi',
           relationship: 'Ibu',
-          phone: '081255204471',
+          phone: '+62 812-5520 4471',
         ),
         EmergencyContact(
           name: 'Adi',

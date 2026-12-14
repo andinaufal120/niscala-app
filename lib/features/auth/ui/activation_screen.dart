@@ -107,9 +107,13 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
       appBar: _activationAppBar(context),
       children: [
         if (_banner != null) ...[FormMessage(_banner!), formGap],
-        InvitationLinkField(controller: _link, error: _linkError),
-        formGap,
-        BusyButton(label: 'Lanjut', busy: _busy, onPressed: _checkLink),
+        InvitationLinkField(
+          controller: _link,
+          error: _linkError,
+          busy: _busy,
+          onContinue: _checkLink,
+          onScannedToken: _checkToken,
+        ),
       ],
     );
   }
@@ -174,9 +178,16 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
     super.dispose();
   }
 
-  void _addContact() => setState(() => _contacts.add(EmergencyContactDraft()));
+  void _addContact() {
+    if (_contacts.length >= maxEmergencyContacts) return;
+    setState(() => _contacts.add(EmergencyContactDraft()));
+  }
 
   void _removeContact(EmergencyContactDraft draft) {
+    if (_contacts.length <= minEmergencyContacts ||
+        !_contacts.contains(draft)) {
+      return;
+    }
     setState(() => _contacts.remove(draft));
     // The removed block still holds its controllers until this frame is built.
     WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
@@ -221,7 +232,8 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
             password: password,
             emergencyContacts: _emergencyContactsOrNull(),
           );
-      await ref.read(sessionControllerProvider.notifier).signIn(session);
+      if (!mounted) return;
+      await ref.read(sessionControllerProvider.notifier).signIn(session, activation: true);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       _showFailure(failure);
@@ -272,8 +284,9 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
 
     try {
       final idToken = await ref.read(googleIdentityProvider).idToken();
+      if (!mounted) return;
       if (idToken == null) {
-        if (mounted) setState(() => _busy = false);
+        setState(() => _busy = false);
         return;
       }
       final session = await ref
@@ -284,7 +297,8 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
             idToken: idToken,
             emergencyContacts: _emergencyContactsOrNull(),
           );
-      await ref.read(sessionControllerProvider.notifier).signIn(session);
+      if (!mounted) return;
+      await ref.read(sessionControllerProvider.notifier).signIn(session, activation: true);
     } on Object catch (error) {
       if (!mounted) return;
       _showGoogleFailure(error);
@@ -366,6 +380,15 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
         const SizedBox(height: 4),
         Text(_placeLine(preview), style: theme.textTheme.bodyMedium),
         formGap,
+        if (preview.emergencyContactsRequired) ...[
+          EmergencyContactsSection(
+            drafts: _contacts,
+            error: _contactsError,
+            onAdd: _addContact,
+            onRemove: _removeContact,
+          ),
+          formGap,
+        ],
         GoogleButton(
           label: 'Aktifkan dengan Google',
           onPressed: _busy ? null : _activateWithGoogle,
@@ -435,15 +458,6 @@ class _ActivationFormState extends ConsumerState<_ActivationForm> {
           value: _showPassword,
           onChanged: (value) => setState(() => _showPassword = value),
         ),
-        if (preview.emergencyContactsRequired) ...[
-          formGap,
-          EmergencyContactsSection(
-            drafts: _contacts,
-            error: _contactsError,
-            onAdd: _addContact,
-            onRemove: _removeContact,
-          ),
-        ],
       ],
     );
   }

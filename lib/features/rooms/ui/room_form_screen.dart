@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/api_failure.dart';
@@ -10,6 +9,7 @@ import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/rupiah_input.dart';
 import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/rooms/data/room_repository.dart';
@@ -105,7 +105,7 @@ class _RoomForm extends ConsumerStatefulWidget {
 class _RoomFormState extends ConsumerState<_RoomForm> {
   late final _number = TextEditingController(text: widget.room?.number);
   late final _rate = TextEditingController(
-    text: widget.room?.baseRate.toString(),
+    text: formatRupiahInput(widget.room?.baseRate),
   );
   late final _length = TextEditingController(
     text: _sizeText(widget.room?.lengthM),
@@ -180,9 +180,11 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    _addTag(_facility.text);
+    final facilityError = _facility.text.trim().isEmpty ? null : _facilityError;
     final number = _number.text.trim();
     final rateText = _rate.text;
-    final rate = int.tryParse(rateText);
+    final rate = parseRupiahInput(rateText);
     final lengthText = _length.text.trim();
     final widthText = _width.text.trim();
     final length = _parseSize(lengthText);
@@ -211,13 +213,14 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
       rateError,
       lengthError,
       widthError,
+      facilityError,
     ].every((error) => error == null);
     setState(() {
       _numberError = numberError;
       _rateError = rateError;
       _lengthError = lengthError;
       _widthError = widthError;
-      _facilityError = null;
+      _facilityError = facilityError;
       _banner = null;
       _busy = valid;
     });
@@ -353,7 +356,7 @@ class _RoomFormState extends ConsumerState<_RoomForm> {
                         errorText: _rateError,
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: const [RupiahInputFormatter()],
                       textInputAction: TextInputAction.next,
                     ),
                   ),

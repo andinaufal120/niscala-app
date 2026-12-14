@@ -212,6 +212,10 @@ class ApiClient {
           return ComplaintClassificationInput.fromJson(value);
         case 'ComplaintClassificationState':
           return ComplaintClassificationStateTypeTransformer().decode(value);
+        case 'ComplaintEditInput':
+          return ComplaintEditInput.fromJson(value);
+        case 'ComplaintHistoryEvent':
+          return ComplaintHistoryEventTypeTransformer().decode(value);
         case 'ComplaintInput':
           return ComplaintInput.fromJson(value);
         case 'ComplaintList':
@@ -222,6 +226,8 @@ class ApiClient {
           return ComplaintStatusChange.fromJson(value);
         case 'ComplaintStatusChangeInput':
           return ComplaintStatusChangeInput.fromJson(value);
+        case 'ComplaintStatusFilter':
+          return ComplaintStatusFilterTypeTransformer().decode(value);
         case 'ComplaintSummary':
           return ComplaintSummary.fromJson(value);
         case 'ComplaintUrgency':
@@ -268,6 +274,8 @@ class ApiClient {
           return InstallmentPlanSummary.fromJson(value);
         case 'InstallmentRequest':
           return InstallmentRequest.fromJson(value);
+        case 'InstallmentRequestContext':
+          return InstallmentRequestContext.fromJson(value);
         case 'InstallmentRequestList':
           return InstallmentRequestList.fromJson(value);
         case 'InstallmentRequestReplacement':
@@ -392,6 +400,10 @@ class ApiClient {
           return PlanCodeTypeTransformer().decode(value);
         case 'Property':
           return Property.fromJson(value);
+        case 'PropertyAddressMatch':
+          return PropertyAddressMatch.fromJson(value);
+        case 'PropertyAddressSearch':
+          return PropertyAddressSearch.fromJson(value);
         case 'PropertyInput':
           return PropertyInput.fromJson(value);
         case 'PropertyList':

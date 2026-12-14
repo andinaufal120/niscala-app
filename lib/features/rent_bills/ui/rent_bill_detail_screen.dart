@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
+import 'package:niscala/features/rent_bills/ui/installment_balance_summary.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/action_footer.dart';
 import 'package:niscala/core/widgets/confirm_dialog.dart';
@@ -237,6 +238,7 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
                 bill: bill,
                 management: true,
                 initiallyExpanded: widget.showInstallments,
+                showBalance: bill.installmentPlan == null,
                 onChanged: _reviewed,
               ),
               if (bill.installmentPlan == null && bill.payment.hasReceipt) ...[
@@ -282,7 +284,12 @@ class _Summary extends StatelessWidget {
           runSpacing: NiscalaSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(formatRupiah(bill.amount), style: theme.textTheme.titleLarge),
+            Text(
+              bill.installmentPlan == null
+                  ? formatRupiah(bill.amount)
+                  : 'Tagihan awal ${formatRupiah(bill.amount)}',
+              style: theme.textTheme.titleLarge,
+            ),
             PaymentBadge(payment.status),
           ],
         ),
@@ -295,7 +302,14 @@ class _Summary extends StatelessWidget {
               '${formatDate(bill.periodStart)} - '
               '${formatDate(bill.periodEnd)}',
         ),
-        _Fact(label: 'Jatuh tempo', value: formatDate(bill.dueDate)),
+        _Fact(
+          label: bill.installmentPlan == null
+              ? 'Jatuh tempo'
+              : 'Jatuh tempo tagihan awal',
+          value: formatDate(bill.dueDate),
+        ),
+        if (bill.installmentPlan case final plan?)
+          InstallmentBalanceSummary(plan: plan, billId: bill.id),
         if (bill.daysOverdue > 0)
           Text(
             '${bill.daysOverdue} hari terlambat',

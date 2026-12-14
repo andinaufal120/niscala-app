@@ -33,6 +33,9 @@ Map<String, Object?> _summaryJson({
   'classificationState': classificationState,
   'classificationWithheld': withheld,
   'createdAt': '2026-10-18T12:00:00Z',
+  'editedAt': null,
+  'withdrawnAt': null,
+  'tenantUrgency': null,
   'hasPhoto': false,
   'property': {'id': 'p1', 'name': 'Kos Melati'},
   'room': {'id': 'r1', 'number': '08'},
@@ -54,7 +57,10 @@ Map<String, Object?> _complaintJson({
     classificationState: classificationState,
     withheld: withheld,
   ),
-  'statusChanges': statusChanges,
+  'statusChanges': [
+    for (final change in statusChanges)
+      {...change, 'actorId': change['actorId'], 'event': change['event']},
+  ],
 };
 
 class _Harness {
@@ -545,6 +551,7 @@ void main() {
       expect(h.body, {
         'description': 'Keran bocor di kamar mandi.',
         'roomId': 'r1',
+        'tenantUrgency': null,
       });
       expect(c.id, 'c5');
       expect(c.status, ComplaintStatus.new_);

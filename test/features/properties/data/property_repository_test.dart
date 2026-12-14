@@ -69,6 +69,7 @@ Map<String, dynamic> _summaryJson({
   'id': id,
   'name': name,
   'address': 'Jl. Melati 1',
+  'addressVerified': false,
   'roomCount': 10,
   'occupiedRoomCount': 4,
   'managers': [
@@ -192,6 +193,7 @@ void main() {
       expect(h.body, {
         'name': 'Kos Melati',
         'address': 'Jl. Melati 1',
+        'addressPlaceId': null,
         'bankAccount': {
           'bankName': 'BCA',
           'accountNumber': '1234567890',

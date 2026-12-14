@@ -152,6 +152,37 @@ String _prefix(WidgetTester tester, String label) {
 
 void main() {
   group('add form', () {
+    testWidgets('groups a pasted rupiah rate and sends the integer', (
+      tester,
+    ) async {
+      final repo = _repo();
+      await _pumpAdd(tester, repo);
+      await _fill(tester, rate: '1.000.000');
+      expect(_text(tester, _rate), '1.000.000');
+      await _submitAdd(tester);
+      expect(repo.created.single.input.baseRate, 1000000);
+    });
+
+    testWidgets('backspace preserves the intended digit and caret', (
+      tester,
+    ) async {
+      await _pumpAdd(tester, _repo());
+      await typeInto(tester, _rate, '1000000');
+      final controller = labeledTextField(tester, _rate).controller!;
+      expect(controller.text, '1.000.000');
+      await tester.tap(fieldLabeled(_rate));
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '1.00.000',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '100.000');
+      expect(controller.selection.baseOffset, 3);
+    });
+
     testWidgets('shows the title and the submit button', (tester) async {
       await _pumpAdd(tester, _repo());
 
@@ -194,7 +225,10 @@ void main() {
     testWidgets('the rate field accepts digits only', (tester) async {
       await _pumpAdd(tester, _repo());
 
-      await typeInto(tester, _rate, 'a1b2.c3,');
+      await typeInto(tester, _rate, 'a1b2c3');
+      expect(_text(tester, _rate), '123');
+
+      await typeInto(tester, _rate, '10,5');
 
       expect(_text(tester, _rate), '123');
     });
@@ -356,7 +390,7 @@ void main() {
 
       await _submitAdd(tester);
 
-      expect(_text(tester, _rate), '700000');
+      expect(_text(tester, _rate), '700.000');
       expect(_text(tester, _length), '3,5');
       expect(_text(tester, _width), '4');
     });
@@ -598,6 +632,86 @@ void main() {
       await _submitAdd(tester);
 
       expect(repo.created.single.input.facilities, ['wifi', 'ac', 'kasur']);
+    });
+
+    testWidgets('includes a valid typed facility when adding a room', (
+      tester,
+    ) async {
+      final repo = _repo(suggestions: const []);
+      await _pumpAdd(tester, repo);
+      await _fill(tester);
+      await _addTag(tester, 'wifi');
+      await typeInto(tester, _facility, '  AC   Dingin ');
+
+      await _submitAdd(tester);
+
+      expect(repo.created.single.input.facilities, ['wifi', 'ac dingin']);
+    });
+
+    testWidgets('includes a 30-character typed facility when adding a room', (
+      tester,
+    ) async {
+      final repo = _repo(suggestions: const []);
+      await _pumpAdd(tester, repo);
+      await _fill(tester);
+      final tag = 'a' * 30;
+      await typeInto(tester, _facility, tag);
+
+      await _submitAdd(tester);
+
+      expect(repo.created.single.input.facilities, [tag]);
+    });
+
+    testWidgets('blocks an overlong pending facility and keeps existing tags', (
+      tester,
+    ) async {
+      final repo = _repo(suggestions: const []);
+      await _pumpAdd(tester, repo);
+      await _fill(tester);
+      await _addTag(tester, 'ac');
+      final pending = 'a' * 31;
+      await typeInto(tester, _facility, pending);
+
+      await _submitAdd(tester);
+
+      expect(repo.created, isEmpty);
+      expect(find.text(_tagTooLong), findsOneWidget);
+      expect(_text(tester, _facility), pending);
+      expect(_chosen('ac'), findsOneWidget);
+    });
+
+    testWidgets('blocks a 16th pending facility and keeps the existing tags', (
+      tester,
+    ) async {
+      final repo = _repo(suggestions: const []);
+      await _pumpAdd(tester, repo);
+      await _fill(tester);
+      for (var i = 1; i <= 15; i++) {
+        await _addTag(tester, 'f${i.toString().padLeft(2, '0')}');
+      }
+      await typeInto(tester, _facility, 'tambahan');
+
+      await _submitAdd(tester);
+
+      expect(repo.created, isEmpty);
+      expect(find.text(_tagLimit), findsOneWidget);
+      expect(_text(tester, _facility), 'tambahan');
+      expect(_chosen('f01'), findsOneWidget);
+      expect(_chosen('f15'), findsOneWidget);
+    });
+
+    testWidgets('ignores a pending duplicate of an existing facility', (
+      tester,
+    ) async {
+      final repo = _repo(suggestions: const []);
+      await _pumpAdd(tester, repo);
+      await _fill(tester);
+      await _addTag(tester, 'ac');
+      await typeInto(tester, _facility, ' AC ');
+
+      await _submitAdd(tester);
+
+      expect(repo.created.single.input.facilities, ['ac']);
     });
 
     testWidgets('normalises a tag like the API does', (tester) async {
@@ -1121,7 +1235,7 @@ void main() {
       await _submitAdd(tester);
 
       expect(_text(tester, _number), '10');
-      expect(_text(tester, _rate), '700000');
+      expect(_text(tester, _rate), '700.000');
       expect(_text(tester, _length), '3,5');
       expect(_text(tester, _width), '4');
       expect(_chosen('ac'), findsOneWidget);
@@ -1192,7 +1306,7 @@ void main() {
         expect(labeledFieldError(tester, _rate), isNull);
         expect(find.byType(RoomFormScreen), findsOneWidget);
         expect(_text(tester, _number), '10');
-        expect(_text(tester, _rate), '700000');
+        expect(_text(tester, _rate), '700.000');
         expect(_text(tester, _length), '3,5');
         expect(_text(tester, _width), '4');
       });
@@ -1288,7 +1402,7 @@ void main() {
       await _pumpEdit(tester, _repo());
 
       expect(_text(tester, _number), '08');
-      expect(_text(tester, _rate), '800000');
+      expect(_text(tester, _rate), '800.000');
     });
 
     testWidgets('pre-fills the dimensions with a decimal comma', (
@@ -1441,6 +1555,58 @@ void main() {
           facilities: ['kasur', 'wifi'],
         ),
       );
+    });
+
+    testWidgets('includes a valid typed facility when editing a room', (
+      tester,
+    ) async {
+      final repo = _repo();
+      await _pumpEdit(tester, repo);
+      await typeInto(tester, _facility, '  WIFI   Cepat ');
+
+      await _submitEdit(tester);
+
+      expect(repo.updated.single.input.facilities, [
+        'ac',
+        'kasur',
+        'wifi cepat',
+      ]);
+    });
+
+    testWidgets('blocks an overlong pending facility and preserves edit tags', (
+      tester,
+    ) async {
+      final repo = _repo();
+      await _pumpEdit(tester, repo);
+      final pending = 'a' * 31;
+      await typeInto(tester, _facility, pending);
+
+      await _submitEdit(tester);
+
+      expect(repo.updated, isEmpty);
+      expect(find.text(_tagTooLong), findsOneWidget);
+      expect(_text(tester, _facility), pending);
+      expect(_chosen('ac'), findsOneWidget);
+      expect(_chosen('kasur'), findsOneWidget);
+    });
+
+    testWidgets('blocks a pending facility over the tag limit on edit', (
+      tester,
+    ) async {
+      final tags = [
+        for (var i = 1; i <= 15; i++) 'f${i.toString().padLeft(2, '0')}',
+      ];
+      final repo = _repo(rooms: [occupiedRoom(facilities: tags)]);
+      await _pumpEdit(tester, repo);
+      await typeInto(tester, _facility, 'tambahan');
+
+      await _submitEdit(tester);
+
+      expect(repo.updated, isEmpty);
+      expect(find.text(_tagLimit), findsOneWidget);
+      expect(_text(tester, _facility), 'tambahan');
+      expect(_chosen('f01'), findsOneWidget);
+      expect(_chosen('f15'), findsOneWidget);
     });
 
     testWidgets('clearing both dimensions sends none', (tester) async {
@@ -1768,7 +1934,10 @@ void main() {
       },
       'the add form with a facility error': (tester, large) async {
         await _pumpAdd(tester, _repo(), largeText: large);
-        await _addTag(tester, 'a' * 31);
+        await _fill(tester);
+        await _addTag(tester, 'ac');
+        await typeInto(tester, _facility, 'a' * 31);
+        await _submitAdd(tester);
       },
       'the add form at the facility limit': (tester, large) async {
         await _pumpAdd(tester, _repo(suggestions: const []), largeText: large);
@@ -1814,6 +1983,11 @@ void main() {
       },
       'the edit form': (tester, large) =>
           _pumpEdit(tester, _repo(), largeText: large),
+      'the edit form with a pending facility error': (tester, large) async {
+        await _pumpEdit(tester, _repo(), largeText: large);
+        await typeInto(tester, _facility, 'a' * 31);
+        await _submitEdit(tester);
+      },
       'the edit form without size': (tester, large) => _pumpEdit(
         tester,
         _repo(rooms: [_room(lengthM: null, widthM: null)]),

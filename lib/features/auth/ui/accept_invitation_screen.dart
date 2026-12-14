@@ -140,9 +140,16 @@ class _AcceptInvitationScreenState
     });
   }
 
-  void _addContact() => setState(() => _contacts.add(EmergencyContactDraft()));
+  void _addContact() {
+    if (_contacts.length >= maxEmergencyContacts) return;
+    setState(() => _contacts.add(EmergencyContactDraft()));
+  }
 
   void _removeContact(EmergencyContactDraft draft) {
+    if (_contacts.length <= minEmergencyContacts ||
+        !_contacts.contains(draft)) {
+      return;
+    }
     setState(() => _contacts.remove(draft));
     WidgetsBinding.instance.addPostFrameCallback((_) => draft.dispose());
   }
@@ -221,9 +228,13 @@ class _AcceptInvitationScreenState
       appBar: const DetailAppBar(title: 'Terima Undangan'),
       children: [
         if (_banner != null) ...[FormMessage(_banner!), formGap],
-        InvitationLinkField(controller: _link, error: _linkError),
-        formGap,
-        BusyButton(label: 'Lanjut', busy: _busy, onPressed: _checkLink),
+        InvitationLinkField(
+          controller: _link,
+          error: _linkError,
+          busy: _busy,
+          onContinue: _checkLink,
+          onScannedToken: _checkToken,
+        ),
       ],
     );
   }

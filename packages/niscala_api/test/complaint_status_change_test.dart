@@ -16,8 +16,18 @@ void main() {
   // final instance = ComplaintStatusChange();
 
   group('test ComplaintStatusChange', () {
+    // String actorId
+    test('to test the property `actorId`', () async {
+      // TODO
+    });
+
     // DateTime changedAt
     test('to test the property `changedAt`', () async {
+      // TODO
+    });
+
+    // ComplaintHistoryEvent event
+    test('to test the property `event`', () async {
       // TODO
     });
 

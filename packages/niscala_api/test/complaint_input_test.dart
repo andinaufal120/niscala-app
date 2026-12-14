@@ -28,6 +28,11 @@ void main() {
       // TODO
     });
 
+    // ComplaintUrgency tenantUrgency
+    test('to test the property `tenantUrgency`', () async {
+      // TODO
+    });
+
 
   });
 

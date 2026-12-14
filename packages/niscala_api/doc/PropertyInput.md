@@ -9,6 +9,7 @@ import 'package:niscala_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **address** | **String** |  | 
+**addressPlaceId** | **String** |  | [optional] 
 **bankAccount** | [**BankAccount**](BankAccount.md) |  | [optional] 
 **name** | **String** | Must be unique within the Owner's account. | 
 

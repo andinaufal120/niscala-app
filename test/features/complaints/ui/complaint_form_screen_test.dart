@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/widgets/action_footer.dart';
@@ -70,6 +71,14 @@ Finder _roomChoice(String label) => find.ancestor(
   ),
 );
 
+Finder _characterCount(int count) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Text &&
+      widget.data != null &&
+      RegExp('\\b$count\\s*/\\s*2000\\b').hasMatch(widget.data!),
+  description: '$count of 2000 description characters',
+);
+
 Future<void> _chooseRoom(WidgetTester tester, String label) =>
     tapVisible(tester, _roomChoice(label));
 
@@ -125,6 +134,15 @@ void main() {
       expect(labeledTextField(tester, _label).controller!.text, isEmpty);
       expect(_error(tester), isNull);
       expect(find.text(_helper), findsOneWidget);
+    });
+
+    testWidgets('shows a live count of description characters', (tester) async {
+      await _open(tester, FakeComplaintRepository());
+
+      expect(_characterCount(0), findsOneWidget);
+      await _write(tester, 'Keran bocor');
+
+      expect(_characterCount('Keran bocor'.length), findsOneWidget);
     });
 
     testWidgets('accepts several lines', (tester) async {
@@ -294,6 +312,45 @@ void main() {
 
       expect(repo.submitted, [exact]);
       expect(currentPath(tester), '/penyewa/keluhan/new-1');
+    });
+
+    testWidgets('counts trimmed Unicode code points when creating a complaint', (
+      tester,
+    ) async {
+      final repo = FakeComplaintRepository();
+      await _open(tester, repo);
+      final description = '${'a' * 1998}🔧e';
+      await _write(tester, '  $description  \n');
+
+      expect(_characterCount(2000), findsOneWidget);
+      await _submit(tester);
+
+      expect(repo.submitted, [description]);
+      expect(currentPath(tester), '/penyewa/keluhan/new-1');
+    });
+
+    testWidgets('uses the same Unicode limit when editing a complaint', (
+      tester,
+    ) async {
+      final repo = FakeComplaintRepository(complaints: [makeComplaint()]);
+      await pumpComplaintApp(
+        tester,
+        repo,
+        path: '/penyewa/keluhan/c1',
+      );
+      await tapVisible(tester, find.text('Ubah Keluhan'));
+
+      final description = '${'a' * 1998}🔧e';
+      await _write(tester, '${description}b');
+      await tapVisible(tester, find.text('Simpan'));
+      expect(repo.edited, isEmpty);
+      expect(labeledTextField(tester, _label).controller!.text, '${description}b');
+
+      await _write(tester, '  $description  \n');
+      await tapVisible(tester, find.text('Simpan'));
+
+      expect(repo.edited.single.input.description, description);
+      expect(find.byType(TenantComplaintDetailScreen), findsOneWidget);
     });
 
     testWidgets('a description of 2001 characters is a field error', (
@@ -1212,6 +1269,24 @@ void main() {
 
       expectBusy(tester);
       expect(repo.submitCalls, 1);
+    });
+
+    testWidgets('urgency label is included in the dropdown semantics', (
+      tester,
+    ) async {
+      await _open(tester, FakeComplaintRepository());
+
+      final handle = tester.ensureSemantics();
+      try {
+        final dropdown = find.byWidgetPredicate(
+          (widget) => widget is DropdownButton<ComplaintUrgency?>,
+        );
+        final data = tester.getSemantics(dropdown).getSemanticsData();
+        expect(data.label, contains('Urgensi menurut Anda (opsional)'));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('the room choices are at least 48 dp', (tester) async {

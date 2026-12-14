@@ -61,8 +61,14 @@ String parameterToString(dynamic value) {
   if (value is ComplaintClassificationState) {
     return ComplaintClassificationStateTypeTransformer().encode(value).toString();
   }
+  if (value is ComplaintHistoryEvent) {
+    return ComplaintHistoryEventTypeTransformer().encode(value).toString();
+  }
   if (value is ComplaintStatus) {
     return ComplaintStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is ComplaintStatusFilter) {
+    return ComplaintStatusFilterTypeTransformer().encode(value).toString();
   }
   if (value is ComplaintUrgency) {
     return ComplaintUrgencyTypeTransformer().encode(value).toString();

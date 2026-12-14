@@ -12,7 +12,11 @@ import 'package:niscala_api/api.dart';
 abstract interface class ComplaintRepository {
   /// The complaints the caller can see: a tenant's own, or those on the
   /// properties the caller manages.
-  Future<List<ComplaintSummary>> list();
+  Future<List<ComplaintSummary>> list({
+    String? propertyId,
+    ComplaintUrgency? urgency,
+    ComplaintStatusFilter? status,
+  });
 
   Future<Complaint> get(String complaintId);
 
@@ -27,7 +31,15 @@ abstract interface class ComplaintRepository {
   /// Saves a complaint as the calling tenant about the room [roomId] of one of
   /// the tenant's leases. The returned complaint may still be unclassified; the
   /// AI classification runs in the background.
-  Future<Complaint> submit(String description, String roomId);
+  Future<Complaint> submit(
+    String description,
+    String roomId, {
+    ComplaintUrgency? tenantUrgency,
+  });
+
+  Future<Complaint> edit(String complaintId, ComplaintEditInput input);
+
+  Future<Complaint> withdraw(String complaintId);
 
   /// The categories a complaint can be classified into, in the order given.
   Future<List<String>> categories();
@@ -60,6 +72,25 @@ final complaintListProvider = FutureProvider<List<ComplaintSummary>>(
   retry: (_, _) => null,
 );
 
+/// Server-side filters for management complaint lists.
+typedef ComplaintFilters = ({
+  String? propertyId,
+  ComplaintUrgency? urgency,
+  ComplaintStatusFilter? status,
+});
+
+final filteredComplaintListProvider =
+    FutureProvider.family<List<ComplaintSummary>, ComplaintFilters>(
+      (ref, filters) => ref
+          .watch(complaintRepositoryProvider)
+          .list(
+            propertyId: filters.propertyId,
+            urgency: filters.urgency,
+            status: filters.status,
+          ),
+      retry: (_, _) => null,
+    );
+
 /// One complaint. Invalidate it to fetch the latest classification. Failures
 /// are not retried in the background, see [complaintListProvider].
 final complaintDetailProvider = FutureProvider.family<Complaint, String>(
@@ -89,8 +120,16 @@ class ApiComplaintRepository implements ComplaintRepository {
   final ComplaintsApi complaints;
 
   @override
-  Future<List<ComplaintSummary>> list() => _guard(() async {
-    return (await complaints.listComplaints())!.items;
+  Future<List<ComplaintSummary>> list({
+    String? propertyId,
+    ComplaintUrgency? urgency,
+    ComplaintStatusFilter? status,
+  }) => _guard(() async {
+    return (await complaints.listComplaints(
+      propertyId: propertyId,
+      urgency: urgency,
+      status: status,
+    ))!.items;
   });
 
   @override
@@ -115,12 +154,33 @@ class ApiComplaintRepository implements ComplaintRepository {
   });
 
   @override
-  Future<Complaint> submit(String description, String roomId) =>
+  Future<Complaint> submit(
+    String description,
+    String roomId, {
+    ComplaintUrgency? tenantUrgency,
+  }) => _guard(() async {
+    return (await complaints.createComplaint(
+      ComplaintInput(
+        description: description,
+        roomId: roomId,
+        tenantUrgency: tenantUrgency,
+      ),
+    ))!;
+  });
+
+  @override
+  Future<Complaint> edit(String complaintId, ComplaintEditInput input) =>
       _guard(() async {
-        return (await complaints.createComplaint(
-          ComplaintInput(description: description, roomId: roomId),
+        return (await complaints.editComplaint(
+          complaintId,
+          _EditPayload(input),
         ))!;
       });
+
+  @override
+  Future<Complaint> withdraw(String complaintId) => _guard(() async {
+    return (await complaints.withdrawComplaint(complaintId))!;
+  });
 
   @override
   Future<List<String>> categories() => _guard(() async {
@@ -162,4 +222,21 @@ class ApiComplaintRepository implements ComplaintRepository {
       throw toApiFailure(error);
     }
   }
+}
+
+/// An edit that explicitly clears the tenant's optional urgency.
+class ClearComplaintUrgencyInput extends ComplaintEditInput {
+  ClearComplaintUrgencyInput({super.description});
+}
+
+class _EditPayload extends ComplaintEditInput {
+  _EditPayload(this.input);
+  final ComplaintEditInput input;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    if (input.description != null) 'description': input.description,
+    if (input.tenantUrgency != null || input is ClearComplaintUrgencyInput)
+      'tenantUrgency': input.tenantUrgency?.value,
+  };
 }

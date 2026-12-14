@@ -24,10 +24,12 @@ class ComplaintStatusSheet extends StatefulWidget {
     super.key,
     required this.next,
     required this.onConfirm,
+    this.reasonRequired = false,
   });
 
   final ComplaintStatus next;
   final ComplaintStatusConfirm onConfirm;
+  final bool reasonRequired;
 
   @override
   State<ComplaintStatusSheet> createState() => _ComplaintStatusSheetState();
@@ -37,6 +39,7 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
   final _note = TextEditingController();
   var _saving = false;
   String? _error;
+  String? _noteError;
 
   @override
   void dispose() {
@@ -46,9 +49,14 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
 
   Future<void> _confirm() async {
     final note = _note.text.trim();
+    if (widget.reasonRequired && note.isEmpty) {
+      setState(() => _noteError = 'Alasan wajib diisi.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
+      _noteError = null;
     });
     try {
       await widget.onConfirm(note.isEmpty ? null : note);
@@ -95,15 +103,19 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
                   ),
                   const SizedBox(height: NiscalaSpacing.s),
                   const Text(
-                    'Status tidak bisa dikembalikan, dan penyewa akan diberi tahu.',
+                    'Penyewa akan diberi tahu tentang perubahan status.',
                   ),
                   formGap,
                   LabeledField(
                     label: 'Catatan penanganan',
-                    required: false,
+                    required: widget.reasonRequired,
                     helper: 'Terlihat oleh penyewa',
                     child: TextField(
                       controller: _note,
+                      decoration: InputDecoration(errorText: _noteError),
+                      onChanged: (_) {
+                        if (_noteError != null) setState(() => _noteError = null);
+                      },
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
                     ),

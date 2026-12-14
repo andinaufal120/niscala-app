@@ -8,7 +8,9 @@ import 'package:niscala_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**actorId** | **String** |  | [optional] 
 **changedAt** | [**DateTime**](DateTime.md) |  | 
+**event** | [**ComplaintHistoryEvent**](ComplaintHistoryEvent.md) |  | [optional] 
 **handlingNote** | **String** |  | [optional] 
 **status** | [**ComplaintStatus**](ComplaintStatus.md) |  | 
 

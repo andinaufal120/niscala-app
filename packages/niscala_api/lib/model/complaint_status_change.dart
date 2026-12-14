@@ -13,12 +13,18 @@ part of niscala_api;
 class ComplaintStatusChange {
   /// Returns a new [ComplaintStatusChange] instance.
   ComplaintStatusChange({
+    this.actorId,
     required this.changedAt,
+    this.event,
     this.handlingNote,
     required this.status,
   });
 
+  String? actorId;
+
   DateTime changedAt;
+
+  ComplaintHistoryEvent? event;
 
   String? handlingNote;
 
@@ -26,23 +32,37 @@ class ComplaintStatusChange {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is ComplaintStatusChange &&
+    other.actorId == actorId &&
     other.changedAt == changedAt &&
+    other.event == event &&
     other.handlingNote == handlingNote &&
     other.status == status;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (actorId == null ? 0 : actorId!.hashCode) +
     (changedAt.hashCode) +
+    (event == null ? 0 : event!.hashCode) +
     (handlingNote == null ? 0 : handlingNote!.hashCode) +
     (status.hashCode);
 
   @override
-  String toString() => 'ComplaintStatusChange[changedAt=$changedAt, handlingNote=$handlingNote, status=$status]';
+  String toString() => 'ComplaintStatusChange[actorId=$actorId, changedAt=$changedAt, event=$event, handlingNote=$handlingNote, status=$status]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.actorId != null) {
+      json[r'actorId'] = this.actorId;
+    } else {
+      json[r'actorId'] = null;
+    }
       json[r'changedAt'] = this.changedAt.toUtc().toIso8601String();
+    if (this.event != null) {
+      json[r'event'] = this.event;
+    } else {
+      json[r'event'] = null;
+    }
     if (this.handlingNote != null) {
       json[r'handlingNote'] = this.handlingNote;
     } else {
@@ -71,7 +91,9 @@ class ComplaintStatusChange {
       }());
 
       return ComplaintStatusChange(
+        actorId: mapValueOfType<String>(json, r'actorId'),
         changedAt: mapDateTime(json, r'changedAt', r'')!,
+        event: ComplaintHistoryEvent.fromJson(json[r'event']),
         handlingNote: mapValueOfType<String>(json, r'handlingNote'),
         status: ComplaintStatus.fromJson(json[r'status'])!,
       );

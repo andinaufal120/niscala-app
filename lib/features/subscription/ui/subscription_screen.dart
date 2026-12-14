@@ -122,6 +122,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
       );
     }
+    final currentPlan = planList
+        .where((plan) => plan.code == current.planCode)
+        .firstOrNull;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(NiscalaSpacing.gutter),
       child: Column(
@@ -133,6 +136,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             title: 'Status saat ini',
             child: CurrentStatus(
               subscription: current,
+              currentPlan: currentPlan,
               cancelling: _cancelling,
               onCancelDowngrade: _cancelDowngrade,
               onPay: _pay,
@@ -176,7 +180,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             plan: plan,
             period: _period,
             isCurrent: plan.code == current.planCode,
-            action: plan.code == current.planCode
+            action:
+                plan.code == current.planCode ||
+                    planPriceFor(plan, _period) == null
                 ? null
                 : FilledButton(
                     onPressed: () => _openOrder(plan),
@@ -184,7 +190,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   ),
           ),
         ],
-        if (lower.isNotEmpty) ...[
+        if (current.status == SubscriptionStatus.active &&
+            lower.isNotEmpty) ...[
           formGap,
           TextButton(
             onPressed: () => setState(() => _showLower = !_showLower),
@@ -194,7 +201,13 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   : 'Lihat paket lebih rendah (${lower.length})',
             ),
           ),
-          if (_showLower)
+          if (_showLower) ...[
+            formGap,
+            const Text(
+              'Penurunan paket berlaku pada akhir periode aktif. Anda memilih '
+              'properti dan, bila perlu, kamar yang tetap dapat diubah. '
+              'Properti atau kamar lainnya menjadi hanya baca.',
+            ),
             for (final plan in lower) ...[
               formGap,
               PlanCard(
@@ -209,6 +222,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ),
               ),
             ],
+          ],
         ],
       ],
     );

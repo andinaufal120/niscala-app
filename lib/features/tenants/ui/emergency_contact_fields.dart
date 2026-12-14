@@ -12,7 +12,7 @@ const emergencyContactsHelper = 'Isi 2 sampai 4 kontak.';
 const emergencyContactsMinimum = 'Isi minimal 2 kontak darurat.';
 
 const invalidPhoneMessage =
-    'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 
 const _contactPhoneRequired = 'Nomor telepon kontak wajib diisi.';
 
@@ -100,7 +100,9 @@ class EmergencyContactsSection extends StatelessWidget {
             key: ObjectKey(draft),
             index: index + 1,
             draft: draft,
-            onRemove: () => onRemove(draft),
+            onRemove: drafts.length > minEmergencyContacts
+                ? () => onRemove(draft)
+                : null,
           ),
           const SizedBox(height: 16),
         ],
@@ -125,7 +127,7 @@ class EmergencyContactBlock extends StatelessWidget {
 
   final int index;
   final EmergencyContactDraft draft;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -143,11 +145,12 @@ class EmergencyContactBlock extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              tooltip: 'Hapus kontak darurat $index',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onRemove,
-            ),
+            if (onRemove != null)
+              IconButton(
+                tooltip: 'Hapus kontak darurat $index',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: onRemove,
+              ),
           ],
         ),
         LabeledField(

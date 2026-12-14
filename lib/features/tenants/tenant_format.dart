@@ -1,6 +1,6 @@
 import 'package:niscala_api/api.dart';
 
-final _mobilePattern = RegExp(r'^(08|628)[0-9]{8,11}$');
+final _mobilePattern = RegExp(r'^(08|628|\+628)[0-9]{8,11}$');
 
 /// The Indonesian name of a billing cycle, e.g. "3 Bulan".
 String billingCycleLabel(BillingCycle cycle) => switch (cycle) {
@@ -23,7 +23,7 @@ String billingCycleUnit(BillingCycle cycle) => switch (cycle) {
   _ => throw ArgumentError.value(cycle, 'cycle', 'Unknown billing cycle'),
 };
 
-/// Whether [input] is an Indonesian mobile number starting with 08 or 628.
+/// Whether [input] is an Indonesian mobile number starting with 08, 628 or +628.
 /// Spaces and dashes between the digits are allowed.
 bool isValidIndonesianMobile(String input) =>
     _mobilePattern.hasMatch(input.replaceAll(RegExp(r'[ -]'), ''));

@@ -34,7 +34,12 @@ class TappableDateField extends StatelessWidget {
           controller: controller,
           readOnly: true,
           onTap: onTap,
-          decoration: InputDecoration(errorText: errorText),
+          decoration: InputDecoration(
+            errorText: errorText,
+            suffixIcon: const ExcludeSemantics(
+              child: Icon(Icons.calendar_today_outlined),
+            ),
+          ),
         ),
       ),
     );
