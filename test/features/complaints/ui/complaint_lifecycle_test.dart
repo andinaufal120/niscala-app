@@ -28,9 +28,11 @@ Future<void> _openTenant(WidgetTester tester, FakeComplaintRepository repo) =>
 Complaint _withInitialHistory({
   ComplaintStatus status = ComplaintStatus.new_,
   DateTime? withdrawnAt,
+  ComplaintUrgency? tenantUrgency,
 }) => makeComplaint(
   status: status,
   withdrawnAt: withdrawnAt,
+  tenantUrgency: tenantUrgency,
   hasPhoto: true,
   statusChanges: [
     statusChange(ComplaintStatus.new_, DateTime.utc(2026, 10, 18, 12)),
@@ -86,7 +88,9 @@ void main() {
     testWidgets('edits the text and preserves the original photo and history', (
       tester,
     ) async {
-      final complaint = _withInitialHistory();
+      final complaint = _withInitialHistory(
+        tenantUrgency: ComplaintUrgency.high,
+      );
       final repo = _repo(complaint);
       await _openTenant(tester, repo);
 
@@ -115,11 +119,61 @@ void main() {
         repo.edited.single.input.description,
         'Keran kamar mandi sudah bocor cukup deras.',
       );
+      expect(repo.edited.single.input.tenantUrgency, isNull);
       expect(repo.complaints.single.createdAt, complaint.createdAt);
       expect(repo.complaints.single.room.id, complaint.room.id);
       expect(repo.complaints.single.hasPhoto, isTrue);
       expect(repo.complaints.single.statusChanges, complaint.statusChanges);
       expect(repo.complaints.single.editedAt, isNotNull);
+    });
+
+    testWidgets('urgency-only edit omits the unchanged description', (
+      tester,
+    ) async {
+      final repo = _repo(
+        _withInitialHistory(tenantUrgency: ComplaintUrgency.low),
+      );
+      await _openTenant(tester, repo);
+      await tapVisible(tester, _button(_edit));
+
+      final dropdown = find.byWidgetPredicate(
+        (widget) => widget is DropdownButton<ComplaintUrgency?>,
+      );
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggi').last);
+      await tester.pumpAndSettle();
+      final save = find.descendant(
+        of: find.byType(ActionFooter),
+        matching: find.byType(FilledButton),
+      );
+      await tapVisible(tester, save);
+
+      expect(repo.edited, hasLength(1));
+      expect(repo.edited.single.input.description, isNull);
+      expect(repo.edited.single.input.tenantUrgency, ComplaintUrgency.high);
+    });
+
+    testWidgets('urgency edit label is included in the dropdown semantics', (
+      tester,
+    ) async {
+      final repo = _repo(
+        _withInitialHistory(tenantUrgency: ComplaintUrgency.low),
+      );
+      await _openTenant(tester, repo);
+      await tapVisible(tester, _button(_edit));
+
+      final handle = tester.ensureSemantics();
+      try {
+        final dropdown = find.byWidgetPredicate(
+          (widget) => widget is DropdownButton<ComplaintUrgency?>,
+        );
+        final data = tester.getSemantics(dropdown).getSemanticsData();
+        expect(data.label, contains('Urgensi menurut Anda (opsional)'));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('asks before withdrawing and leaves the complaint on cancel', (

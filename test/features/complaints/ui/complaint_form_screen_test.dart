@@ -1231,6 +1231,24 @@ void main() {
       expect(repo.submitCalls, 1);
     });
 
+    testWidgets('urgency label is included in the dropdown semantics', (
+      tester,
+    ) async {
+      await _open(tester, FakeComplaintRepository());
+
+      final handle = tester.ensureSemantics();
+      try {
+        final dropdown = find.byWidgetPredicate(
+          (widget) => widget is DropdownButton<ComplaintUrgency?>,
+        );
+        final data = tester.getSemantics(dropdown).getSemanticsData();
+        expect(data.label, contains('Urgensi menurut Anda (opsional)'));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+      } finally {
+        handle.dispose();
+      }
+    });
+
     testWidgets('the room choices are at least 48 dp', (tester) async {
       await _openWithTwoLeases(tester, FakeComplaintRepository());
 
