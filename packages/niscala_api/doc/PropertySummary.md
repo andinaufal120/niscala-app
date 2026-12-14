@@ -9,6 +9,7 @@ import 'package:niscala_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **address** | **String** |  | 
+**addressVerified** | **bool** |  | 
 **editable** | **bool** | False while the property is view-only. | 
 **id** | **String** |  | 
 **managers** | [**List<ManagerRef>**](ManagerRef.md) |  | [default to const []]

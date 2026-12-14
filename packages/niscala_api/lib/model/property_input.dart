@@ -14,11 +14,14 @@ class PropertyInput {
   /// Returns a new [PropertyInput] instance.
   PropertyInput({
     required this.address,
+    this.addressPlaceId,
     this.bankAccount,
     required this.name,
   });
 
   String address;
+
+  String? addressPlaceId;
 
   BankAccount? bankAccount;
 
@@ -28,6 +31,7 @@ class PropertyInput {
   @override
   bool operator ==(Object other) => identical(this, other) || other is PropertyInput &&
     other.address == address &&
+    other.addressPlaceId == addressPlaceId &&
     other.bankAccount == bankAccount &&
     other.name == name;
 
@@ -35,15 +39,21 @@ class PropertyInput {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (address.hashCode) +
+    (addressPlaceId == null ? 0 : addressPlaceId!.hashCode) +
     (bankAccount == null ? 0 : bankAccount!.hashCode) +
     (name.hashCode);
 
   @override
-  String toString() => 'PropertyInput[address=$address, bankAccount=$bankAccount, name=$name]';
+  String toString() => 'PropertyInput[address=$address, addressPlaceId=$addressPlaceId, bankAccount=$bankAccount, name=$name]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'address'] = this.address;
+    if (this.addressPlaceId != null) {
+      json[r'addressPlaceId'] = this.addressPlaceId;
+    } else {
+      json[r'addressPlaceId'] = null;
+    }
     if (this.bankAccount != null) {
       json[r'bankAccount'] = this.bankAccount;
     } else {
@@ -73,6 +83,7 @@ class PropertyInput {
 
       return PropertyInput(
         address: mapValueOfType<String>(json, r'address')!,
+        addressPlaceId: mapValueOfType<String>(json, r'addressPlaceId'),
         bankAccount: BankAccount.fromJson(json[r'bankAccount']),
         name: mapValueOfType<String>(json, r'name')!,
       );

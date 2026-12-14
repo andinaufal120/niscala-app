@@ -28,6 +28,19 @@ final propertyRepositoryProvider = Provider<PropertyRepository>((ref) {
   return ApiPropertyRepository(properties: PropertiesApi(client));
 });
 
+/// Search for an address through the API without exposing the provider key.
+final propertyAddressSearchProvider =
+    Provider<Future<List<PropertyAddressMatch>> Function(String)>((ref) {
+      final api = PropertiesApi(ref.watch(apiClientProvider));
+      return (query) async {
+        try {
+          return (await api.searchAddresses(query))!.items;
+        } on Object catch (error) {
+          throw toApiFailure(error);
+        }
+      };
+    });
+
 /// The properties the caller can see. Invalidate it after a change. Failures
 /// are not retried in the background: the screen shows them and the user
 /// retries.

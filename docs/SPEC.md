@@ -276,13 +276,13 @@ Choose *Belum Bayar*, *Lunas* or *Ditolak* and enter a **required** reason. Choo
 Use a labeled Indonesian calendar for the date a cash installment payment was received. Canceling the calendar keeps the selected date. If the API refuses the payment, keep the date and amount in the dialog and show the reason in Indonesian.
 
 **UC-10 Add property** (FR-12, FR-21) · **Owner only** · *Properti → Tambah Properti (Properties → Add)*
-Fields: name and address, both required, and an optional bank account (bank name, account number, account holder name). The name must be unique within the Owner's account (the error comes from the API). Adding past the plan's property limit is rejected (`PROPERTY_LIMIT_REACHED`); the app shows the Indonesian message.
+Fields: name and address, both required. The Owner may search for an Indonesian address and select an attributed Geoapify/OpenStreetMap match; the API revalidates the selection. Manual entry remains available and is unverified. If search or verification fails, keep the draft and offer manual saving. An optional bank account (bank name, account number, account holder name). The name must be unique within the Owner's account (the error comes from the API). Adding past the plan's property limit is rejected (`PROPERTY_LIMIT_REACHED`); the app shows the Indonesian message.
 
 **UC-11 View properties** (FR-12, FR-21) · *Properti (Properties)*
-List with room count and assigned managers. Selecting one shows its detail (name, address, bank account if set, room count, assigned Manager) and sets it as the active context. A Manager can view but not edit or delete. A Manager with access to exactly one property skips the list and opens its detail directly; an Owner always sees the list, because *Tambah Properti* starts there.
+List with room count and assigned managers. Selecting one shows its detail (name, address and verification state, bank account if set, room count, assigned Manager) and sets it as the active context. A Manager can view but not edit or delete. A Manager with access to exactly one property skips the list and opens its detail directly; an Owner always sees the list, because *Tambah Properti* starts there.
 
 **UC-12 Edit property** (FR-12) · **Owner only** · *Properti → [property] → Ubah Properti (Edit)*
-Form pre-filled with name, address and bank account. Changing the bank account needs a recent re-authentication: on `REAUTHENTICATION_REQUIRED` the app asks for the password, re-authenticates and retries the save. Properties with `editable` false show no edit action.
+Form pre-filled with name, address and bank account. Keeping an existing address preserves its API verification; replacing it with manual text clears verification. Changing the bank account needs a recent re-authentication: on `REAUTHENTICATION_REQUIRED` the app asks for the password, re-authenticates and retries the save. Properties with `editable` false show no edit action.
 
 **UC-13 Delete property** (FR-12) · **Owner only** · *Properti → [property] → Hapus Properti (Delete)*
 Rejected if the property has an active lease. On success the property's rooms and manager assignments are removed too.
@@ -500,3 +500,4 @@ When work touches one of these items, stop and raise it in Plan mode. Items that
 | 13-12-2026 | §7 adds a direct invitation action after unregistered Google sign-in and shows and retains required invitation contacts before activation. | NKMA-32 |
 | 13-12-2026 | UC-31 shows used and allowed property counts, the average monthly cost of annual pricing, and the view-only consequence before choosing a lower plan. | NKMA-77 |
 | 13-12-2026 | Activation and signed-in invitation entry support explicit QR scanning and clipboard paste, with the same preview and manual fallback. | NKMA-118 |
+| 13-12-2026 | Property addresses support optional attributed search, API verification and manual fallback. | NKMA-7 |

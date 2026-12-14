@@ -15,6 +15,7 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/status_badge.dart';
 import 'package:niscala/core/widgets/version_conflict.dart';
 import 'package:niscala/features/properties/data/property_repository.dart';
+import 'package:niscala/features/properties/ui/address_attribution.dart';
 import 'package:niscala_api/api.dart';
 
 const _readOnlyOwner =
@@ -143,6 +144,12 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                 ),
                 const SizedBox(height: NiscalaSpacing.xs),
                 Text(p.address, style: theme.textTheme.bodyLarge),
+                Text(
+                  p.addressVerified
+                      ? 'Alamat terverifikasi'
+                      : 'Belum terverifikasi',
+                ),
+                if (p.addressVerified) const AddressAttribution(),
                 if (!p.editable) ...[
                   formGap,
                   StatusBadge(

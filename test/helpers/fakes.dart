@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niscala/app.dart';
 import 'package:niscala/core/api/api_failure.dart';
+import 'package:niscala/core/api/api_providers.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/api/health_repository.dart';
 import 'package:niscala/core/billing/play_billing.dart';
@@ -334,6 +335,7 @@ Property makeProperty({
   id: id,
   name: name,
   address: address,
+  addressVerified: false,
   bankAccount: bankAccount,
   roomCount: roomCount,
   occupiedRoomCount: occupiedRoomCount,
@@ -389,6 +391,7 @@ class FakePropertyRepository implements PropertyRepository {
           id: p.id,
           name: p.name,
           address: p.address,
+          addressVerified: p.addressVerified,
           roomCount: p.roomCount,
           occupiedRoomCount: p.occupiedRoomCount,
           managers: p.managers,
@@ -3985,6 +3988,7 @@ Widget buildTestApp({
   AuthRepository? auth,
   InvitationRepository? invitations,
   PropertyRepository? properties,
+  ApiClient? apiClient,
   RoomRepository? rooms,
   TenantRepository? tenants,
   ManagerRepository? managers,
@@ -4014,6 +4018,7 @@ Widget buildTestApp({
       invitationRepositoryProvider.overrideWithValue(
         invitations ?? FakeInvitationRepository(),
       ),
+      if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
       propertyRepositoryProvider.overrideWithValue(
         properties ?? FakePropertyRepository(),
       ),

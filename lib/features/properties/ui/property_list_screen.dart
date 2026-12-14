@@ -162,6 +162,13 @@ class _PropertyCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(property.address),
+              Text(
+                property.addressVerified
+                    ? 'Alamat terverifikasi'
+                    : 'Belum terverifikasi',
+              ),
+              if (property.addressVerified)
+                const Text('Geoapify · © OpenStreetMap contributors'),
               const SizedBox(height: NiscalaSpacing.s),
               Wrap(
                 spacing: NiscalaSpacing.s,
