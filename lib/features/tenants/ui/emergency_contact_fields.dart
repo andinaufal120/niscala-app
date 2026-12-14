@@ -12,7 +12,7 @@ const emergencyContactsHelper = 'Isi 2 sampai 4 kontak.';
 const emergencyContactsMinimum = 'Isi minimal 2 kontak darurat.';
 
 const invalidPhoneMessage =
-    'Nomor telepon tidak valid. Contoh: 0812-5520-4471.';
+    'Nomor telepon tidak valid. Contoh: +62 812-5520-4471.';
 
 const _contactPhoneRequired = 'Nomor telepon kontak wajib diisi.';
 
