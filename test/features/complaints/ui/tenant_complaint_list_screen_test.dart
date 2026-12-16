@@ -14,6 +14,7 @@ import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
 import '../../../helpers/fakes.dart';
+import '../../../helpers/layout.dart' show styleOf;
 import 'complaint_ui_helpers.dart';
 
 /// The header action that opens the new complaint form.
@@ -225,6 +226,19 @@ void main() {
           lessThan(topOf(tester, find.text(order[i + 1]))),
         );
       }
+    });
+
+    testWidgets('makes the complaint message more prominent than triage', (
+      tester,
+    ) async {
+      await pumpComplaintApp(tester, _repo());
+
+      final message = find.text('Keran air di kamar mandi bocor.');
+      final category = find.text('Pipa dan air');
+      expect(
+        styleOf(tester, message).fontSize,
+        greaterThan(styleOf(tester, category).fontSize!),
+      );
     });
 
     testWidgets('a classified complaint shows its category and urgency', (

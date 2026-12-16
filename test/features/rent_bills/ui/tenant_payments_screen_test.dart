@@ -13,6 +13,7 @@ import 'package:niscala_api/api.dart';
 
 import '../../../helpers/a11y.dart';
 import '../../../helpers/fakes.dart';
+import '../../../helpers/layout.dart' show styleOf;
 import 'rent_bill_ui_helpers.dart';
 
 const _active = 'Tagihan aktif';
@@ -582,6 +583,19 @@ void main() {
       expect(
         inBill('Rp810.000', find.textContaining('31 Okt 2026')),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('gives the amount more emphasis than the period', (
+      tester,
+    ) async {
+      await pumpRentBillApp(tester, sampleRepo());
+
+      final amount = find.text('Rp800.000');
+      final period = inBill('Rp800.000', find.textContaining('1 Nov 2026'));
+      expect(
+        styleOf(tester, amount).fontSize,
+        greaterThan(styleOf(tester, period).fontSize!),
       );
     });
 

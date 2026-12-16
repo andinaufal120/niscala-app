@@ -8,6 +8,8 @@ import 'package:niscala_api/api.dart';
 import '../../../helpers/a11y.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/fields.dart';
+import '../../rent_bills/ui/management_payment_ui_helpers.dart'
+    show enterPaymentDateView;
 import 'tenant_ui_helpers.dart';
 
 const _room = 'Kamar (wajib)';
@@ -82,6 +84,7 @@ void main() {
       final tenants = FakeTenantRepository();
       final bills = FakeManagementRentBillRepository(items: {'p1': []});
       await _openPayments(tester, tenants, bills);
+      await enterPaymentDateView(tester);
       expect(bills.overviewCalls, 1);
 
       await _addTenant(tester);
@@ -91,22 +94,24 @@ void main() {
       expect(bills.overviewCalls, 2);
     });
 
-    testWidgets('does not refresh management payments after rejected creation', (
-      tester,
-    ) async {
-      final tenants = FakeTenantRepository()
-        ..createScript.queue.add(const ApiFailure.network());
-      final bills = FakeManagementRentBillRepository(items: {'p1': []});
-      await _openPayments(tester, tenants, bills);
-      expect(bills.overviewCalls, 1);
+    testWidgets(
+      'does not refresh management payments after rejected creation',
+      (tester) async {
+        final tenants = FakeTenantRepository()
+          ..createScript.queue.add(const ApiFailure.network());
+        final bills = FakeManagementRentBillRepository(items: {'p1': []});
+        await _openPayments(tester, tenants, bills);
+        await enterPaymentDateView(tester);
+        expect(bills.overviewCalls, 1);
 
-      await _addTenant(tester);
-      expect(find.byType(TenantFormScreen), findsOneWidget);
-      goTo(tester, '/pembayaran');
-      await tester.pumpAndSettle();
+        await _addTenant(tester);
+        expect(find.byType(TenantFormScreen), findsOneWidget);
+        goTo(tester, '/pembayaran');
+        await tester.pumpAndSettle();
 
-      expect(bills.overviewCalls, 1);
-    });
+        expect(bills.overviewCalls, 1);
+      },
+    );
 
     testWidgets('refreshes the cached overview after tenant editing', (
       tester,
@@ -114,6 +119,7 @@ void main() {
       final tenants = FakeTenantRepository(tenants: sampleTenants());
       final bills = FakeManagementRentBillRepository(items: {'p1': []});
       await _openPayments(tester, tenants, bills);
+      await enterPaymentDateView(tester);
       expect(bills.overviewCalls, 1);
 
       await _editTenant(tester);
@@ -130,6 +136,7 @@ void main() {
         ..updateScript.queue.add(const ApiFailure.network());
       final bills = FakeManagementRentBillRepository(items: {'p1': []});
       await _openPayments(tester, tenants, bills);
+      await enterPaymentDateView(tester);
       expect(bills.overviewCalls, 1);
 
       await _editTenant(tester);
@@ -139,6 +146,26 @@ void main() {
 
       expect(bills.overviewCalls, 1);
     });
+  });
+
+  testWidgets('refreshes active bills after adding or editing a tenant', (
+    tester,
+  ) async {
+    final tenants = FakeTenantRepository(tenants: sampleTenants());
+    final bills = FakeManagementRentBillRepository();
+    await _openPayments(tester, tenants, bills);
+    expect(bills.listCalls, 1);
+    expect(bills.listed.single.propertyId, isNull);
+
+    await _editTenant(tester);
+    goTo(tester, '/pembayaran');
+    await tester.pumpAndSettle();
+    expect(bills.listCalls, 2);
+
+    await _addTenant(tester);
+    goTo(tester, '/pembayaran');
+    await tester.pumpAndSettle();
+    expect(bills.listCalls, 3);
   });
 
   group('billing boundary and guidance', () {

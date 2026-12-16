@@ -42,7 +42,8 @@ void main() {
       testWidgets('is offered to a $role', (tester) async {
         await pumpReview(tester, reviewRepositories(), role: role);
 
-        expect(verificationEntry(), findsOneWidget);
+        await openPaymentActions(tester);
+        expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
       });
     }
 
@@ -50,8 +51,7 @@ void main() {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
 
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester);
 
       expect(find.byType(PaymentVerificationListScreen), findsOneWidget);
       expect(currentUri(tester).path, '/pembayaran/verifikasi');
@@ -63,21 +63,26 @@ void main() {
     ) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester, property: null);
 
       expect(currentUri(tester).queryParameters, {'properti': 'p2'});
       expect(find.text('Maya'), findsOneWidget);
       expect(find.text('Dewi Lestari'), findsNothing);
     });
 
-    testWidgets('loads nothing until it is tapped', (tester) async {
+    testWidgets('loads no verification data until the action is chosen', (
+      tester,
+    ) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
 
-      expect(repos.management.calls, ['overview:p1']);
+      expect(repos.management.verificationListCalls, 0);
     });
 
     testWidgets('stays available while the overview failed', (tester) async {
@@ -85,7 +90,9 @@ void main() {
       repos.management.overviewScript.always = const ApiFailure.network();
       await pumpReview(tester, repos);
 
-      expect(verificationEntry(), findsOneWidget);
+      await enterPaymentDateView(tester);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('stays available when no tenant has a bill', (tester) async {
@@ -93,7 +100,9 @@ void main() {
       repos.management.items['p1'] = [];
       await pumpReview(tester, repos);
 
-      expect(verificationEntry(), findsOneWidget);
+      await enterPaymentDateView(tester);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('is not offered when there is no property', (tester) async {
@@ -103,7 +112,7 @@ void main() {
         properties: FakePropertyRepository(),
       );
 
-      expect(verificationEntry(), findsNothing);
+      expect(find.text('Menunggu Verifikasi'), findsNothing);
     });
 
     testWidgets('is not confused with the status of a tenant', (tester) async {
@@ -111,16 +120,19 @@ void main() {
 
       // Dewi Lestari awaits verification: her badge shows the same text but is
       // not the entry.
-      expect(find.text('Menunggu Verifikasi'), findsNWidgets(2));
-      expect(verificationEntry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('has a target of at least 48 dp', (tester) async {
       await pumpReview(tester, reviewRepositories());
 
+      await openPaymentActions(tester);
       final handle = tester.ensureSemantics();
       try {
-        final rect = tester.getSemantics(verificationEntry()).rect;
+        final rect = tester
+            .getSemantics(paymentAction('Menunggu Verifikasi'))
+            .rect;
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(rect.width, greaterThanOrEqualTo(48));
       } finally {
@@ -138,7 +150,8 @@ void main() {
       await pumpReview(tester, reviewRepositories(), largeText: true);
 
       expect(tester.takeException(), isNull);
-      expect(verificationEntry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
   });
 
@@ -171,8 +184,7 @@ void main() {
       tester,
     ) async {
       await _openList(tester, reviewRepositories(), path: overviewPath);
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester);
 
       expect(backButton(), findsOneWidget);
       await pressBack(tester);

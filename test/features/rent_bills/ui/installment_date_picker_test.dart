@@ -266,6 +266,31 @@ void _expectCalendarDate(DateTime actual, DateTime expected) {
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
 
+  testWidgets('proposal shows the bill amount before the installment fields', (
+    tester,
+  ) async {
+    final repository = _Repository(requestList: _requests(canSubmit: true));
+    await _pump(tester, repository: repository, child: _section());
+    await _tapVisible(tester, find.text('Ajukan cicilan'));
+
+    final amount = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.textContaining('Rp1.000.000'),
+    );
+    expect(amount, findsOneWidget);
+    final firstAmount = _amountField();
+    final secondAmount = _amountField(1);
+    expect(
+      tester.getTopLeft(amount).dy,
+      lessThan(tester.getTopLeft(firstAmount).dy),
+    );
+    expect(
+      tester.getTopLeft(firstAmount).dy,
+      lessThan(tester.getTopLeft(secondAmount).dy),
+    );
+    await expectMeetsA11yGuidelines(tester);
+  });
+
   testWidgets(
     'a new proposal selects each date from an Indonesian calendar and submits those calendar days',
     (tester) async {

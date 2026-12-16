@@ -112,6 +112,13 @@ Future<void> _open(
   largeText: largeText,
 );
 
+Future<void> _showAll(WidgetTester tester) async {
+  final chip = filterChip('Semua');
+  await tester.ensureVisible(chip);
+  await tester.tap(chip);
+  await tester.pumpAndSettle();
+}
+
 Finder _filterDecorator(String label) => find.descendant(
   of: find.byWidgetPredicate(
     (widget) => widget is LabeledField && widget.label == label,
@@ -119,10 +126,8 @@ Finder _filterDecorator(String label) => find.descendant(
   matching: find.byType(InputDecorator),
 );
 
-FocusNode _filterFocus(WidgetTester tester, String label) => Focus.of(
-  tester.element(_filterDecorator(label)),
-  createDependency: false,
-);
+FocusNode _filterFocus(WidgetTester tester, String label) =>
+    Focus.of(tester.element(_filterDecorator(label)), createDependency: false);
 
 void main() {
   group('header', () {
@@ -413,11 +418,11 @@ void main() {
         ]),
         largeText: true,
       );
-      final firstFilter = find.text('Semua');
+      final firstFilter = find.text('Aktif');
       Focus.of(tester.element(firstFilter)).requestFocus();
       await tester.pumpAndSettle();
 
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 8; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
       }
@@ -429,7 +434,7 @@ void main() {
       final lastHeading = find.text('Kamar 09 · Dewi');
       expect(lastHeading.hitTestable(), findsOneWidget);
       expect(Focus.of(tester.element(lastHeading)).hasPrimaryFocus, isTrue);
-      expect(find.text('Semua', skipOffstage: false), findsNothing);
+      expect(find.text('Aktif', skipOffstage: false), findsNothing);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
@@ -475,7 +480,7 @@ void main() {
         }
         await tester.pumpAndSettle();
 
-        final filter = backwards ? urgencyFilter : find.text('Semua');
+        final filter = backwards ? urgencyFilter : find.text('Aktif');
         expect(filter.hitTestable(), findsOneWidget);
         final filterFocus = backwards
             ? _filterFocus(tester, 'Urgensi klasifikasi')
@@ -498,7 +503,7 @@ void main() {
       );
       final lastHeading = find.text('Kamar 09 · Dewi');
       expect(lastHeading, findsNothing);
-      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      Focus.of(tester.element(find.text('Aktif'))).requestFocus();
       await tester.pumpAndSettle();
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -524,7 +529,7 @@ void main() {
       );
       tester.view.physicalSize = const Size(1080, 3000);
       await tester.pumpAndSettle();
-      final firstFilter = find.text('Semua', skipOffstage: false);
+      final firstFilter = find.text('Aktif', skipOffstage: false);
       final lastHeading = find.text('Kamar 08 · Budi Santoso');
       final scrollable = find.byType(Scrollable).first;
       final position = tester.state<ScrollableState>(scrollable).position;
@@ -556,14 +561,14 @@ void main() {
       'Tab from the last complaint reveals the first filter sideways',
       (tester) async {
         await _open(tester, _repo([makeComplaint()]), largeText: true);
-        final firstFilter = find.text('Semua');
+        final firstFilter = find.text('Aktif');
         final withdrawnFilter = find.text('Ditarik');
         final heading = find.text('Kamar 08 · Budi Santoso');
         final firstFocus = Focus.of(tester.element(firstFilter));
         firstFocus.requestFocus();
         await tester.pumpAndSettle();
 
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < 5; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
         }
@@ -576,10 +581,7 @@ void main() {
 
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(
-          _filterFocus(tester, 'Properti').hasPrimaryFocus,
-          isTrue,
-        );
+        expect(_filterFocus(tester, 'Properti').hasPrimaryFocus, isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(
@@ -612,7 +614,7 @@ void main() {
       tester.view.physicalSize = const Size(1080, 4800);
       await tester.pumpAndSettle();
       final lastHeading = find.text('Kamar 08 · Dewi', skipOffstage: false);
-      final firstFilter = find.text('Semua', skipOffstage: false);
+      final firstFilter = find.text('Aktif', skipOffstage: false);
       final scrollable = find.byType(Scrollable).first;
       Focus.of(tester.element(firstFilter)).requestFocus();
       await tester.pumpAndSettle();
@@ -651,7 +653,7 @@ void main() {
         largeText: true,
       );
       expect(find.text('Kamar 09 · Dewi'), findsNothing);
-      Focus.of(tester.element(find.text('Semua'))).requestFocus();
+      Focus.of(tester.element(find.text('Aktif'))).requestFocus();
       await tester.pumpAndSettle();
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -778,6 +780,7 @@ void main() {
 
     testWidgets('shows every complaint in the order returned', (tester) async {
       await _open(tester, _repo());
+      await _showAll(tester);
 
       for (final text in _order) {
         expect(find.text(text), findsOneWidget);
@@ -794,6 +797,7 @@ void main() {
     testWidgets('does not sort the complaints again', (tester) async {
       final reversed = _sample().reversed.toList();
       await _open(tester, _repo(reversed));
+      await _showAll(tester);
 
       expect(
         topOf(tester, find.text(_order.last)),
@@ -857,6 +861,7 @@ void main() {
 
     testWidgets('shows the status of each complaint as text', (tester) async {
       await _open(tester, _repo());
+      await _showAll(tester);
 
       expect(statusBadge('Baru'), findsNWidgets(4));
       expect(statusBadge('Diproses'), findsOneWidget);
@@ -990,41 +995,84 @@ void main() {
   });
 
   group('filter', () {
-    testWidgets('offers Semua, Baru, Diproses and Selesai in the body', (
-      tester,
-    ) async {
-      await _open(tester, _repo());
+    testWidgets(
+      'offers active, all, and individual status filters in the body',
+      (tester) async {
+        await _open(tester, _repo());
 
-      for (final label in ['Semua', 'Baru', 'Diproses', 'Selesai']) {
-        expect(filterChip(label), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(ScreenHeader),
-            matching: filterChip(label),
+        for (final label in [
+          'Aktif',
+          'Semua',
+          'Baru',
+          'Diproses',
+          'Selesai',
+          'Ditarik',
+        ]) {
+          expect(filterChip(label), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(ScreenHeader),
+              matching: filterChip(label),
+            ),
+            findsNothing,
+          );
+        }
+      },
+    );
+
+    for (final role in _roles) {
+      testWidgets('defaults to active complaints across properties for $role', (
+        tester,
+      ) async {
+        const withdrawn = 'Kran sudah diperbaiki, keluhan ditarik.';
+        final repo = _repo([
+          ..._sample(),
+          makeComplaint(
+            id: 'c7',
+            description: withdrawn,
+            status: ComplaintStatus.done,
+            withdrawnAt: DateTime.utc(2026, 10, 20),
           ),
-          findsNothing,
-        );
-      }
-    });
+        ]);
+        await _open(tester, repo, role: role);
 
-    testWidgets('Semua is selected by default and shows every complaint', (
-      tester,
-    ) async {
-      await _open(tester, _repo());
+        expect(find.text('Semua properti'), findsOneWidget);
+        expectChipSelected(tester, 'Aktif', selected: true);
+        for (final label in [
+          'Semua',
+          'Baru',
+          'Diproses',
+          'Selesai',
+          'Ditarik',
+        ]) {
+          expectChipSelected(tester, label, selected: false);
+        }
+        for (final description in _order.take(_order.length - 1)) {
+          expect(find.text(description), findsOneWidget);
+        }
+        expect(find.text(_order.last), findsNothing);
+        expect(find.text(withdrawn), findsNothing);
 
-      expectChipSelected(tester, 'Semua', selected: true);
-      for (final label in ['Baru', 'Diproses', 'Selesai']) {
-        expectChipSelected(tester, label, selected: false);
-      }
-      for (final text in _order) {
-        expect(find.text(text), findsOneWidget);
-      }
-    });
+        await _showAll(tester);
+
+        expect(find.text(_order.last), findsOneWidget);
+        expect(find.text(withdrawn), findsOneWidget);
+        expect(statusBadge('Ditarik'), findsOneWidget);
+        expect(repo.listCalls, 1);
+      });
+    }
 
     testWidgets('every chip is at least 48 dp', (tester) async {
       await _open(tester, _repo());
 
-      for (final label in ['Semua', 'Baru', 'Diproses', 'Selesai']) {
+      for (final label in [
+        'Aktif',
+        'Semua',
+        'Baru',
+        'Diproses',
+        'Selesai',
+        'Ditarik',
+      ]) {
         expectChipTargetSize(tester, label);
       }
     });
@@ -1071,61 +1119,66 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('clearing a failed property query preserves its urgency filter', (
-      tester,
-    ) async {
-      final properties = FakePropertyRepository(properties: [makeProperty()]);
-      final repo = _repo();
-      await _open(tester, repo, properties: properties);
-      final property = _filterDecorator('Properti');
-      final urgency = _filterDecorator('Urgensi klasifikasi');
+    testWidgets(
+      'clearing a failed property query preserves its urgency filter',
+      (tester) async {
+        final properties = FakePropertyRepository(properties: [makeProperty()]);
+        final repo = _repo();
+        await _open(tester, repo, properties: properties);
+        final property = _filterDecorator('Properti');
+        final urgency = _filterDecorator('Urgensi klasifikasi');
 
-      await tester.tap(urgency);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tinggi').hitTestable().last);
-      await tester.pumpAndSettle();
-      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+        await tester.tap(urgency);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tinggi').hitTestable().last);
+        await tester.pumpAndSettle();
+        expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
 
-      final gate = Completer<void>();
-      repo.listScript
-        ..gate = gate
-        ..queue.add(const ApiFailure.network());
-      await tester.tap(property);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kos Melati').hitTestable().last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(
-        repo.listQueries,
-        contains((propertyId: 'p1', urgency: ComplaintUrgency.high, status: null)),
-      );
-      expect(property.hitTestable(), findsOneWidget);
-      expect(urgency.hitTestable(), findsOneWidget);
+        final gate = Completer<void>();
+        repo.listScript
+          ..gate = gate
+          ..queue.add(const ApiFailure.network());
+        await tester.tap(property);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kos Melati').hitTestable().last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(
+          repo.listQueries,
+          contains((
+            propertyId: 'p1',
+            urgency: ComplaintUrgency.high,
+            status: null,
+          )),
+        );
+        expect(property.hitTestable(), findsOneWidget);
+        expect(urgency.hitTestable(), findsOneWidget);
 
-      await tester.tap(property);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Semua properti').hitTestable(), findsWidgets);
-      await tester.tap(find.text('Kos Melati').hitTestable().last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(property);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Semua properti').hitTestable(), findsWidgets);
+        await tester.tap(find.text('Kos Melati').hitTestable().last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
-      repo.listScript.gate = null;
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('Coba lagi'), findsOneWidget);
-      expect(property.hitTestable(), findsOneWidget);
-      expect(urgency.hitTestable(), findsOneWidget);
+        repo.listScript.gate = null;
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Coba lagi'), findsOneWidget);
+        expect(property.hitTestable(), findsOneWidget);
+        expect(urgency.hitTestable(), findsOneWidget);
 
-      await tester.tap(property);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Semua properti').hitTestable().last);
-      await tester.pumpAndSettle();
+        await tester.tap(property);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Semua properti').hitTestable().last);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Coba lagi'), findsNothing);
-      expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
-      expect(find.text('Lampu kamar sering mati.'), findsNothing);
-    });
+        expect(find.text('Coba lagi'), findsNothing);
+        expect(find.text('Atap kamar mandi bocor deras.'), findsOneWidget);
+        expect(find.text('Lampu kamar sering mati.'), findsNothing);
+      },
+    );
 
     testWidgets('clears a removed property filter and keeps urgency', (
       tester,
@@ -1318,6 +1371,7 @@ void main() {
       tester,
     ) async {
       await _open(tester, _repo());
+      await _showAll(tester);
 
       expect(
         find.descendant(

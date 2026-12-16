@@ -54,8 +54,9 @@ void main() {
     testWidgets('loads the overview again', (tester) async {
       final repos = cashRepositories();
       await pumpReview(tester, repos);
+      await enterPaymentDateView(tester);
       final loadsBefore = repos.management.overviewCalls;
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel);
 
       await recordCash(tester, 'Wati', 'Rp850.000');
 
@@ -63,15 +64,19 @@ void main() {
     });
 
     testWidgets('takes the paid tenant out of the unpaid list', (tester) async {
-      await openCashFlow(tester);
+      final repos = await openCashFlow(tester);
+      final loadsBefore = repos.management.activeLedgerCalls;
       await recordCash(tester, 'Wati', 'Rp850.000');
 
+      expect(repos.management.activeLedgerCalls, greaterThan(loadsBefore));
       expect(find.text('Wati'), findsNothing);
       expect(find.text('Rina Putri'), findsOneWidget);
     });
 
     testWidgets('shows the tenant as Lunas among all tenants', (tester) async {
-      await openCashFlow(tester);
+      await pumpReview(tester, cashRepositories());
+      await enterPaymentDateView(tester);
+      await choosePaymentAction(tester, cashLabel);
       await recordCash(tester, 'Wati', 'Rp850.000');
 
       await tester.tap(find.text('Semua'));
@@ -84,7 +89,9 @@ void main() {
     testWidgets('shows a rejected tenant as Lunas among all tenants', (
       tester,
     ) async {
-      await openCashFlow(tester);
+      await pumpReview(tester, cashRepositories());
+      await enterPaymentDateView(tester);
+      await choosePaymentAction(tester, cashLabel);
       await recordCash(tester, 'Rina Putri', 'Rp830.000');
 
       await tester.tap(find.text('Semua'));
@@ -98,7 +105,7 @@ void main() {
       await openCashFlow(tester);
       await recordCash(tester, 'Wati', 'Rp850.000');
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
 
       expect(find.text('Wati'), findsNothing);
       expect(find.text('Rina Putri'), findsOneWidget);
@@ -110,7 +117,7 @@ void main() {
       await recordCash(tester, 'Wati', 'Rp850.000');
       final loadsBefore = repos.management.payableListCalls;
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
 
       expect(repos.management.payableListCalls, greaterThan(loadsBefore));
     });
@@ -121,7 +128,7 @@ void main() {
       await openCashFlow(tester);
       await recordCash(tester, 'Budi Santoso', 'Rp800.000');
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
       await press(tester, find.text('Budi Santoso'));
 
       expect(find.text('Rp790.000'), findsOneWidget);
@@ -145,7 +152,7 @@ void main() {
       await openCashFlow(tester, repos: repos);
       await recordCash(tester, 'Wati', 'Rp850.000');
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
 
       expect(find.textContaining(noPayableMessage), findsOneWidget);
     });
@@ -153,7 +160,9 @@ void main() {
     testWidgets('shows the bill as Lunas by cash with the date picked', (
       tester,
     ) async {
-      await openCashFlow(tester);
+      await pumpReview(tester, cashRepositories());
+      await enterPaymentDateView(tester);
+      await choosePaymentAction(tester, cashLabel);
       await chooseTenantAndBill(tester, 'Wati', 'Rp850.000');
       final picked = await pickDateInPreviousMonthOfField(tester);
       await confirmReceived(tester);

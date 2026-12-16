@@ -420,6 +420,7 @@ void main() {
         management: management,
         rentBills: rentBills ?? FakeRentBillRepository(bills: _bills()),
       );
+      await enterPaymentDateView(tester);
       await tester.tap(find.text('Budi Santoso'));
       await tester.pumpAndSettle();
     }
@@ -434,8 +435,8 @@ void main() {
       expect(currentUri(tester).queryParameters['properti'], 'p1');
       expect(find.byType(TenantPaymentHistoryScreen), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(management.listed.single.propertyId, 'p1');
-      expect(management.listed.single.tenantId, 't1');
+      expect(management.listed.last.propertyId, 'p1');
+      expect(management.listed.last.tenantId, 't1');
     });
 
     testWidgets('a tenant of the other property opens with that property', (
@@ -452,6 +453,7 @@ void main() {
         ),
       ]);
       await pumpManagementPayments(tester, management: management);
+      await enterPaymentDateView(tester);
       await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
 
       await tester.tap(find.text('Lina'));
@@ -459,8 +461,8 @@ void main() {
 
       expect(currentUri(tester).path, '/pembayaran/penyewa/u2');
       expect(currentUri(tester).queryParameters['properti'], 'p2');
-      expect(management.listed.single.propertyId, 'p2');
-      expect(management.listed.single.tenantId, 'u2');
+      expect(management.listed.last.propertyId, 'p2');
+      expect(management.listed.last.tenantId, 'u2');
       expect(find.text('Rp910.000'), findsOneWidget);
     });
 
@@ -469,6 +471,7 @@ void main() {
     ) async {
       final management = _management();
       await pumpManagementPayments(tester, management: management);
+      await enterPaymentDateView(tester);
       await tester.tap(filterChip('Semua'));
       await tester.pumpAndSettle();
 
@@ -502,6 +505,7 @@ void main() {
         ),
       ]);
       await pumpManagementPayments(tester, management: management);
+      await enterPaymentDateView(tester);
       await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
       await tester.tap(filterChip('Semua'));
       await tester.pumpAndSettle();

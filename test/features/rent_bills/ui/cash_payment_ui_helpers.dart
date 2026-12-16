@@ -135,7 +135,7 @@ Future<ReviewRepositories> openCashFlow(
     properties: properties,
     largeText: largeText,
   );
-  await press(tester, actionButton(cashLabel));
+  await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
   return shown;
 }
 

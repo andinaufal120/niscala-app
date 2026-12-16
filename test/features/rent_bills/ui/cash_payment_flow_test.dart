@@ -199,9 +199,13 @@ void main() {
     ) async {
       final repos = cashRepositories();
       await pumpReview(tester, repos);
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel);
 
       expect(repos.management.listed.last.propertyId, 'p2');
     });

@@ -4,7 +4,14 @@ import 'package:niscala/core/session/session_controller.dart';
 import 'package:niscala_api/api.dart';
 
 const _root = '/pembayaran';
-const _subPaths = ['/pembayaran/penyewa/t1', '/pembayaran/tagihan/b1'];
+const _subPaths = [
+  '/pembayaran/penyewa/t1',
+  '/pembayaran/tagihan/b1',
+  '/pembayaran/verifikasi?properti=p1',
+  '/pembayaran/tunai?properti=p1',
+  '/pembayaran/risiko?properti=p1',
+  '/pembayaran/cicilan',
+];
 const _paths = [_root, ..._subPaths];
 
 SessionState _signedIn(UserRole role, {bool verified = true}) =>
