@@ -51,12 +51,14 @@ Riverpod 3 (no code generation) for state and dependency injection, `go_router` 
 
 Signing in raises `sessionGenerationProvider`. `apiClientProvider` watches it, so every repository and every value cached through one starts empty for the next user. Signing out raises nothing and refetches nothing.
 
+On ordinary signed-out start-up, the router opens `/selamat-datang` until the installation’s welcome completion flag is set, then opens `/pilih-peran`. Completing or skipping welcome, or using its registration shortcut, sets the flag. It is independent of session tokens and scoped to the installation. Existing direct authentication routes and App Links retain priority. The picker supplies an optional sign-in heading label. Authenticated routing continues to use `SignedIn.role`.
+
 `redirectFor(state, location)` in `core/router.dart` is a pure function and the single place that decides where a session may be:
 
 | Session                          | Goes to                                                         |
 |----------------------------------|-----------------------------------------------------------------|
 | loading                          | `/memuat`                                                       |
-| signed out                       | `/masuk` (auth routes `/masuk`, `/daftar`, `/aktivasi`, `/lupa-kata-sandi`, `/atur-ulang-kata-sandi` stay put) |
+| signed out                       | `/masuk` (auth routes `/masuk`, `/daftar`, `/aktivasi`, `/lupa-kata-sandi`, `/atur-ulang-kata-sandi`, `/selamat-datang`, `/pilih-peran` stay put) |
 | signed in, email not verified    | `/verifikasi-email`                                             |
 | owner or manager                 | management shell, `/beranda` and siblings                       |
 | tenant                           | tenant shell, `/penyewa/beranda` and siblings                   |

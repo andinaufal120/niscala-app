@@ -6,6 +6,7 @@ import 'package:niscala/core/shell/account_screen.dart';
 import 'package:niscala/core/shell/app_shell.dart';
 import 'package:niscala/core/shell/fading_tab_stack.dart';
 import 'package:niscala/core/widgets/loading_screen.dart';
+import 'package:niscala/features/auth/data/welcome_store.dart';
 import 'package:niscala/features/auth/ui/accept_invitation_screen.dart';
 import 'package:niscala/features/auth/ui/activation_screen.dart';
 import 'package:niscala/features/auth/ui/confirm_email_change_screen.dart';
@@ -13,6 +14,8 @@ import 'package:niscala/features/auth/ui/forgot_password_screen.dart';
 import 'package:niscala/features/auth/ui/login_screen.dart';
 import 'package:niscala/features/auth/ui/reset_password_screen.dart';
 import 'package:niscala/features/auth/ui/register_owner_screen.dart';
+import 'package:niscala/features/auth/ui/role_picker_screen.dart';
+import 'package:niscala/features/auth/ui/welcome_screen.dart';
 import 'package:niscala/features/account/ui/active_sessions_screen.dart';
 import 'package:niscala/features/account/ui/add_password_screen.dart';
 import 'package:niscala/features/account/ui/change_password_screen.dart';
@@ -64,8 +67,11 @@ import 'package:niscala/features/user_accounts/ui/user_account_edit_screen.dart'
 import 'package:niscala/features/user_accounts/ui/user_account_list_screen.dart';
 import 'package:niscala_api/api.dart';
 
+const _startup = '/';
 const _loading = '/memuat';
 const _signIn = '/masuk';
+const _welcome = '/selamat-datang';
+const _rolePicker = '/pilih-peran';
 const _verifyEmail = '/verifikasi-email';
 const _admin = '/admin';
 const _managementHome = '/beranda';
@@ -90,6 +96,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 const _signedOutRoutes = {
   _signIn,
+  _welcome,
+  _rolePicker,
   '/daftar',
   '/aktivasi',
   '/lupa-kata-sandi',
@@ -546,15 +554,31 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: _loading,
+    initialLocation: _startup,
     refreshListenable: session,
-    redirect: (context, state) => isAppLink(state.uri)
-        ? redirectForLink(session.value, state.uri)
-        : redirectFor(
-            session.value,
-            state.error == null ? state.uri.path : null,
-          ),
+    redirect: (context, state) {
+      final currentSession = session.value;
+      if (isAppLink(state.uri)) {
+        return redirectForLink(currentSession, state.uri);
+      }
+      final location = state.error == null ? state.uri.path : null;
+      if (location == _startup) {
+        // Other loading routes can also be reached during an auth flow.
+        switch (currentSession) {
+          case SessionLoading():
+            return null;
+          case SignedOut(accountDeleted: false):
+            return hasCompletedWelcome().then(
+              (completed) => completed ? _rolePicker : _welcome,
+            );
+          default:
+            break;
+        }
+      }
+      return redirectFor(currentSession, location);
+    },
     routes: [
+      _screen(_startup, const LoadingScreen()),
       GoRoute(
         path: _loading,
         builder: (context, state) => const LoadingScreen(),
@@ -564,7 +588,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       _linkRoute('/invitations/:token'),
       _linkRoute('/password-reset'),
       _linkRoute('/email-change'),
-      _screen(_signIn, const LoginScreen()),
+      _screen(_welcome, const WelcomeScreen()),
+      _screen(_rolePicker, const RolePickerScreen()),
+      GoRoute(
+        path: _signIn,
+        builder: (context, state) => LoginScreen(
+          roleLabel: switch (state.extra) {
+            SignInRole role => role.label,
+            _ => null,
+          },
+        ),
+      ),
       _screen('/daftar', const RegisterOwnerScreen()),
       GoRoute(
         path: _activationScreen,

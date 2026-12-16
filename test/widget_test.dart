@@ -20,7 +20,7 @@ Finder navLabel(String label) =>
     find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
 void main() {
-  testWidgets('shows the sign in screen when nothing is stored', (
+  testWidgets('opens the sign-in screen when requested directly', (
     tester,
   ) async {
     await tester.pumpWidget(buildTestApp());

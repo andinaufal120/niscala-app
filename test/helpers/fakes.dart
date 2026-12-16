@@ -4120,7 +4120,10 @@ class FakeExternalLinkOpener implements ExternalLinkOpener {
 ///
 /// Without [externalLinks] the app gets a [FakeExternalLinkOpener], so no
 /// browser is ever opened.
+/// Use [launchRoute] of `/` to exercise an ordinary Android launch. Auth
+/// tests start at the explicit sign-in route by default.
 Widget buildTestApp({
+  String launchRoute = '/masuk',
   SessionStore? store,
   Future<AuthTokens> Function(String refreshToken)? refresh,
   Future<void> Function()? logout,
@@ -4150,6 +4153,9 @@ Widget buildTestApp({
   ScreenBrightnessControl? screenBrightness,
   ExternalLinkOpener? externalLinks,
 }) {
+  final dispatcher = TestWidgetsFlutterBinding.instance.platformDispatcher;
+  dispatcher.defaultRouteNameTestValue = launchRoute;
+  addTearDown(dispatcher.clearDefaultRouteNameTestValue);
   return ProviderScope(
     overrides: [
       sessionStoreProvider.overrideWithValue(store ?? InMemorySessionStore()),
