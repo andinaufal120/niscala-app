@@ -838,6 +838,7 @@ void main() {
 
     testWidgets('an unclassified row shows its state instead', (tester) async {
       await _open(tester, _repo());
+      await _showAll(tester);
 
       expect(statusBadge('Sedang Diklasifikasi'), findsOneWidget);
       expect(statusBadge('Belum Diklasifikasi'), findsOneWidget);
