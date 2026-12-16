@@ -85,7 +85,7 @@ Under **Settings > Actions > General**, allow GitHub Actions to create pull requ
 
 Keep a secure backup of the signing key. Compare the certificate with the previous GitHub APK using `apksigner verify --print-certs` before adding the key to Actions. The workflow records the Flutter version in its logs. The checksum asset contains the SHA-1 digest as 40 hex characters.
 
-If the Android job fails, correct the cause and rerun the failed job from the original Actions run. The release stays a draft until both assets are verified. If the workflow itself needs a fix, use the corrected release procedure on the original tag and verify both assets before publishing that draft.
+If the Android job fails, correct the cause and rerun the failed job from the original Actions run. The release stays a draft until both assets are verified. If the workflow itself needs a fix, merge the fix first. Then open **Actions > Release Please > Run workflow**, select `main`, and enter the existing draft release tag, such as `v0.7.0`. The run uses the existing tag and draft and publishes only after verifying both assets.
 
 ### Play Store bundle
 

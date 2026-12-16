@@ -3,6 +3,12 @@ name: Release Please
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag to recover
+        required: true
+        type: string
 
 concurrency:
   group: release
@@ -16,20 +22,54 @@ defaults:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
-      id: ${{ steps.release.outputs.id }}
-      tag: ${{ steps.release.outputs.tag_name }}
-      sha: ${{ steps.release.outputs.sha }}
+      created: ${{ steps.recovery.outputs.created || steps.release.outputs.release_created }}
+      id: ${{ steps.recovery.outputs.id || steps.release.outputs.id }}
+      tag: ${{ steps.recovery.outputs.tag || steps.release.outputs.tag_name }}
+      sha: ${{ steps.recovery.outputs.sha || steps.release.outputs.sha }}
     steps:
       - id: release
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ github.token }}
+
+      - name: Resolve existing draft release
+        id: recovery
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Enter a release tag in the form v1.2.3."
+            exit 1
+          fi
+
+          repo="repos/$GITHUB_REPOSITORY"
+          draft="$(gh api --paginate --slurp "$repo/releases?per_page=100" |
+            jq -ce --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag and .draft)] |
+              if length == 1 then .[0] else error("Expected exactly one matching draft release") end')"
+          sha="$(jq -er '.target_commitish | select(test("^[0-9a-f]{40}$"))' <<< "$draft")"
+          tag_sha="$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object | select(.type == "commit") | .sha')"
+          if [[ "$tag_sha" != "$sha" ]]; then
+            echo "::error::The tag does not point at the draft release commit."
+            exit 1
+          fi
+          gh api "$repo/compare/$sha...$GITHUB_SHA" |
+            jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+
+          {
+            printf 'created=true\n'
+            printf 'id=%s\n' "$(jq -er '.id' <<< "$draft")"
+            printf 'tag=%s\n' "$RELEASE_TAG"
+            printf 'sha=%s\n' "$sha"
+          } >> "$GITHUB_OUTPUT"
 
   android:
     needs: release
@@ -131,8 +171,11 @@ jobs:
         env:
           SIGNING_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
         run: |
-          sdkmanager --install 'build-tools;36.0.0'
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$build_tools/apksigner" || ! -x "$build_tools/aapt" ]]; then
+            echo "::error::Android SDK Build Tools 36.0.0 are missing from the runner."
+            exit 1
+          fi
           apk=build/app/outputs/flutter-apk/app-release.apk
           certificate="$( "$build_tools/apksigner" verify --print-certs "$apk" |
             sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' )"
