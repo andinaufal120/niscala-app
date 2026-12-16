@@ -5,7 +5,6 @@ import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/screen_header.dart';
-import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/dashboard/data/dashboard_repository.dart';
 import 'package:niscala/features/rooms/ui/room_widgets.dart';
 import 'package:niscala_api/api.dart';
@@ -59,62 +58,102 @@ class _DashboardBody extends StatelessWidget {
     final items = dashboard.items;
     if (items.isEmpty) return const EmptyState(message: _emptyMessage);
     final summary = dashboard.summary;
-    return ListView(
-      padding: const EdgeInsets.all(NiscalaSpacing.gutter),
-      children: [
-        if (summary.propertyCount > 1) ...[
-          SectionCard(
-            title: _summaryHeading,
-            child: _Figures(
-              occupied: summary.occupiedRoomCount,
-              vacant: summary.vacantRoomCount,
-              roomCount: summary.roomCount,
-              percentage: summary.occupancyPercentage,
-              propertyCount: summary.propertyCount,
-            ),
-          ),
-          const SizedBox(height: NiscalaSpacing.l),
-        ],
-        for (final property in items) ...[
-          _PropertyCard(property: property),
-          const SizedBox(height: NiscalaSpacing.l),
-        ],
-      ],
+    final showSummary = summary.propertyCount > 1;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ListView(
+          padding: const EdgeInsets.all(NiscalaSpacing.gutter),
+          children: [
+            if (showSummary) ...[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: NiscalaColors.primarySoft,
+                  borderRadius: BorderRadius.circular(NiscalaRadius.card),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(NiscalaSpacing.l),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _Heading(_summaryHeading),
+                      const SizedBox(height: NiscalaSpacing.s),
+                      _Figures(
+                        occupied: summary.occupiedRoomCount,
+                        vacant: summary.vacantRoomCount,
+                        roomCount: summary.roomCount,
+                        percentage: summary.occupancyPercentage,
+                        propertyCount: summary.propertyCount,
+                        featured: true,
+                        trackColor: NiscalaColors.surface,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: NiscalaSpacing.xxl),
+            ],
+            for (final (index, property) in items.indexed) ...[
+              if (index > 0)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: NiscalaSpacing.xl),
+                  child: Divider(height: 1),
+                ),
+              _PropertySection(
+                property: property,
+                featured: !showSummary && index == 0,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _PropertyCard extends StatelessWidget {
-  const _PropertyCard({required this.property});
+class _Heading extends StatelessWidget {
+  const _Heading(this.label);
 
-  final PropertyOccupancy property;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      title: property.name,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Figures(
-            occupied: property.occupiedRoomCount,
-            vacant: property.vacantRoomCount,
-            roomCount: property.roomCount,
-            percentage: property.occupancyPercentage,
-          ),
-          const SizedBox(height: NiscalaSpacing.m),
-          if (property.rooms.isEmpty)
-            Text(_noRooms, style: Theme.of(context).textTheme.bodyLarge)
-          else
-            Wrap(
-              spacing: NiscalaSpacing.s,
-              runSpacing: NiscalaSpacing.s,
-              children: [
-                for (final room in property.rooms) _RoomChip(room: room),
-              ],
-            ),
-        ],
-      ),
+    return Semantics(
+      header: true,
+      container: true,
+      child: Text(label, style: Theme.of(context).textTheme.titleLarge),
+    );
+  }
+}
+
+class _PropertySection extends StatelessWidget {
+  const _PropertySection({required this.property, required this.featured});
+
+  final PropertyOccupancy property;
+  final bool featured;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(property.name),
+        const SizedBox(height: NiscalaSpacing.xs),
+        _Figures(
+          occupied: property.occupiedRoomCount,
+          vacant: property.vacantRoomCount,
+          roomCount: property.roomCount,
+          percentage: property.occupancyPercentage,
+          featured: featured,
+          trackColor: NiscalaColors.neutralSoft,
+        ),
+        const SizedBox(height: NiscalaSpacing.m),
+        if (property.rooms.isEmpty)
+          Text(_noRooms, style: Theme.of(context).textTheme.bodyLarge)
+        else
+          _RoomRoster(rooms: property.rooms),
+      ],
     );
   }
 }
@@ -127,6 +166,8 @@ class _Figures extends StatelessWidget {
     required this.vacant,
     required this.roomCount,
     required this.percentage,
+    required this.featured,
+    required this.trackColor,
     this.propertyCount,
   });
 
@@ -134,30 +175,98 @@ class _Figures extends StatelessWidget {
   final int vacant;
   final int roomCount;
   final int percentage;
+  final bool featured;
+  final Color trackColor;
   final int? propertyCount;
 
   @override
   Widget build(BuildContext context) {
     final propertyCount = this.propertyCount;
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (propertyCount != null) Text('$propertyCount properti'),
-        Text('$occupied Terisi · $vacant Kosong'),
-        Text('$roomCount kamar'),
-        Text(
-          '$percentage% terisi',
-          style: Theme.of(context).textTheme.titleMedium,
+        Text.rich(
+          TextSpan(
+            text: '$percentage%',
+            children: [TextSpan(text: ' terisi', style: textTheme.labelLarge)],
+          ),
+          style: textTheme.headlineSmall?.copyWith(
+            fontSize: featured ? 40 : 28,
+            color: NiscalaColors.primaryStrong,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: NiscalaSpacing.s),
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: percentage.clamp(0, 100) / 100,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(NiscalaRadius.badge),
+            color: NiscalaColors.primary,
+            backgroundColor: trackColor,
+            trackGap: 0,
+            stopIndicatorRadius: 0,
+          ),
+        ),
+        const SizedBox(height: NiscalaSpacing.m),
+        Wrap(
+          spacing: NiscalaSpacing.l,
+          runSpacing: NiscalaSpacing.xs,
+          children: [
+            Semantics(
+              container: true,
+              child: Text('$occupied Terisi', style: textTheme.labelLarge),
+            ),
+            Semantics(
+              container: true,
+              child: Text('$vacant Kosong', style: textTheme.labelLarge),
+            ),
+            Text('$roomCount kamar', style: textTheme.bodyLarge),
+            if (propertyCount != null)
+              Text('$propertyCount properti', style: textTheme.bodyLarge),
+          ],
         ),
       ],
     );
   }
 }
 
-/// One room with its number and occupancy. It shows the state in words, so it
-/// does not rely on colour alone, and it is not tappable.
-class _RoomChip extends StatelessWidget {
-  const _RoomChip({required this.room});
+class _RoomRoster extends StatelessWidget {
+  const _RoomRoster({required this.rooms});
+
+  final List<OccupancyRoom> rooms;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = NiscalaSpacing.s;
+    final minimumWidth = 148 * MediaQuery.textScalerOf(context).scale(14) / 14;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = ((constraints.maxWidth + gap) / (minimumWidth + gap))
+            .floor()
+            .clamp(1, 3);
+        final roomWidth = (constraints.maxWidth + gap) / columns - gap;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final room in rooms)
+              SizedBox(
+                width: roomWidth,
+                child: _RoomTile(room: room),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One room with its number and written occupancy status.
+class _RoomTile extends StatelessWidget {
+  const _RoomTile({required this.room});
 
   final OccupancyRoom room;
 
@@ -166,20 +275,24 @@ class _RoomChip extends StatelessWidget {
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: NiscalaColors.divider),
+          color: NiscalaColors.surface,
           borderRadius: BorderRadius.circular(NiscalaRadius.small),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(NiscalaSpacing.s),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(
+            horizontal: NiscalaSpacing.m,
+            vertical: NiscalaSpacing.s,
+          ),
+          child: Wrap(
+            spacing: NiscalaSpacing.s,
+            runSpacing: NiscalaSpacing.xs,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Kamar ${room.number}',
-                style: Theme.of(context).textTheme.labelLarge,
+                style: Theme.of(context).textTheme.titleSmall,
               ),
-              const SizedBox(height: NiscalaSpacing.xs),
               OccupancyBadge(occupancy: room.occupancy),
             ],
           ),
