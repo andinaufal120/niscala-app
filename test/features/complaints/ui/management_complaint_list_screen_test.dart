@@ -662,9 +662,9 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
-      final chip = find.widgetWithText(ChoiceChip, 'Baru');
+      final chip = find.widgetWithText(ChoiceChip, 'Semua');
       expect(chip.hitTestable(), findsOneWidget);
-      final label = find.descendant(of: chip, matching: find.text('Baru'));
+      final label = find.descendant(of: chip, matching: find.text('Semua'));
       expect(Focus.of(tester.element(label)).hasPrimaryFocus, isTrue);
     });
 

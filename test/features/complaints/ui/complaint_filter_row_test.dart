@@ -32,10 +32,10 @@ void main() {
       ),
       labels: const [
         'Aktif',
+        'Semua',
         'Baru',
         'Diproses',
         'Selesai',
-        'Semua',
         'Ditarik',
       ],
       selected: 'Aktif',
