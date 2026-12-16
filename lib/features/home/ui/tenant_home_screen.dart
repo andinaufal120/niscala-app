@@ -48,22 +48,28 @@ class TenantHomeScreen extends ConsumerWidget {
                 message: errorMessageFor(error),
                 onRetry: () => ref.invalidate(myLeasesProvider),
               ),
-              data: (items) => ListView(
-                padding: const EdgeInsets.all(NiscalaSpacing.gutter),
-                children: [
-                  _Greeting(leases: items),
-                  const SizedBox(height: NiscalaSpacing.l),
-                  if (items.isEmpty)
-                    Text(
-                      noActiveLeaseMessage,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    )
-                  else ...[
-                    _BillSection(showPlace: items.length > 1),
-                    const SizedBox(height: NiscalaSpacing.l),
-                    const _ComplaintSection(),
-                  ],
-                ],
+              data: (items) => Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: ListView(
+                    padding: const EdgeInsets.all(NiscalaSpacing.gutter),
+                    children: [
+                      _Greeting(leases: items),
+                      const SizedBox(height: NiscalaSpacing.xl),
+                      if (items.isEmpty)
+                        Text(
+                          noActiveLeaseMessage,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        )
+                      else ...[
+                        _BillSection(showPlace: items.length > 1),
+                        const SizedBox(height: NiscalaSpacing.xxl),
+                        const _ComplaintSection(),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -85,12 +91,52 @@ class _Greeting extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          name == null ? 'Halo' : 'Halo, $name',
-          style: Theme.of(context).textTheme.titleLarge,
+        Semantics(
+          header: true,
+          container: true,
+          child: Text(
+            name == null ? 'Halo' : 'Halo, $name',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         ),
         for (final lease in leases)
-          Text('${lease.property.name} · Kamar ${lease.room.number}'),
+          Padding(
+            padding: const EdgeInsets.only(top: NiscalaSpacing.s),
+            child: _LeaseLocation(
+              property: lease.property.name,
+              room: lease.room.number,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LeaseLocation extends StatelessWidget {
+  const _LeaseLocation({required this.property, required this.room});
+
+  final String property;
+  final String room;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ExcludeSemantics(
+          child: Icon(
+            Icons.home_outlined,
+            color: NiscalaColors.primaryStrong,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: NiscalaSpacing.s),
+        Expanded(
+          child: Text(
+            '$property, Kamar $room',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
       ],
     );
   }
@@ -108,32 +154,45 @@ class _BillSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bills = ref.watch(activeRentBillsProvider);
-    return SectionCard(
-      title: 'Tagihan aktif',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          bills.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+    return CardTheme(
+      data: Theme.of(context).cardTheme.copyWith(
+        color: NiscalaColors.primarySoft,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(NiscalaRadius.card),
+        ),
+      ),
+      child: SectionCard(
+        title: 'Tagihan aktif',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            bills.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+              ),
+              error: (error, _) => ErrorView(
+                message: errorMessageFor(error),
+                onRetry: () => ref.invalidate(activeRentBillsProvider),
+              ),
+              data: (items) => items.isEmpty
+                  ? Text(_noBills, style: Theme.of(context).textTheme.bodyLarge)
+                  : _FirstBill(bill: items.first, showPlace: showPlace),
             ),
-            error: (error, _) => ErrorView(
-              message: errorMessageFor(error),
-              onRetry: () => ref.invalidate(activeRentBillsProvider),
+            const SizedBox(height: NiscalaSpacing.s),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: NiscalaSpacing.xs,
+                  ),
+                ),
+                onPressed: () => context.go('$_payments?tab=riwayat'),
+                child: const Text(_history),
+              ),
             ),
-            data: (items) => items.isEmpty
-                ? Text(_noBills, style: Theme.of(context).textTheme.bodyLarge)
-                : _FirstBill(bill: items.first, showPlace: showPlace),
-          ),
-          const SizedBox(height: NiscalaSpacing.s),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => context.go('$_payments?tab=riwayat'),
-              child: const Text(_history),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -155,18 +214,31 @@ class _FirstBill extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showPlace)
-          Text('${bill.property.name} · Kamar ${bill.room.number}'),
+          Text(
+            '${bill.property.name}, Kamar ${bill.room.number}',
+            style: theme.textTheme.bodyLarge,
+          ),
+        Text(
+          formatRupiah(bill.amount),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 36,
+            color: NiscalaColors.primaryStrong,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: NiscalaSpacing.s),
         Wrap(
           spacing: NiscalaSpacing.s,
           runSpacing: NiscalaSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(formatRupiah(bill.amount), style: theme.textTheme.titleLarge),
             PaymentBadge(bill.payment.status),
+            Text(
+              'Jatuh tempo ${formatDate(bill.dueDate)}',
+              style: theme.textTheme.bodyMedium,
+            ),
           ],
         ),
-        const SizedBox(height: NiscalaSpacing.xs),
-        Text('Jatuh tempo ${formatDate(bill.dueDate)}'),
         if (bill.daysOverdue > 0)
           Text(
             'Terlambat ${bill.daysOverdue} hari',
@@ -219,24 +291,47 @@ class _ComplaintSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final complaints = ref.watch(complaintListProvider);
-    return SectionCard(
-      title: 'Keluhan saya',
-      trailing: FilledButton(
-        onPressed: () => context.go(_complaintForm),
-        child: const Text('Ajukan'),
-      ),
-      child: complaints.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 1),
+        const SizedBox(height: NiscalaSpacing.s),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: NiscalaSpacing.s,
+          children: [
+            Semantics(
+              header: true,
+              container: true,
+              child: Text(
+                'Keluhan saya',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            OutlinedButton(
+              onPressed: () => context.go(_complaintForm),
+              child: const Text('Ajukan keluhan'),
+            ),
+          ],
         ),
-        error: (error, _) => ErrorView(
-          message: errorMessageFor(error),
-          onRetry: () => ref.invalidate(complaintListProvider),
+        const SizedBox(height: NiscalaSpacing.s),
+        complaints.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
+          error: (error, _) => ErrorView(
+            message: errorMessageFor(error),
+            onRetry: () => ref.invalidate(complaintListProvider),
+          ),
+          data: (items) => items.isEmpty
+              ? Text(
+                  _noComplaints,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                )
+              : _LatestComplaint(complaint: items.first),
         ),
-        data: (items) => items.isEmpty
-            ? Text(_noComplaints, style: Theme.of(context).textTheme.bodyLarge)
-            : _LatestComplaint(complaint: items.first),
-      ),
+      ],
     );
   }
 }
@@ -253,29 +348,56 @@ class _LatestComplaint extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: () => context.go('/penyewa/keluhan/${complaint.id}'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(complaint.description),
-              const SizedBox(height: NiscalaSpacing.xs),
-              Wrap(
-                spacing: NiscalaSpacing.s,
-                runSpacing: NiscalaSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (complaint.withdrawnAt != null)
-                    ComplaintBadge.withdrawn()
-                  else
-                    ComplaintBadge.status(complaint.status),
-                  if (classification != null)
-                    Text(classification.category)
-                  else if (state != null)
-                    ComplaintBadge.classification(state),
-                ],
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(NiscalaRadius.small),
+              onTap: () => context.go('/penyewa/keluhan/${complaint.id}'),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: NiscalaSpacing.s,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(complaint.description),
+                            const SizedBox(height: NiscalaSpacing.xs),
+                            Wrap(
+                              spacing: NiscalaSpacing.s,
+                              runSpacing: NiscalaSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (complaint.withdrawnAt != null)
+                                  ComplaintBadge.withdrawn()
+                                else
+                                  ComplaintBadge.status(complaint.status),
+                                if (classification != null)
+                                  Text(classification.category)
+                                else if (state != null)
+                                  ComplaintBadge.classification(state),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: NiscalaSpacing.s),
+                      const ExcludeSemantics(
+                        child: Icon(
+                          Icons.chevron_right,
+                          color: NiscalaColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         ),
         _HandlingNote(complaintId: complaint.id),
@@ -304,7 +426,17 @@ class _HandlingNote extends ConsumerWidget {
         final note = changes.isEmpty ? null : changes.last.handlingNote;
         return note == null
             ? const SizedBox.shrink()
-            : Text('Catatan penanganan: $note');
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  container: true,
+                  child: Text(
+                    'Catatan penanganan: $note',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              );
       },
     );
   }
