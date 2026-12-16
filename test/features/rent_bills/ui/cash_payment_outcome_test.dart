@@ -389,7 +389,11 @@ void main() {
           (tester, large) async {
             await openCashFlow(tester, largeText: large);
             await recordCash(tester, 'Wati', 'Rp850.000');
-            await press(tester, actionButton(cashLabel));
+            await choosePaymentAction(
+              tester,
+              cashLabel,
+              property: 'Kos Melati',
+            );
           },
     };
 

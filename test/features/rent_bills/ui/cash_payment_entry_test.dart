@@ -365,10 +365,25 @@ void main() {
   });
 
   group('accessibility of the entries', () {
+    testWidgets('meets the guidelines with payment actions open', (
+      tester,
+    ) async {
+      await pumpReview(tester, cashRepositories());
+      await openPaymentActions(tester);
+
+      expect(paymentAction(cashLabel), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+    });
+
+    testWidgets('shows the cash action at 200 percent text', (tester) async {
+      await pumpReview(tester, cashRepositories(), largeText: true);
+      await openPaymentActions(tester);
+
+      expect(paymentAction(cashLabel), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     final states = <String, Future<void> Function(WidgetTester, bool)>{
-      'the overview': (tester, large) async {
-        await pumpReview(tester, cashRepositories(), largeText: large);
-      },
       'an unpaid bill': (tester, large) async {
         await pumpReview(
           tester,

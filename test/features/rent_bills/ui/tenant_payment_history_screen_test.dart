@@ -87,6 +87,12 @@ Future<void> _open(
   largeText: largeText,
 );
 
+Iterable<
+  ({String? propertyId, String? tenantId, List<PaymentStatus>? statuses})
+>
+_tenantRequests(FakeManagementRentBillRepository management) =>
+    management.listed.where((request) => request.tenantId != null);
+
 void main() {
   setUpAll(initializeIndonesianDates);
 
@@ -114,23 +120,26 @@ void main() {
       final management = _management();
       await _open(tester, management);
 
-      expect(management.listed, hasLength(1));
-      expect(management.listed.single.propertyId, 'p1');
-      expect(management.listed.single.tenantId, 't1');
+      expect(_tenantRequests(management), hasLength(1));
+      expect(_tenantRequests(management).single.propertyId, 'p1');
+      expect(_tenantRequests(management).single.tenantId, 't1');
     });
 
     testWidgets('asks for bills of every status', (tester) async {
       final management = _management();
       await _open(tester, management);
 
-      expect(management.listed.single.statuses, anyOf(isNull, isEmpty));
+      expect(
+        _tenantRequests(management).single.statuses,
+        anyOf(isNull, isEmpty),
+      );
     });
 
     testWidgets('takes the property from the location', (tester) async {
       final management = _management();
       await _open(tester, management, propertyId: 'p2');
 
-      expect(management.listed.single.propertyId, 'p2');
+      expect(_tenantRequests(management).single.propertyId, 'p2');
     });
 
     testWidgets('names the tenant', (tester) async {
@@ -144,7 +153,8 @@ void main() {
     testWidgets('shows a progress indicator labelled Memuat while loading', (
       tester,
     ) async {
-      final management = _management()..listScript.gate = Completer<void>();
+      final management = _management()
+        ..tenantHistoryListScript.gate = Completer<void>();
       await _open(tester, management, settle: false);
 
       expectLoading(tester);
@@ -154,7 +164,7 @@ void main() {
 
     testWidgets('shows the bills once loading finishes', (tester) async {
       final gate = Completer<void>();
-      final management = _management()..listScript.gate = gate;
+      final management = _management()..tenantHistoryListScript.gate = gate;
       await _open(tester, management, settle: false);
 
       gate.complete();
@@ -168,7 +178,7 @@ void main() {
       tester,
     ) async {
       final management = _management()
-        ..listScript.always = const ApiFailure.network();
+        ..tenantHistoryListScript.always = const ApiFailure.network();
       await _open(tester, management);
 
       expect(find.byType(ErrorView), findsOneWidget);
@@ -179,7 +189,7 @@ void main() {
 
     testWidgets('shows the message of a missing property', (tester) async {
       final management = _management()
-        ..listScript.always = const ApiFailure(
+        ..tenantHistoryListScript.always = const ApiFailure(
           code: 'PROPERTY_NOT_FOUND',
           statusCode: 404,
         );
@@ -190,7 +200,7 @@ void main() {
 
     testWidgets('shows the message of a forbidden response', (tester) async {
       final management = _management()
-        ..listScript.always = const ApiFailure(code: 'FORBIDDEN');
+        ..tenantHistoryListScript.always = const ApiFailure(code: 'FORBIDDEN');
       await _open(tester, management);
 
       expect(
@@ -203,7 +213,9 @@ void main() {
       tester,
     ) async {
       final management = _management()
-        ..listScript.always = const ApiFailure(code: 'SOMETHING_NEW');
+        ..tenantHistoryListScript.always = const ApiFailure(
+          code: 'SOMETHING_NEW',
+        );
       await _open(tester, management);
 
       expect(find.text('Terjadi kesalahan. Coba lagi.'), findsOneWidget);
@@ -211,15 +223,15 @@ void main() {
 
     testWidgets('Coba lagi loads the bills again', (tester) async {
       final management = _management()
-        ..listScript.queue.add(const ApiFailure.network());
+        ..tenantHistoryListScript.queue.add(const ApiFailure.network());
       await _open(tester, management);
 
       await tester.tap(find.text(_retry));
       await tester.pumpAndSettle();
 
-      expect(management.listCalls, 2);
-      expect(management.listed.last.tenantId, 't1');
-      expect(management.listed.last.propertyId, 'p1');
+      expect(_tenantRequests(management), hasLength(2));
+      expect(_tenantRequests(management).last.tenantId, 't1');
+      expect(_tenantRequests(management).last.propertyId, 'p1');
       expect(find.byType(ErrorView), findsNothing);
       expect(find.text('Rp800.000'), findsOneWidget);
     });
@@ -228,14 +240,16 @@ void main() {
       tester,
     ) async {
       final management = _management()
-        ..listScript.always = const ApiFailure(code: 'INTERNAL_ERROR');
+        ..tenantHistoryListScript.always = const ApiFailure(
+          code: 'INTERNAL_ERROR',
+        );
       await _open(tester, management);
 
       await tester.tap(find.text(_retry));
       await tester.pumpAndSettle();
 
       expect(find.text(errorMessage('INTERNAL_ERROR')), findsOneWidget);
-      expect(management.listCalls, 2);
+      expect(_tenantRequests(management), hasLength(2));
     });
   });
 
@@ -435,8 +449,8 @@ void main() {
       expect(currentUri(tester).queryParameters['properti'], 'p1');
       expect(find.byType(TenantPaymentHistoryScreen), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(management.listed.last.propertyId, 'p1');
-      expect(management.listed.last.tenantId, 't1');
+      expect(_tenantRequests(management).last.propertyId, 'p1');
+      expect(_tenantRequests(management).last.tenantId, 't1');
     });
 
     testWidgets('a tenant of the other property opens with that property', (
@@ -461,8 +475,8 @@ void main() {
 
       expect(currentUri(tester).path, '/pembayaran/penyewa/u2');
       expect(currentUri(tester).queryParameters['properti'], 'p2');
-      expect(management.listed.last.propertyId, 'p2');
-      expect(management.listed.last.tenantId, 'u2');
+      expect(_tenantRequests(management).last.propertyId, 'p2');
+      expect(_tenantRequests(management).last.tenantId, 'u2');
       expect(find.text('Rp910.000'), findsOneWidget);
     });
 
@@ -563,7 +577,8 @@ void main() {
       'loaded': _management,
       'empty': () => _management([]),
       'failed': () =>
-          _management()..listScript.always = const ApiFailure.network(),
+          _management()
+            ..tenantHistoryListScript.always = const ApiFailure.network(),
     };
 
     for (final entry in states.entries) {
@@ -581,14 +596,16 @@ void main() {
     }
 
     testWidgets('meets the guidelines while loading', (tester) async {
-      final management = _management()..listScript.gate = Completer<void>();
+      final management = _management()
+        ..tenantHistoryListScript.gate = Completer<void>();
       await _open(tester, management, settle: false);
 
       await expectMeetsA11yGuidelines(tester);
     });
 
     testWidgets('fits at large text size while loading', (tester) async {
-      final management = _management()..listScript.gate = Completer<void>();
+      final management = _management()
+        ..tenantHistoryListScript.gate = Completer<void>();
       await _open(tester, management, settle: false, largeText: true);
 
       expect(tester.takeException(), isNull);

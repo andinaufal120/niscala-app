@@ -2265,6 +2265,9 @@ class FakeManagementRentBillRepository implements ManagementRentBillRepository {
 
   final overviewScript = CallScript();
   final listScript = CallScript();
+  final payableListScript = CallScript();
+  final verificationListScript = CallScript();
+  final tenantHistoryListScript = CallScript();
   final verifyScript = CallScript();
   final rejectScript = CallScript();
   final cashScript = CallScript();
@@ -2562,7 +2565,14 @@ class FakeManagementRentBillRepository implements ManagementRentBillRepository {
       tenantId: tenantId,
       statuses: statuses == null ? null : List.of(statuses),
     ));
-    final failure = await listScript.next();
+    final scopedScript = switch ((tenantId, statuses)) {
+      (String(), _) => tenantHistoryListScript,
+      (_, [PaymentStatus.awaitingVerification]) => verificationListScript,
+      (_, [PaymentStatus.unpaid, PaymentStatus.rejected]) ||
+      (_, [PaymentStatus.rejected, PaymentStatus.unpaid]) => payableListScript,
+      _ => null,
+    };
+    final failure = await scopedScript?.next() ?? await listScript.next();
     if (failure != null) throw failure;
     return [
       for (final b in bills)

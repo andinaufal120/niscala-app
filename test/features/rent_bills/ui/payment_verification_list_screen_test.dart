@@ -199,7 +199,10 @@ void main() {
       final repos = reviewRepositories();
       await _openList(tester, repos);
 
-      final asked = repos.management.listed.single;
+      expect(repos.management.verificationListCalls, 1);
+      final asked = repos.management.listed.singleWhere(
+        (request) => request.statuses?.length == 1,
+      );
       expect(asked.propertyId, 'p1');
       expect(asked.tenantId, isNull);
       expect(asked.statuses, [PaymentStatus.awaitingVerification]);
@@ -212,7 +215,7 @@ void main() {
       await _openList(tester, repos, path: '/pembayaran/verifikasi');
 
       expect(find.text('Properti tidak ditemukan.'), findsOneWidget);
-      expect(repos.management.listCalls, 0);
+      expect(repos.management.verificationListCalls, 0);
     });
   });
 
@@ -313,7 +316,7 @@ void main() {
       tester,
     ) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false);
 
       expectLoading(tester);
@@ -323,7 +326,7 @@ void main() {
     testWidgets('shows the rows once loading finishes', (tester) async {
       final gate = Completer<void>();
       final repos = reviewRepositories();
-      repos.management.listScript.gate = gate;
+      repos.management.verificationListScript.gate = gate;
       await _openList(tester, repos, settle: false);
 
       gate.complete();
@@ -344,7 +347,8 @@ void main() {
       tester,
     ) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure.network();
+      repos.management.verificationListScript.always =
+          const ApiFailure.network();
       await _openList(tester, repos);
 
       expect(find.byType(ErrorView), findsOneWidget);
@@ -360,7 +364,9 @@ void main() {
 
     testWidgets('a forbidden response shows its message', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure(code: 'FORBIDDEN');
+      repos.management.verificationListScript.always = const ApiFailure(
+        code: 'FORBIDDEN',
+      );
       await _openList(tester, repos);
 
       expect(
@@ -371,20 +377,22 @@ void main() {
 
     testWidgets('Coba lagi loads the list again', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.queue.add(const ApiFailure.network());
+      repos.management.verificationListScript.queue.add(
+        const ApiFailure.network(),
+      );
       await _openList(tester, repos);
 
       await tester.tap(find.text(retryLabel));
       await tester.pumpAndSettle();
 
-      expect(repos.management.listCalls, 2);
+      expect(repos.management.verificationListCalls, 2);
       expect(find.byType(ErrorView), findsNothing);
       expect(find.text('Dewi Lestari'), findsOneWidget);
     });
 
     testWidgets('keeps the failure when the retry fails too', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure(
+      repos.management.verificationListScript.always = const ApiFailure(
         code: 'INTERNAL_ERROR',
       );
       await _openList(tester, repos);
@@ -396,7 +404,7 @@ void main() {
         find.text('Terjadi kesalahan pada server. Coba lagi.'),
         findsOneWidget,
       );
-      expect(repos.management.listCalls, 2);
+      expect(repos.management.verificationListCalls, 2);
     });
   });
 
@@ -406,7 +414,8 @@ void main() {
       'empty': _noneAwaiting,
       'failed': () {
         final repos = reviewRepositories();
-        repos.management.listScript.always = const ApiFailure.network();
+        repos.management.verificationListScript.always =
+            const ApiFailure.network();
         return repos;
       },
     };
@@ -427,7 +436,7 @@ void main() {
 
     testWidgets('meets the guidelines while loading', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false);
 
       await expectMeetsA11yGuidelines(tester);
@@ -435,7 +444,7 @@ void main() {
 
     testWidgets('fits at large text size while loading', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false, largeText: true);
 
       expect(tester.takeException(), isNull);
