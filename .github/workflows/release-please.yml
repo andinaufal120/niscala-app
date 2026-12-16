@@ -1,0 +1,194 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      id: ${{ steps.release.outputs.id }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ github.token }}
+
+  android:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
+          persist-credentials: false
+
+      - name: Verify release commit
+        env:
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$RELEASE_SHA" ]]; then
+            echo "::error::The release tag does not point at the release commit."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.47.8'
+
+      - name: Build signed APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          def required(name):
+              value = os.environ.get(name)
+              if not value:
+                  raise SystemExit(f"Missing Android release input: {name}")
+              return value
+
+          def java_property(value):
+              # Properties.load reads ISO-8859-1 and accepts UTF-16 escapes.
+              units = value.encode("utf-16-be")
+              return "".join(r"\u" + units[i:i + 2].hex() for i in range(0, len(units), 2))
+
+          api_url = required("API_BASE_URL")
+          parsed = urlsplit(api_url)
+          if parsed.scheme != "https" or not parsed.hostname:
+              raise SystemExit("API_BASE_URL must be a production HTTPS URL.")
+
+          production = {
+              "API_BASE_URL": api_url,
+              "GOOGLE_SERVER_CLIENT_ID": required("GOOGLE_SERVER_CLIENT_ID"),
+          }
+          signing = {
+              "storeFile": "release.jks",
+              "storePassword": required("ANDROID_KEYSTORE_PASSWORD"),
+              "keyAlias": required("ANDROID_KEY_ALIAS"),
+              "keyPassword": required("ANDROID_KEY_PASSWORD"),
+          }
+          firebase = required("ANDROID_GOOGLE_SERVICES_JSON")
+          try:
+              keystore = base64.b64decode(required("ANDROID_KEYSTORE_BASE64"), validate=True)
+              json.loads(firebase)
+          except ValueError:
+              raise SystemExit("The Android keystore or Firebase configuration is invalid.") from None
+
+          os.umask(0o077)
+          Path("android/app/release.jks").write_bytes(keystore)
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={java_property(value)}\n" for key, value in signing.items())
+          )
+          Path("android/app/google-services.json").write_text(firebase)
+          (Path(os.environ["RUNNER_TEMP"]) / "niscala-production.json").write_text(json.dumps(production))
+          PY
+
+          flutter --version
+          flutter build apk --release --dart-define-from-file="$RUNNER_TEMP/niscala-production.json"
+
+      - name: Verify APK and create checksum
+        env:
+          SIGNING_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          sdkmanager --install 'build-tools;36.0.0'
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          certificate="$( "$build_tools/apksigner" verify --print-certs "$apk" |
+            sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' )"
+          expected="$(printf '%s' "$SIGNING_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$certificate" != "$expected" ]]; then
+            echo "::error::The APK certificate does not match ANDROID_SIGNING_CERT_SHA256."
+            exit 1
+          fi
+
+          version="$(sed -n 's/^version: //p' pubspec.yaml)"
+          version_name="${version%+*}"
+          version_code="${version##*+}"
+          package="$( "$build_tools/aapt" dump badging "$apk" | sed -n '/^package: /p' )"
+          if [[ "$RELEASE_TAG" != "v$version_name" || ! "$version_code" =~ ^[1-9][0-9]*$ ||
+            "$package" != *"name='com.andinaufal.niscala' versionCode='$version_code' versionName='$version_name'"* ]]; then
+            echo "::error::The APK package or version does not match pubspec.yaml and the release tag."
+            exit 1
+          fi
+
+          hash="$(sha1sum "$apk" | cut -d ' ' -f 1)"
+          printf '%s' "$hash" > "$apk.sha1"
+
+      - name: Upload verified assets and publish draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.release.outputs.id }}
+        run: |
+          release_api="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          draft="$(gh api "$release_api")"
+          if ! jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft' <<< "$draft" >/dev/null; then
+            echo "::error::The target GitHub release is not the expected draft."
+            exit 1
+          fi
+
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          for file in "$apk" "$apk.sha1"; do
+            name="$(basename "$file")"
+            digest="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
+            asset="$(gh api "$release_api/assets" |
+              jq -c --arg name "$name" '.[] | select(.name == $name)')"
+
+            if [[ -n "$asset" ]] && jq -e --arg digest "$digest" \
+              '.state == "uploaded" and .digest == $digest' <<< "$asset" >/dev/null; then
+              continue
+            fi
+
+            if [[ -n "$asset" ]]; then
+              asset_id="$(jq -er .id <<< "$asset")"
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
+            fi
+
+            gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+            gh api "$release_api/assets" |
+              jq -e --arg name "$name" --arg digest "$digest" \
+                'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' >/dev/null
+          done
+
+          gh api --method PATCH "$release_api" -F draft=false |
+            jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and (.draft | not)' >/dev/null

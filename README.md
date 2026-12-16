@@ -64,7 +64,30 @@ The same works for `/password-reset?token=<token>` and `/email-change?token=<tok
 
 ## Release build
 
-Release builds are signed with an upload key that stays on your machine.
+### GitHub APK
+
+Release Please opens or updates a release PR from Conventional Commits on `main`. The PR updates `CHANGELOG.md` and raises the app version and the Android build number in `pubspec.yaml`. When the PR merges, GitHub Actions creates a `v<version>` tag and a draft release. It builds a universal APK from that tag with the existing direct-install key, verifies the APK, attaches `app-release.apk` and `app-release.apk.sha1`, and publishes the draft.
+
+Under **Settings > Actions > General**, allow GitHub Actions to create pull requests. Approve the checks on a Release Please PR if GitHub prompts. Create an `android-release` Actions environment and limit deployments to `main`. Configure the following there before merging the first release PR.
+
+| Environment secrets | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Existing direct-install keystore as single-line Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` | Signing key alias and password |
+| `ANDROID_GOOGLE_SERVICES_JSON` | Production `google-services.json` for `com.andinaufal.niscala` |
+
+| Environment variables | Value |
+| --- | --- |
+| `API_BASE_URL` | Production HTTPS API URL |
+| `GOOGLE_SERVER_CLIENT_ID` | Production Google OAuth web client ID |
+| `ANDROID_SIGNING_CERT_SHA256` | Signing certificate SHA-256 verified against the previous GitHub APK |
+
+Keep a secure backup of the signing key. Compare the certificate with the previous GitHub APK using `apksigner verify --print-certs` before adding the key to Actions. The workflow records the Flutter version in its logs. The checksum asset contains the SHA-1 digest as 40 hex characters.
+
+If the Android job fails, correct the cause and rerun the failed job from the original Actions run. The release stays a draft until both assets are verified. If the workflow itself needs a fix, use the corrected release procedure on the original tag and verify both assets before publishing that draft.
+
+### Play Store bundle
 
 Build with Flutter 3.47.8 or later on the stable channel, which includes Dart 3.13.7 or later and the Android TLS certificate validation patch. Record the output of `flutter --version` when you build the release. [Dart SDK security advisory](https://github.com/dart-lang/sdk/security/advisories/GHSA-frr6-h895-5pxp)
 
@@ -91,7 +114,7 @@ Build with Flutter 3.47.8 or later on the stable channel, which includes Dart 3.
 
    The output is `build/app/outputs/bundle/release/app-release.aab`. Without `android/key.properties` the build falls back to the debug key and prints a warning; Play rejects such a bundle.
 
-4. Raise the build number (`+N`) in `pubspec.yaml` before every upload.
+4. Before uploading, confirm the build number (`+N`) in `pubspec.yaml` exceeds the most recent Play upload. Release Please raises this number on each release.
 
 With Play App Signing, Google re-signs the app with its own key. For Google sign-in to work on Play builds, add the *App signing key certificate* SHA-1 (Play Console, *Test and release*, *App integrity*) to the Android OAuth client for `com.andinaufal.niscala`. Keep the upload key's SHA-1 there too for release builds installed directly.
 
