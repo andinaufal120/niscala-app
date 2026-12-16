@@ -21,7 +21,9 @@ const _googleAccountNotRegistered =
 const _accountDeletedNotice = 'Akun Anda sudah dihapus.';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.roleLabel});
+
+  final String? roleLabel;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -118,6 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final roleLabel = widget.roleLabel;
     final accountDeleted = switch (ref.watch(sessionControllerProvider)) {
       SignedOut(:final accountDeleted) => accountDeleted,
       _ => false,
@@ -154,7 +157,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Semantics(
                             header: true,
                             child: Text(
-                              'Masuk ke Niscala',
+                              roleLabel == null
+                                  ? 'Masuk ke Niscala'
+                                  : 'Masuk sebagai $roleLabel',
                               style: theme.textTheme.headlineSmall,
                             ),
                           ),
