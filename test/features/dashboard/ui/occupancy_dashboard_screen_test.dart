@@ -382,6 +382,65 @@ void main() {
       expect(_percent('64'), findsOneWidget);
     });
 
+    testWidgets('leads with the reported occupancy percentage', (tester) async {
+      await _open(tester);
+
+      final percentage = _percent('64');
+      for (final count in ['90', '27', '105']) {
+        final figure = find.textContaining(count);
+        expect(_top(tester, percentage), lessThan(_top(tester, figure)));
+        expect(
+          styleOf(tester, percentage).fontSize,
+          greaterThan(styleOf(tester, figure).fontSize!),
+        );
+      }
+    });
+
+    testWidgets('labels each occupancy count independently', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await _open(tester);
+
+        for (final (count, label) in [(90, _occupied), (27, _vacant)]) {
+          expect(
+            find.semantics.byLabel(
+              RegExp(
+                '^($count[,\\s]+$label|$label[,\\s]+$count)\$',
+                caseSensitive: false,
+              ),
+            ),
+            findsOne,
+          );
+        }
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    testWidgets('draws the summary and property meters from the API figures', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await _open(tester);
+
+        final meters = find.byType(LinearProgressIndicator);
+        expect(
+          tester
+              .widgetList<LinearProgressIndicator>(meters)
+              .map((meter) => meter.value),
+          orderedEquals([0.64, 0.88, 0.23]),
+        );
+        for (final percentage in ['64', '88', '23']) {
+          expect(_percent(percentage), findsOneWidget);
+          // The percentage is announced from the text beside the meter.
+          expect(find.semantics.byValue(percentage), findsNothing);
+        }
+      } finally {
+        handle.dispose();
+      }
+    });
+
     testWidgets('does not add up the figures of the properties', (
       tester,
     ) async {
@@ -461,7 +520,20 @@ void main() {
 
       expect(find.textContaining('37'), findsOneWidget);
       expect(find.textContaining('12'), findsOneWidget);
-      expect(_percent('88'), findsOneWidget);
+      final percentage = _percent('88');
+      expect(percentage, findsOneWidget);
+      expect(
+        _top(tester, percentage),
+        lessThan(_top(tester, find.textContaining('37'))),
+      );
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        0.88,
+      );
     });
 
     testWidgets('show the figures of each property under its own card', (
@@ -511,6 +583,14 @@ void main() {
 
       expect(find.text('Kos Baru'), findsOneWidget);
       expect(_percent('0'), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        0,
+      );
       expect(find.byType(EmptyState), findsNothing);
       expect(find.byType(ErrorView), findsNothing);
     });
@@ -539,6 +619,14 @@ void main() {
       await _open(tester, dashboard: dashboard);
 
       expect(_percent('100'), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        1,
+      );
     });
 
     testWidgets('show many properties', (tester) async {

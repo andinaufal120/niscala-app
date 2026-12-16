@@ -23,7 +23,7 @@ const _upload = 'Unggah bukti transfer';
 const _cashNote = 'Bayar tunai langsung ke pengelola sebelum jatuh tempo.';
 const _history = 'Lihat riwayat pembayaran';
 const _complaints = 'Keluhan saya';
-const _apply = 'Ajukan';
+const _apply = 'Ajukan keluhan';
 const _retry = 'Coba lagi';
 const _noLease = 'Anda belum memiliki masa sewa aktif. Hubungi pengelola kost.';
 const _noBills = 'Tidak ada tagihan aktif';
@@ -115,10 +115,18 @@ void main() {
       expect(find.byType(AppBar), findsNothing);
     });
 
-    testWidgets('greets the tenant by name', (tester) async {
-      await _open(tester);
+    testWidgets('greets the tenant by name with a heading', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await _open(tester);
 
-      expect(find.text('Halo, Siti Rahayu'), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text('Halo, Siti Rahayu')),
+          isSemantics(isHeader: true),
+        );
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('names the property and the room of the lease', (tester) async {
@@ -129,7 +137,14 @@ void main() {
         ),
       );
 
-      expect(find.text('Kos Mawar · Kamar 12'), findsOneWidget);
+      expect(find.text('Kos Mawar, Kamar 12'), findsOneWidget);
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pump();
+        expect(find.bySemanticsLabel('Kos Mawar, Kamar 12'), findsOneWidget);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('loads the account and the lease once each', (tester) async {
@@ -152,7 +167,7 @@ void main() {
       expect(find.textContaining('Siti'), findsNothing);
       expect(_anyErrorView(), findsNothing);
       expect(_retryButtons(), findsNothing);
-      expect(find.text('Kos Melati · Kamar 08'), findsOneWidget);
+      expect(find.text('Kos Melati, Kamar 08'), findsOneWidget);
     });
 
     testWidgets('shows the other sections while the account is loading', (
@@ -184,6 +199,28 @@ void main() {
       );
       expect(find.text('Belum Bayar'), findsOneWidget);
       expect(find.textContaining('Terlambat'), findsNothing);
+    });
+
+    testWidgets('emphasizes the amount above the other bill details', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        rentBills: FakeRentBillRepository(bills: [makeRentBill()]),
+      );
+
+      final amount = find.text('Rp800.000');
+      final dueDate = find.textContaining('Jatuh tempo');
+      final status = find.text('Belum Bayar');
+      expect(_top(tester, amount), lessThan(_top(tester, dueDate)));
+      expect(
+        styleOf(tester, amount).fontSize,
+        greaterThan(styleOf(tester, dueDate).fontSize!),
+      );
+      expect(
+        styleOf(tester, amount).fontSize,
+        greaterThan(styleOf(tester, status).fontSize!),
+      );
     });
 
     for (final entry in {
@@ -441,7 +478,7 @@ void main() {
       expect(find.text(messageOfCode('INTERNAL_ERROR')), findsOneWidget);
       expect(_retryButtons(), findsOneWidget);
       expect(find.text('Halo, Siti Rahayu'), findsOneWidget);
-      expect(find.text('Kos Melati · Kamar 08'), findsOneWidget);
+      expect(find.text('Kos Melati, Kamar 08'), findsOneWidget);
       expect(find.text(_complaints), findsOneWidget);
       expect(find.text(_apply), findsOneWidget);
       expect(find.text(makeComplaint().description), findsOneWidget);
@@ -509,16 +546,23 @@ void main() {
       expect(find.text('Selesai'), findsNothing);
     });
 
-    testWidgets('offers Ajukan with a complaint', (tester) async {
+    testWidgets('keeps complaint submission a secondary action', (
+      tester,
+    ) async {
       await _open(
         tester,
         complaints: FakeComplaintRepository(complaints: [makeComplaint()]),
       );
 
-      expect(find.text(_apply), findsOneWidget);
+      final action = outlinedButtonLabelled(_apply);
+      expect(action, findsOneWidget);
+      expect(tester.getSize(action).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
     });
 
-    testWidgets('opens the new complaint form from Ajukan', (tester) async {
+    testWidgets('opens the new complaint form from the submission button', (
+      tester,
+    ) async {
       await _open(tester);
 
       await tester.tap(find.text(_apply));
@@ -730,7 +774,7 @@ void main() {
     });
 
     testWidgets('explains that there is no complaint and still offers '
-        'Ajukan', (tester) async {
+        'submission', (tester) async {
       await _open(tester);
 
       expect(find.textContaining(_noComplaints), findsOneWidget);
@@ -815,7 +859,9 @@ void main() {
       expect(_anyErrorView(), findsNothing);
     });
 
-    testWidgets('shows no bill, no complaint and no Ajukan', (tester) async {
+    testWidgets('shows no bill, complaint or submission button', (
+      tester,
+    ) async {
       await _open(tester, leases: none());
 
       expect(find.text(_complaints), findsNothing);
@@ -853,8 +899,8 @@ void main() {
     testWidgets('names the property and room of every lease', (tester) async {
       await _open(tester, leases: two());
 
-      expect(find.text('Kos Melati · Kamar 08'), findsOneWidget);
-      expect(find.text('Kos Mawar · Kamar 12'), findsOneWidget);
+      expect(find.text('Kos Melati, Kamar 08'), findsOneWidget);
+      expect(find.text('Kos Mawar, Kamar 12'), findsOneWidget);
     });
 
     testWidgets('lists the leases in the order of the API', (tester) async {
@@ -864,8 +910,8 @@ void main() {
       );
 
       expect(
-        _top(tester, find.text('Kos Mawar · Kamar 12')),
-        lessThan(_top(tester, find.text('Kos Melati · Kamar 08'))),
+        _top(tester, find.text('Kos Mawar, Kamar 12')),
+        lessThan(_top(tester, find.text('Kos Melati, Kamar 08'))),
       );
     });
 
@@ -877,11 +923,11 @@ void main() {
       expect(find.text('Halo, Siti Rahayu'), findsOneWidget);
       expect(
         _top(tester, find.text('Halo, Siti Rahayu')),
-        lessThan(_top(tester, find.text('Kos Melati · Kamar 08'))),
+        lessThan(_top(tester, find.text('Kos Melati, Kamar 08'))),
       );
     });
 
-    testWidgets('shows the bill, the complaint section and Ajukan', (
+    testWidgets('shows the bill, complaint section and submission button', (
       tester,
     ) async {
       await _open(
@@ -918,14 +964,14 @@ void main() {
       expect(
         find.descendant(
           of: billCard(),
-          matching: find.text('Kos Mawar · Kamar 12'),
+          matching: find.text('Kos Mawar, Kamar 12'),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: billCard(),
-          matching: find.text('Kos Melati · Kamar 08'),
+          matching: find.text('Kos Melati, Kamar 08'),
         ),
         findsNothing,
       );
@@ -952,7 +998,7 @@ void main() {
         find.descendant(of: billCard(), matching: find.textContaining('Kamar')),
         findsNothing,
       );
-      expect(find.text('Kos Melati · Kamar 08'), findsOneWidget);
+      expect(find.text('Kos Melati, Kamar 08'), findsOneWidget);
     });
 
     testWidgets('fits at 200 percent text without overflow', (tester) async {
@@ -973,7 +1019,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Kos Mawar · Kamar 12'), findsWidgets);
+      expect(find.text('Kos Mawar, Kamar 12'), findsWidgets);
     });
 
     testWidgets('meets the accessibility guidelines', (tester) async {
@@ -1025,7 +1071,7 @@ void main() {
       expect(leases.calls, 2);
       expect(_anyErrorView(), findsNothing);
       expect(find.text(_complaints), findsOneWidget);
-      expect(find.text('Kos Melati · Kamar 08'), findsOneWidget);
+      expect(find.text('Kos Melati, Kamar 08'), findsOneWidget);
     });
   });
 
