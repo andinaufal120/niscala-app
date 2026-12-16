@@ -4,6 +4,7 @@ import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/info_note.dart';
 
 const _reasonRequired = 'Alasan penolakan wajib diisi.';
 
@@ -93,13 +94,15 @@ class _ReceiptRejectionSheetState extends State<ReceiptRejectionSheet> {
                     header: true,
                     child: Text(
                       'Tolak Pembayaran',
-                      style: theme.textTheme.titleLarge,
+                      style: theme.textTheme.headlineSmall,
                     ),
                   ),
                   const SizedBox(height: NiscalaSpacing.s),
-                  const Text(
-                    'Penyewa bisa melihat alasan ini dan mengunggah ulang bukti '
-                    'transfer.',
+                  const InfoNote(
+                    text:
+                        'Penyewa bisa melihat alasan ini dan mengunggah ulang bukti '
+                        'transfer.',
+                    icon: Icons.info_outline,
                   ),
                   formGap,
                   LabeledField(
@@ -123,6 +126,8 @@ class _ReceiptRejectionSheetState extends State<ReceiptRejectionSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Divider(height: 1),
+                const SizedBox(height: NiscalaSpacing.m),
                 BusyButton(
                   label: 'Kirim Penolakan',
                   busy: _saving,

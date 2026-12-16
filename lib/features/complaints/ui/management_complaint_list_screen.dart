@@ -24,13 +24,31 @@ const _empty = 'Belum ada keluhan dari penyewa.';
 const _emptyFilter = 'Tidak ada keluhan dengan status ini.';
 const _withheld = 'Klasifikasi AI memerlukan langganan aktif.';
 
-/// A null status shows every complaint.
-const _filters = <(String, ComplaintStatus?)>[
-  ('Semua', null),
-  ('Baru', ComplaintStatus.new_),
-  ('Diproses', ComplaintStatus.inProgress),
-  ('Selesai', ComplaintStatus.done),
+enum _StatusFilter { active, all, newComplaint, inProgress, done, withdrawn }
+
+const _filters = [
+  ('Aktif', _StatusFilter.active),
+  ('Semua', _StatusFilter.all),
+  ('Baru', _StatusFilter.newComplaint),
+  ('Diproses', _StatusFilter.inProgress),
+  ('Selesai', _StatusFilter.done),
+  ('Ditarik', _StatusFilter.withdrawn),
 ];
+
+bool _matches(_StatusFilter filter, ComplaintSummary complaint) {
+  if (filter == _StatusFilter.all) return true;
+  if (complaint.withdrawnAt != null) return filter == _StatusFilter.withdrawn;
+
+  return switch (filter) {
+    _StatusFilter.active =>
+      complaint.status == ComplaintStatus.new_ ||
+          complaint.status == ComplaintStatus.inProgress,
+    _StatusFilter.newComplaint => complaint.status == ComplaintStatus.new_,
+    _StatusFilter.inProgress => complaint.status == ComplaintStatus.inProgress,
+    _StatusFilter.done => complaint.status == ComplaintStatus.done,
+    _ => false,
+  };
+}
 
 /// The complaints on the caller's properties, in the order the API returns
 /// them. Property and urgency filters use the API; status is filtered locally.
@@ -44,9 +62,7 @@ class ManagementComplaintListScreen extends ConsumerStatefulWidget {
 
 class _ManagementComplaintListScreenState
     extends ConsumerState<ManagementComplaintListScreen> {
-  /// Null shows every complaint.
-  ComplaintStatus? _filter;
-  bool _withdrawnFilter = false;
+  var _filter = _StatusFilter.active;
   String? _propertyId;
   ComplaintUrgency? _urgency;
   var _rowKeys = <String, GlobalKey<_ComplaintRowState>>{};
@@ -143,12 +159,7 @@ class _ManagementComplaintListScreenState
     }
     final shown = [
       for (final complaint in items)
-        if ((_withdrawnFilter && complaint.withdrawnAt != null) ||
-            (!_withdrawnFilter &&
-                (_filter == null ||
-                    (complaint.status == _filter &&
-                        complaint.withdrawnAt == null))))
-          complaint,
+        if (_matches(_filter, complaint)) complaint,
     ];
     final theme = Theme.of(context);
     final titleStyle =
@@ -176,27 +187,15 @@ class _ManagementComplaintListScreenState
                 : null,
             child: FilterChipRow(
               chips: [
-                for (final (label, status) in _filters)
+                for (final (label, filter) in _filters)
                   ChoiceChip(
                     label: Text(label),
-                    focusNode: switch (status) {
-                      null => _firstFilterFocus,
-                      _ => null,
-                    },
-                    selected: !_withdrawnFilter && _filter == status,
-                    onSelected: (_) => setState(() {
-                      _filter = status;
-                      _withdrawnFilter = false;
-                    }),
+                    focusNode: filter == _StatusFilter.active
+                        ? _firstFilterFocus
+                        : null,
+                    selected: _filter == filter,
+                    onSelected: (_) => setState(() => _filter = filter),
                   ),
-                ChoiceChip(
-                  label: const Text('Ditarik'),
-                  selected: _withdrawnFilter,
-                  onSelected: (_) => setState(() {
-                    _filter = null;
-                    _withdrawnFilter = true;
-                  }),
-                ),
               ],
             ),
           ),
@@ -450,7 +449,7 @@ class _ComplaintRowState extends State<_ComplaintRow>
       complaint.description,
       maxLines: enlarged ? null : 3,
       overflow: enlarged ? TextOverflow.visible : TextOverflow.ellipsis,
-      style: enlarged ? widget.titleStyle : null,
+      style: enlarged ? widget.titleStyle : theme.textTheme.titleLarge,
     );
     void openComplaint() => context.go('/keluhan/${complaint.id}');
     final tile = ListTile(
@@ -471,7 +470,7 @@ class _ComplaintRowState extends State<_ComplaintRow>
             runSpacing: 8,
             children: [
               if (complaint.withdrawnAt != null)
-                const Text('Ditarik')
+                ComplaintBadge.withdrawn()
               else
                 ComplaintBadge.status(complaint.status),
               if (complaint.classificationWithheld)

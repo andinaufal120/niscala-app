@@ -7,6 +7,7 @@ import 'package:niscala/core/widgets/action_footer.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/complaints/data/complaint_repository.dart';
 import 'package:niscala/features/complaints/ui/complaint_widgets.dart';
 import 'package:niscala_api/api.dart';
@@ -93,22 +94,29 @@ class _ComplaintEditScreenState extends ConsumerState<ComplaintEditScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_error != null) ...[FormMessage(_error!), formGap],
-          LabeledField(
-            label: 'Deskripsi keluhan',
-            required: true,
-            child: TextField(
-              controller: _description,
-              enabled: !_busy,
-              minLines: 4,
-              maxLines: null,
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LabeledField(
+                  label: 'Deskripsi keluhan',
+                  required: true,
+                  child: TextField(
+                    controller: _description,
+                    enabled: !_busy,
+                    minLines: 4,
+                    maxLines: null,
+                  ),
+                ),
+                formGap,
+                TenantUrgencyField(
+                  value: _urgency,
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _urgency = value),
+                ),
+              ],
             ),
-          ),
-          formGap,
-          TenantUrgencyField(
-            value: _urgency,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _urgency = value),
           ),
         ],
       ),

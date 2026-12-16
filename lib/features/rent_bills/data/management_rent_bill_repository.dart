@@ -54,6 +54,22 @@ final managementRentBillRepositoryProvider =
       return ApiManagementRentBillRepository(rentBills: RentBillsApi(client));
     });
 
+/// Bills that still need action on the properties the caller can access.
+final managementActiveRentBillsProvider =
+    FutureProvider.family<List<RentBillSummary>, String?>(
+      (ref, propertyId) => ref
+          .watch(managementRentBillRepositoryProvider)
+          .list(
+            propertyId: propertyId,
+            statuses: [
+              PaymentStatus.unpaid,
+              PaymentStatus.awaitingVerification,
+              PaymentStatus.rejected,
+            ],
+          ),
+      retry: (_, _) => null,
+    );
+
 /// The payment overview of one property on one day. Failures are not retried
 /// in the background: the screen shows them and the user retries.
 final paymentOverviewProvider =

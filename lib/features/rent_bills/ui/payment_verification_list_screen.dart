@@ -8,6 +8,7 @@ import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 /// The bills of one property that await verification, in the order the API
@@ -95,7 +96,8 @@ class _BillRow extends StatelessWidget {
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.push('/pembayaran/tagihan/${bill.id}'),
-          title: Text(bill.tenant.name),
+          contentPadding: const EdgeInsets.all(NiscalaSpacing.l),
+          title: Text(bill.tenant.name, style: theme.textTheme.titleLarge),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -104,10 +106,10 @@ class _BillRow extends StatelessWidget {
                 '${formatDate(bill.periodStart)} - '
                 '${formatDate(bill.periodEnd)}',
               ),
-              const SizedBox(height: NiscalaSpacing.xs),
+              const SizedBox(height: NiscalaSpacing.s),
               Text(
                 formatRupiah(bill.amount),
-                style: theme.textTheme.titleMedium,
+                style: paymentAmountStyle(context),
               ),
             ],
           ),

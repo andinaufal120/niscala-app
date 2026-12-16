@@ -215,15 +215,10 @@ class _ManagementComplaintDetailScreenState
             ),
             formGap,
           ],
-          SectionCard(
-            title: 'Status',
-            child: Semantics(
-              container: true,
-              liveRegion: true,
-              child: c.withdrawnAt != null
-                  ? const Text('Ditarik')
-                  : ComplaintStatusSteps(status: c.status),
-            ),
+          ComplaintStatusPanel(
+            status: c.status,
+            withdrawn: c.withdrawnAt != null,
+            announceChanges: true,
           ),
           formGap,
           if (_classificationCard(c) case final card?) ...[card, formGap],
@@ -232,7 +227,7 @@ class _ManagementComplaintDetailScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(c.description, style: theme.textTheme.bodyLarge),
+                Text(c.description, style: theme.textTheme.titleLarge),
                 if (c.editedAt != null)
                   Text('Diubah ${formatDate(c.editedAt!.toLocal())}'),
                 if (c.tenantUrgency != null) ...[

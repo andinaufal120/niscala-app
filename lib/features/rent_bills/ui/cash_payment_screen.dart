@@ -13,6 +13,8 @@ import 'package:niscala/core/widgets/tappable_date_field.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
+import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala_api/api.dart';
 
 const _confirmRequired = 'Centang bahwa Anda sudah menerima uang tunai.';
@@ -188,20 +190,29 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
   }
 
   List<Widget> _form(String billId, String propertyId) => [
-    TappableDateField(
-      label: 'Tanggal diterima',
-      required: true,
-      controller: _receivedOnText,
-      onTap: _pickDate,
-      errorText: _dateError,
+    SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TappableDateField(
+            label: 'Tanggal diterima',
+            required: true,
+            controller: _receivedOnText,
+            onTap: _pickDate,
+            errorText: _dateError,
+          ),
+          formGap,
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _confirmed,
+            onChanged: (value) => setState(() => _confirmed = value ?? false),
+            title: const Text('Saya sudah menerima uang tunai'),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+        ],
+      ),
     ),
     formGap,
-    CheckboxListTile(
-      value: _confirmed,
-      onChanged: (value) => setState(() => _confirmed = value ?? false),
-      title: const Text('Saya sudah menerima uang tunai'),
-      controlAffinity: ListTileControlAffinity.leading,
-    ),
     if (_confirmError != null) ...[FormMessage(_confirmError!), formGap],
     BusyButton(
       label: 'Simpan Pembayaran',
@@ -255,6 +266,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
         }
       });
       if (failure.statusCode == 409) {
+        ref.invalidate(managementActiveRentBillsProvider);
         ref.invalidate(payableRentBillsProvider(propertyId));
       }
       return;
@@ -264,6 +276,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
     ref.invalidate(tenantRentBillsProvider);
     ref.invalidate(awaitingVerificationProvider);
     ref.invalidate(paymentOverviewProvider);
+    ref.invalidate(managementActiveRentBillsProvider);
     ref.invalidate(payableRentBillsProvider(propertyId));
     context.pop();
   }
@@ -288,7 +301,11 @@ class _TenantRow extends StatelessWidget {
       child: MergeSemantics(
         child: ListTile(
           onTap: onTap,
-          title: Text(bill.tenant.name),
+          contentPadding: const EdgeInsets.all(NiscalaSpacing.m),
+          title: Text(
+            bill.tenant.name,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           subtitle: Text('Kamar ${bill.room.number}'),
         ),
       ),
@@ -313,13 +330,15 @@ class _BillRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      color: selected ? NiscalaColors.primarySoft : null,
       child: MergeSemantics(
         child: ListTile(
+          contentPadding: const EdgeInsets.all(NiscalaSpacing.l),
           selected: selected,
           onTap: onTap,
           title: Text(
             formatRupiah(bill.amount),
-            style: theme.textTheme.titleMedium,
+            style: paymentAmountStyle(context),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +349,7 @@ class _BillRow extends StatelessWidget {
               ),
               Text(
                 'Jatuh tempo ${formatDate(bill.dueDate)}',
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: NiscalaSpacing.xs),
               PaymentBadge(bill.payment.status),

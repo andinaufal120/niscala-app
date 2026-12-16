@@ -5,11 +5,13 @@ import 'package:niscala/core/api/api_failure.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
 import 'package:niscala/core/image_chooser.dart';
+import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
 import 'package:niscala/core/widgets/rupiah_input.dart';
 import 'package:niscala/core/widgets/section_card.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 import '../data/installment_repository.dart';
@@ -257,7 +259,9 @@ class _InstallmentBillSectionState
   Widget build(BuildContext context) {
     final requests = ref.watch(installmentRequestsProvider(_billId));
     return requests.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      ),
       error: (error, _) => ErrorView(
         message: errorMessageFor(error),
         onRetry: () => ref.invalidate(installmentRequestsProvider(_billId)),
@@ -276,7 +280,7 @@ class _InstallmentBillSectionState
               const SectionCard(child: Text('Belum ada permintaan cicilan.')),
             for (final request in data.items) _request(request),
             if (!widget.management && data.canSubmit)
-              FilledButton(
+              OutlinedButton(
                 onPressed: _saving ? null : _propose,
                 child: const Text('Ajukan cicilan'),
               ),
@@ -300,11 +304,9 @@ class _InstallmentBillSectionState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(status),
-          for (final installment in request.installments)
-            Text(
-              '${formatDate(installment.dueDate)} · ${formatRupiah(installment.amount)}',
-            ),
+          Text(status, style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: NiscalaSpacing.s),
+          _ProposalSchedule(installments: request.installments),
           if (request.revisions.length > 1)
             ExpansionTile(
               title: const Text('Riwayat usulan'),
@@ -314,12 +316,13 @@ class _InstallmentBillSectionState
               children: [
                 for (final revision in request.revisions)
                   if (revision.version != request.version) ...[
-                    Text('Versi ${revision.version}'),
-                    for (final installment in revision.installments)
-                      Text(
-                        '${formatDate(installment.dueDate)} · ${formatRupiah(installment.amount)}',
-                      ),
-                    const SizedBox(height: 8),
+                    Text(
+                      'Versi ${revision.version}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: NiscalaSpacing.xs),
+                    _ProposalSchedule(installments: revision.installments),
+                    const SizedBox(height: NiscalaSpacing.s),
                   ],
               ],
             ),
@@ -334,15 +337,24 @@ class _InstallmentBillSectionState
             ),
           ],
           if (widget.management && pending && request.canDecide) ...[
-            FilledButton(
-              onPressed: _saving ? null : () => _decide(request, approve: true),
-              child: const Text('Setujui'),
-            ),
-            OutlinedButton(
-              onPressed: _saving
-                  ? null
-                  : () => _decide(request, approve: false),
-              child: const Text('Tolak'),
+            const SizedBox(height: NiscalaSpacing.s),
+            Wrap(
+              spacing: NiscalaSpacing.s,
+              runSpacing: NiscalaSpacing.s,
+              children: [
+                FilledButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _decide(request, approve: true),
+                  child: const Text('Setujui'),
+                ),
+                OutlinedButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _decide(request, approve: false),
+                  child: const Text('Tolak'),
+                ),
+              ],
             ),
           ],
         ],
@@ -353,7 +365,9 @@ class _InstallmentBillSectionState
   Widget _plan() => ref
       .watch(installmentPlanProvider(_billId))
       .when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+        ),
         error: (error, _) => ErrorView(
           message: errorMessageFor(error),
           onRetry: () => ref.invalidate(installmentPlanProvider(_billId)),
@@ -367,13 +381,14 @@ class _InstallmentBillSectionState
                 Text('Sisa tagihan: ${formatRupiah(plan.remainingAmount)}'),
               if (plan.overdueAmount > 0)
                 Text('Terlambat: ${formatRupiah(plan.overdueAmount)}'),
-              const SizedBox(height: 8),
+              const SizedBox(height: NiscalaSpacing.s),
               for (final item in plan.installments)
-                Text(
-                  '${formatDate(item.dueDate)} · ${formatRupiah(item.amount)} · '
-                  'Sisa ${formatRupiah(item.remainingAmount)}',
+                _InstallmentLine(
+                  amount: item.amount,
+                  date: item.dueDate,
+                  remaining: item.remainingAmount,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: NiscalaSpacing.s),
               if (!widget.management && plan.canUploadReceipt)
                 FilledButton(
                   onPressed: _saving ? null : _upload,
@@ -399,14 +414,17 @@ class _InstallmentBillSectionState
       _ => 'Menunggu verifikasi',
     };
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: NiscalaSpacing.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Divider(height: 1),
+          const SizedBox(height: NiscalaSpacing.s),
           Text(
-            '${transfer ? 'Transfer' : 'Tunai'} · ${formatRupiah(payment.amount)}',
+            '${transfer ? 'Transfer' : 'Tunai'}, ${formatRupiah(payment.amount)}',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          Text('${formatDate(payment.receivedOn)} · $status'),
+          Text('${formatDate(payment.receivedOn)}, $status'),
           if (payment.reason case final reason?) Text(reason),
           if (transfer)
             TextButton(
@@ -437,6 +455,77 @@ class _InstallmentBillSectionState
                   : () => _paymentReason(payment, voidPayment: true),
               child: const Text('Batalkan pembayaran'),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Date and amount pairs in one proposal, in the order received.
+class _ProposalSchedule extends StatelessWidget {
+  const _ProposalSchedule({required this.installments});
+
+  final List<Installment> installments;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, installment) in installments.indexed)
+        _InstallmentLine(
+          label: 'Cicilan ${index + 1}',
+          amount: installment.amount,
+          date: installment.dueDate,
+        ),
+    ],
+  );
+}
+
+class _InstallmentLine extends StatelessWidget {
+  const _InstallmentLine({
+    this.label,
+    required this.amount,
+    required this.date,
+    this.remaining,
+  });
+
+  final String? label;
+  final int amount;
+  final DateTime date;
+  final int? remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: NiscalaSpacing.s),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (label case final heading?)
+                  Text(heading, style: theme.textTheme.labelMedium),
+                Wrap(
+                  spacing: NiscalaSpacing.m,
+                  runSpacing: NiscalaSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatRupiah(amount),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    Text(formatDate(date), style: theme.textTheme.labelLarge),
+                  ],
+                ),
+                if (remaining case final balance?)
+                  Text('Sisa ${formatRupiah(balance)}'),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -624,9 +713,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: Text(
-      widget.installments == null ? 'Ajukan cicilan' : 'Ubah usulan',
-    ),
+    title: Text(widget.installments == null ? 'Ajukan cicilan' : 'Ubah usulan'),
     content: Form(
       key: _form,
       child: Column(
@@ -637,18 +724,30 @@ class _ProposalDialogState extends State<_ProposalDialog> {
             FormMessage(error, key: _errorKey),
             formGap,
           ],
-          Text('Total tagihan: ${formatRupiah(widget.amount)}'),
+          PaymentFeatureCard(
+            title: 'Total tagihan',
+            child: Text(
+              formatRupiah(widget.amount),
+              style: paymentAmountStyle(context),
+            ),
+          ),
           for (final (index, draft) in _drafts.indexed)
             Padding(
               key: ObjectKey(draft),
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: NiscalaSpacing.m),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Divider(height: 1),
+                  const SizedBox(height: NiscalaSpacing.m),
                   Semantics(
                     header: true,
-                    child: Text('Cicilan ${index + 1}'),
+                    child: Text(
+                      'Cicilan ${index + 1}',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
+                  const SizedBox(height: NiscalaSpacing.s),
                   LabeledField(
                     label: 'Jumlah (rupiah)',
                     required: true,
@@ -820,9 +919,21 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
             formGap,
           ],
           if (widget.bank case final bank?) ...[
-            Text(bank.bankName),
-            SelectableText(bank.accountNumber),
-            Text(bank.accountHolderName),
+            PaymentFeatureCard(
+              title: 'Rekening tujuan',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    bank.bankName,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SelectableText(bank.accountNumber),
+                  Text(bank.accountHolderName),
+                ],
+              ),
+            ),
+            formGap,
           ],
           LabeledField(
             label: 'Jumlah (rupiah)',
@@ -989,7 +1100,9 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
         if (snapshot.data case final bytes?) {
           return Image.memory(bytes, semanticLabel: 'Bukti transfer cicilan');
         }
-        return const Center(child: CircularProgressIndicator());
+        return const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+        );
       },
     ),
     actions: [

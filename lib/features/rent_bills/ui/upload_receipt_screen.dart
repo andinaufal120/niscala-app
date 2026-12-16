@@ -14,6 +14,7 @@ import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/core/image_chooser.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 const _chooseFirst = 'Pilih bukti transfer terlebih dahulu.';
@@ -149,14 +150,14 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_banner != null) ...[FormMessage(_banner!), formGap],
-          SectionCard(
+          PaymentFeatureCard(
             title: 'Tagihan',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   formatRupiah(bill.amount),
-                  style: theme.textTheme.titleLarge,
+                  style: paymentAmountStyle(context, featured: true),
                 ),
                 Text(
                   '${formatDate(bill.periodStart)} - '
@@ -164,7 +165,7 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
                 ),
                 Text(
                   'Jatuh tempo ${formatDate(bill.dueDate)}',
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.labelLarge,
                 ),
                 if (canUpload)
                   _CopyButton(label: 'Salin jumlah', text: '${bill.amount}')
@@ -197,6 +198,8 @@ class _UploadReceiptScreenState extends ConsumerState<UploadReceiptScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Text('JPG atau PNG, maksimal 5 MB.'),
+                  const SizedBox(height: NiscalaSpacing.s),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : () => _pick(ImageOrigin.camera),
                     icon: const Icon(Icons.photo_camera_outlined),

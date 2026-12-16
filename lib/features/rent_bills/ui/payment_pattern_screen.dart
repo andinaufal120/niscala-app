@@ -7,6 +7,7 @@ import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/features/rent_bills/data/management_rent_bill_repository.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 /// The payment pattern of each tenant of one property, in the order the API
@@ -102,7 +103,7 @@ class _PatternCard extends StatelessWidget {
                 runSpacing: NiscalaSpacing.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(pattern.tenant.name, style: theme.textTheme.titleMedium),
+                  Text(pattern.tenant.name, style: theme.textTheme.titleLarge),
                   if (pattern.atRisk)
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -130,8 +131,14 @@ class _PatternCard extends StatelessWidget {
                 '${pattern.countedBillCount} tagihan',
               ),
               Text('Rata-rata terlambat ${pattern.averageDaysLate} hari'),
-              Text('Tunggakan ${formatRupiah(pattern.arrears)}'),
               const SizedBox(height: NiscalaSpacing.s),
+              Text(
+                'Tunggakan ${formatRupiah(pattern.arrears)}',
+                style: paymentAmountStyle(context),
+              ),
+              const SizedBox(height: NiscalaSpacing.m),
+              const Divider(height: 1),
+              const SizedBox(height: NiscalaSpacing.m),
               _summary(theme),
             ],
           ),

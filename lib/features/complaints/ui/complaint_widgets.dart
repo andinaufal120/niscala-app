@@ -219,8 +219,41 @@ class ComplaintPhotoTile extends ConsumerWidget {
   }
 }
 
-/// Each status change as its label and date, with the handling note under it
-/// when the change has one, in a card titled Riwayat status.
+/// The current complaint status on the main detail surface.
+class ComplaintStatusPanel extends StatelessWidget {
+  const ComplaintStatusPanel({
+    super.key,
+    required this.status,
+    required this.withdrawn,
+    this.announceChanges = false,
+  });
+
+  final ComplaintStatus status;
+  final bool withdrawn;
+  final bool announceChanges;
+
+  @override
+  Widget build(BuildContext context) => CardTheme(
+    data: Theme.of(context).cardTheme.copyWith(
+      color: NiscalaColors.primarySoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(NiscalaRadius.card),
+      ),
+    ),
+    child: SectionCard(
+      title: 'Status',
+      child: Semantics(
+        container: true,
+        liveRegion: announceChanges,
+        child: withdrawn
+            ? ComplaintBadge.withdrawn()
+            : ComplaintStatusSteps(status: status),
+      ),
+    ),
+  );
+}
+
+/// Recorded status changes, shown in the order received with handling notes.
 class ComplaintStatusHistory extends StatelessWidget {
   const ComplaintStatusHistory({super.key, required this.changes});
 
@@ -235,18 +268,42 @@ class ComplaintStatusHistory extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final change in changes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${change.event == ComplaintHistoryEvent.withdrawn ? 'Ditarik' : complaintStatusStyles[change.status]!.label} · '
-                    '${formatDate(change.changedAt.toLocal())}',
-                    style: theme.textTheme.labelLarge,
-                  ),
-                  if (change.handlingNote != null) Text(change.handlingNote!),
-                ],
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(color: NiscalaColors.fieldBorder),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: NiscalaSpacing.m,
+                  top: NiscalaSpacing.xs,
+                  bottom: NiscalaSpacing.m,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      change.event == ComplaintHistoryEvent.withdrawn
+                          ? 'Ditarik'
+                          : complaintStatusStyles[change.status]!.label,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    Text(
+                      formatDate(change.changedAt.toLocal()),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (change.handlingNote case final note?) ...[
+                      const SizedBox(height: NiscalaSpacing.xs),
+                      Text(
+                        note,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
         ],

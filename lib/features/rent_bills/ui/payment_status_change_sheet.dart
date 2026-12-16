@@ -202,10 +202,16 @@ class _PaymentStatusChangeSheetState extends State<PaymentStatusChangeSheet> {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(_title, style: theme.textTheme.titleLarge),
+                    child: Text(_title, style: theme.textTheme.headlineSmall),
                   ),
                   formGap,
-                  Text(_statusGroupLabel, style: theme.textTheme.titleSmall),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      _statusGroupLabel,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   RadioGroup<PaymentStatus>(
                     groupValue: _status,
                     onChanged: _chooseStatus,
@@ -235,7 +241,13 @@ class _PaymentStatusChangeSheetState extends State<PaymentStatusChangeSheet> {
                   ),
                   if (paid) ...[
                     formGap,
-                    Text(_methodGroupLabel, style: theme.textTheme.titleSmall),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        _methodGroupLabel,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
                     RadioGroup<PaymentMethod>(
                       groupValue: _method,
                       onChanged: _chooseMethod,
@@ -272,6 +284,8 @@ class _PaymentStatusChangeSheetState extends State<PaymentStatusChangeSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Divider(height: 1),
+                const SizedBox(height: NiscalaSpacing.m),
                 BusyButton(
                   label: 'Simpan Perubahan',
                   busy: _saving,

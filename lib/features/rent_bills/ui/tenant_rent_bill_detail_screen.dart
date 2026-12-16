@@ -7,10 +7,10 @@ import 'package:niscala/features/rent_bills/ui/installment_balance_summary.dart'
 import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/error_view.dart';
-import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
 import 'package:niscala/features/rent_bills/ui/installment_bill_section.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 const _payments = '/penyewa/pembayaran';
@@ -93,14 +93,13 @@ class _BillDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final payment = bill.payment;
     final status = payment.status;
     final reason = payment.rejectionReason;
     return ListView(
       padding: const EdgeInsets.all(NiscalaSpacing.gutter),
       children: [
-        SectionCard(
+        PaymentFeatureCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -113,7 +112,7 @@ class _BillDetails extends StatelessWidget {
                     bill.installmentPlan == null
                         ? formatRupiah(bill.amount)
                         : 'Tagihan awal ${formatRupiah(bill.amount)}',
-                    style: theme.textTheme.titleLarge,
+                    style: paymentAmountStyle(context, featured: true),
                   ),
                   PaymentBadge(status),
                 ],
