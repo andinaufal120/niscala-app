@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/andinaufal120/niscala-app/compare/v0.7.0...v0.8.0) (2026-12-17)
+
+
+### Features
+
+* redesign complaint and payment workflows (NKMA-133) ([e8e98a3](https://github.com/andinaufal120/niscala-app/commit/e8e98a3c9b9c02a7bb2d8bea2c4abf1eb9bba1f4))
+
 ## [0.7.0](https://github.com/andinaufal120/niscala-app/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
