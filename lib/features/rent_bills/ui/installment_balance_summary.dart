@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:niscala/core/tokens.dart';
 import 'package:niscala/features/rent_bills/data/installment_repository.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala/core/format.dart';
 import 'package:niscala_api/api.dart';
 
@@ -22,9 +24,18 @@ class InstallmentBalanceSummary extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Sisa tagihan: ${formatRupiah(remaining)}'),
+        const SizedBox(height: NiscalaSpacing.s),
+        const Divider(height: 1),
+        const SizedBox(height: NiscalaSpacing.s),
+        Text(
+          'Sisa tagihan: ${formatRupiah(remaining)}',
+          style: paymentAmountStyle(context),
+        ),
         if (nextDue case final date?)
-          Text('Jatuh tempo cicilan berikutnya: ${formatDate(date)}'),
+          Text(
+            'Jatuh tempo cicilan berikutnya: ${formatDate(date)}',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
       ],
     );
   }

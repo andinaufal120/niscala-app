@@ -98,7 +98,7 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
                     header: true,
                     child: Text(
                       'Tandai keluhan sebagai $label?',
-                      style: theme.textTheme.titleLarge,
+                      style: theme.textTheme.headlineSmall,
                     ),
                   ),
                   const SizedBox(height: NiscalaSpacing.s),
@@ -114,7 +114,9 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
                       controller: _note,
                       decoration: InputDecoration(errorText: _noteError),
                       onChanged: (_) {
-                        if (_noteError != null) setState(() => _noteError = null);
+                        if (_noteError != null) {
+                          setState(() => _noteError = null);
+                        }
                       },
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
@@ -131,6 +133,8 @@ class _ComplaintStatusSheetState extends State<ComplaintStatusSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Divider(height: 1),
+                const SizedBox(height: NiscalaSpacing.m),
                 BusyButton(
                   label: 'Ya, $label',
                   busy: _saving,

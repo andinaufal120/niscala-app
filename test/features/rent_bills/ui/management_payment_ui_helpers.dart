@@ -289,3 +289,70 @@ Future<void> chooseProperty(
   await tester.tap(find.text(target).last);
   await tester.pumpAndSettle();
 }
+
+const allPaymentProperties = 'Semua properti';
+const paymentDateView = 'Pada tanggal';
+const paymentActions = 'Aksi pembayaran';
+
+Future<void> _tapPaymentControl(WidgetTester tester, Finder control) async {
+  expect(control, findsOneWidget);
+  await tester.ensureVisible(control);
+  await tester.tap(control);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the point-in-time view and explicitly picks its property.
+Future<void> enterPaymentDateView(
+  WidgetTester tester, {
+  String property = 'Kos Melati',
+  bool settle = true,
+}) async {
+  await _tapPaymentControl(tester, find.text(paymentDateView).first);
+  await tester.tap(find.text(property).last);
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+}
+
+Finder paymentActionsControl() {
+  final text = find.text(paymentActions);
+  return text.evaluate().isNotEmpty
+      ? text.first
+      : find.byTooltip(paymentActions);
+}
+
+Future<void> openPaymentActions(WidgetTester tester) =>
+    _tapPaymentControl(tester, paymentActionsControl());
+
+/// Finds an action in the overlay, even if a status badge has the same text.
+Finder paymentAction(String label) => find.text(label).hitTestable().last;
+
+Future<void> choosePaymentAction(
+  WidgetTester tester,
+  String label, {
+  String? property,
+}) async {
+  await openPaymentActions(tester);
+  await _tapPaymentControl(tester, paymentAction(label));
+  if (property != null) {
+    await _tapPaymentControl(tester, find.text(property).last);
+  }
+}
+
+extension ActiveLedgerRequests on FakeManagementRentBillRepository {
+  /// Active bills are the request for all three unpaid statuses, including
+  /// bills awaiting verification. A tenant history request has no status filter.
+  int get activeLedgerCalls => listed.where((request) {
+    final statuses = request.statuses;
+    return request.tenantId == null &&
+        statuses != null &&
+        statuses.length == 3 &&
+        statuses.contains(PaymentStatus.unpaid) &&
+        statuses.contains(PaymentStatus.awaitingVerification) &&
+        statuses.contains(PaymentStatus.rejected);
+  }).length;
+}

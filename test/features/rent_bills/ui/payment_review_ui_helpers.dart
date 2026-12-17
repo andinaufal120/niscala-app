@@ -139,9 +139,11 @@ Future<void> pumpReview(
 /// The button labelled [label] (a Material button), whatever page is on top.
 Finder actionButton(String label) => buttonLabelled(label);
 
-/// The entry of the payment overview that opens the list of payments awaiting
-/// verification. A status badge with the same text is not a button.
-Finder verificationEntry() => buttonLabelled('Menunggu Verifikasi');
+/// Opens verification for an explicit property from the actions menu.
+Future<void> openVerificationAction(
+  WidgetTester tester, {
+  String? property = 'Kos Melati',
+}) => choosePaymentAction(tester, 'Menunggu Verifikasi', property: property);
 
 /// [text] inside the confirmation dialog.
 Finder inDialog(String text) =>

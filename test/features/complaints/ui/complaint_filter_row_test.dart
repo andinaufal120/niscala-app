@@ -30,9 +30,16 @@ void main() {
         role: UserRole.owner,
         largeText: largeText,
       ),
-      labels: const ['Semua', 'Baru', 'Diproses', 'Selesai'],
-      selected: 'Semua',
-      last: 'Selesai',
+      labels: const [
+        'Aktif',
+        'Semua',
+        'Baru',
+        'Diproses',
+        'Selesai',
+        'Ditarik',
+      ],
+      selected: 'Aktif',
+      last: 'Ditarik',
       overflowsAtLargeText: true,
     );
   });

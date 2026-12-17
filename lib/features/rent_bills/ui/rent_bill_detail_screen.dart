@@ -18,6 +18,7 @@ import 'package:niscala/features/rent_bills/payment_labels.dart';
 import 'package:niscala/features/rent_bills/ui/installment_bill_section.dart';
 import 'package:niscala/features/rent_bills/ui/payment_status_change_sheet.dart';
 import 'package:niscala/features/rent_bills/ui/receipt_rejection_sheet.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 const _notAwaitingVerificationCode = 'RENT_BILL_NOT_AWAITING_VERIFICATION';
@@ -100,6 +101,7 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
     if (!mounted) return;
     if (_isConflict(failure)) {
       ref.invalidate(rentBillDetailProvider(widget.billId));
+      ref.invalidate(managementActiveRentBillsProvider);
     }
     setState(() {
       _verifying = false;
@@ -119,6 +121,7 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
     ref.invalidate(tenantRentBillsProvider);
     ref.invalidate(awaitingVerificationProvider);
     ref.invalidate(paymentOverviewProvider);
+    ref.invalidate(managementActiveRentBillsProvider);
     ref.invalidate(payableRentBillsProvider);
   }
 
@@ -211,7 +214,7 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final bill = ref.watch(rentBillDetailProvider(widget.billId));
-    final loaded = bill.value;
+    final footer = _footer(bill.value);
     return Scaffold(
       appBar: const DetailAppBar(title: 'Detail Tagihan'),
       body: bill.when(
@@ -232,7 +235,12 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
                 FormMessage(_message!),
                 const SizedBox(height: NiscalaSpacing.m),
               ],
-              SectionCard(child: _Summary(bill: bill)),
+              PaymentFeatureCard(
+                title: widget.showInstallments && bill.installmentPlan == null
+                    ? 'Tagihan awal'
+                    : null,
+                child: _Summary(bill: bill, compact: widget.showInstallments),
+              ),
               const SizedBox(height: NiscalaSpacing.m),
               InstallmentBillEntry(
                 bill: bill,
@@ -255,19 +263,24 @@ class _RentBillDetailScreenState extends ConsumerState<RentBillDetailScreen> {
                   child: _StatusChanges(changes: bill.statusChanges),
                 ),
               ],
+              if (widget.showInstallments && footer != null) ...[
+                const SizedBox(height: NiscalaSpacing.l),
+                footer,
+              ],
             ],
           ),
         ),
       ),
-      bottomNavigationBar: _footer(loaded),
+      bottomNavigationBar: widget.showInstallments ? null : footer,
     );
   }
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.bill});
+  const _Summary({required this.bill, required this.compact});
 
   final RentBill bill;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +289,23 @@ class _Summary extends StatelessWidget {
     final method = payment.method;
     final paidOn = payment.paidOn;
     final reason = payment.rejectionReason;
+    final facts = [
+      _Fact(label: 'Penyewa', value: bill.tenant.name),
+      _Fact(label: 'Kamar', value: bill.room.number),
+      _Fact(label: 'Properti', value: bill.property.name),
+      _Fact(
+        label: 'Periode',
+        value:
+            '${formatDate(bill.periodStart)} - '
+            '${formatDate(bill.periodEnd)}',
+      ),
+      _Fact(
+        label: bill.installmentPlan == null
+            ? 'Jatuh tempo'
+            : 'Jatuh tempo tagihan awal',
+        value: formatDate(bill.dueDate),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -288,26 +318,20 @@ class _Summary extends StatelessWidget {
               bill.installmentPlan == null
                   ? formatRupiah(bill.amount)
                   : 'Tagihan awal ${formatRupiah(bill.amount)}',
-              style: theme.textTheme.titleLarge,
+              style: paymentAmountStyle(context, featured: true),
             ),
             PaymentBadge(payment.status),
           ],
         ),
         const SizedBox(height: NiscalaSpacing.m),
-        _Fact(label: 'Penyewa', value: bill.tenant.name),
-        _Fact(label: 'Kamar', value: bill.room.number),
-        _Fact(
-          label: 'Periode',
-          value:
-              '${formatDate(bill.periodStart)} - '
-              '${formatDate(bill.periodEnd)}',
-        ),
-        _Fact(
-          label: bill.installmentPlan == null
-              ? 'Jatuh tempo'
-              : 'Jatuh tempo tagihan awal',
-          value: formatDate(bill.dueDate),
-        ),
+        if (compact)
+          Wrap(
+            spacing: NiscalaSpacing.l,
+            runSpacing: NiscalaSpacing.xs,
+            children: facts,
+          )
+        else
+          ...facts,
         if (bill.installmentPlan case final plan?)
           InstallmentBalanceSummary(plan: plan, billId: bill.id),
         if (bill.daysOverdue > 0)

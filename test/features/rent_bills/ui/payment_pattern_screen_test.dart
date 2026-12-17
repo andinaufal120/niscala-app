@@ -116,19 +116,6 @@ Future<void> _open(
   largeText: largeText,
 );
 
-/// The entry of the payment overview that opens the screen.
-Finder _entry() => buttonLabelled(_title);
-
-/// Scrolls the overview until [finder] is on screen.
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    100,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.pump();
-}
-
 /// [text] inside the card of the tenant named [name].
 Finder _inCard(String name, String text) => inRow(name, find.text(text));
 
@@ -143,7 +130,8 @@ void main() {
       testWidgets('is offered to a $role', (tester) async {
         await _open(tester, _repo(), role: role, path: overviewPath);
 
-        expect(_entry(), findsOneWidget);
+        await openPaymentActions(tester);
+        expect(paymentAction(_title), findsOneWidget);
       });
     }
 
@@ -151,8 +139,7 @@ void main() {
       final repo = _repo();
       await _open(tester, repo, path: overviewPath);
 
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title, property: 'Kos Melati');
 
       expect(find.byType(PaymentPatternScreen), findsOneWidget);
       expect(currentUri(tester).path, '/pembayaran/risiko');
@@ -164,10 +151,13 @@ void main() {
     ) async {
       final repo = _repo();
       await _open(tester, repo, path: overviewPath);
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title);
 
       expect(currentUri(tester).queryParameters, {'properti': 'p2'});
       expect(find.text('Lina'), findsOneWidget);
@@ -186,16 +176,20 @@ void main() {
       final repo = _repo();
       repo.overviewScript.always = const ApiFailure.network();
       await _open(tester, repo, path: overviewPath);
+      await enterPaymentDateView(tester);
 
-      expect(_entry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction(_title), findsOneWidget);
     });
 
     testWidgets('stays available when no tenant has a bill', (tester) async {
       final repo = _repo();
       repo.items['p1'] = [];
       await _open(tester, repo, path: overviewPath);
+      await enterPaymentDateView(tester);
 
-      expect(_entry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction(_title), findsOneWidget);
     });
 
     testWidgets('is not offered when there is no property', (tester) async {
@@ -205,26 +199,27 @@ void main() {
         properties: FakePropertyRepository(),
       );
 
-      expect(_entry(), findsNothing);
+      expect(find.text(_title), findsNothing);
     });
 
-    testWidgets('sits next to the other entries and keeps them', (
+    testWidgets('shares the menu with the other payment actions', (
       tester,
     ) async {
       await _open(tester, _repo(), path: overviewPath);
 
-      expect(verificationEntry(), findsOneWidget);
-      expect(buttonLabelled('Catat Pembayaran Tunai'), findsOneWidget);
-      expect(_entry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
+      expect(paymentAction('Catat Pembayaran Tunai'), findsOneWidget);
+      expect(paymentAction(_title), findsOneWidget);
     });
 
     testWidgets('has a target of at least 48 dp', (tester) async {
       await _open(tester, _repo(), path: overviewPath);
-      await _reveal(tester, _entry());
+      await openPaymentActions(tester);
 
       final handle = tester.ensureSemantics();
       try {
-        final rect = tester.getSemantics(_entry()).rect;
+        final rect = tester.getSemantics(paymentAction(_title)).rect;
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(rect.width, greaterThanOrEqualTo(48));
       } finally {
@@ -242,10 +237,8 @@ void main() {
       final repo = _repo();
       await _open(tester, repo, path: overviewPath, largeText: true);
 
-      await _reveal(tester, _entry());
       expect(tester.takeException(), isNull);
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title, property: 'Kos Melati');
 
       expect(find.byType(PaymentPatternScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -279,9 +272,7 @@ void main() {
       tester,
     ) async {
       await _open(tester, _repo(), path: overviewPath);
-      await _reveal(tester, _entry());
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title, property: 'Kos Melati');
 
       expect(backButton(), findsOneWidget);
       await pressBack(tester);
@@ -304,14 +295,10 @@ void main() {
     ) async {
       final repo = _repo();
       await _open(tester, repo, path: overviewPath);
-      await _reveal(tester, _entry());
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title, property: 'Kos Melati');
       await pressBack(tester);
 
-      await _reveal(tester, _entry());
-      await tester.tap(_entry());
-      await tester.pumpAndSettle();
+      await choosePaymentAction(tester, _title, property: 'Kos Melati');
 
       expect(repo.patternCalls, 2);
     });

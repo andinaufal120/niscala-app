@@ -761,8 +761,12 @@ void main() {
 
   group('lists and overview after a review', () {
     Future<void> openRowFromList(WidgetTester tester, String tenant) async {
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(
+        tester,
+        property: find.text(allPaymentProperties).evaluate().isNotEmpty
+            ? 'Kos Melati'
+            : null,
+      );
       await tester.tap(find.text(tenant));
       await tester.pumpAndSettle();
     }
@@ -821,9 +825,28 @@ void main() {
       );
     });
 
+    testWidgets('verification removes a paid bill from active bills', (
+      tester,
+    ) async {
+      final repos = reviewRepositories();
+      await pumpReview(tester, repos);
+      expect(find.text('Dewi Lestari'), findsOneWidget);
+      final initialLoads = repos.management.activeLedgerCalls;
+
+      await openRowFromList(tester, 'Dewi Lestari');
+      await verifyAndConfirm(tester);
+      await pressBack(tester);
+      await pressBack(tester);
+
+      expect(currentUri(tester).path, overviewPath);
+      expect(repos.management.activeLedgerCalls, greaterThan(initialLoads));
+      expect(find.text('Dewi Lestari'), findsNothing);
+    });
+
     testWidgets('the overview shows a verified bill as paid', (tester) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
+      await enterPaymentDateView(tester);
       final loadsBefore = repos.management.overviewCalls;
       await openRowFromList(tester, 'Dewi Lestari');
 
@@ -849,6 +872,7 @@ void main() {
     ) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
+      await enterPaymentDateView(tester);
       final loadsBefore = repos.management.overviewCalls;
       await openRowFromList(tester, 'Dewi Lestari');
 

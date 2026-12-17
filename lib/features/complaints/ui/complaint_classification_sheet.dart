@@ -148,13 +148,21 @@ class _ComplaintClassificationSheetState
                     header: true,
                     child: Text(
                       'Klasifikasi keluhan',
-                      style: theme.textTheme.titleLarge,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: NiscalaColors.primaryStrong,
+                      ),
                     ),
                   ),
                   formGap,
                   categoryField,
                   formGap,
-                  Text('Urgensi (wajib)', style: theme.textTheme.titleSmall),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Urgensi (wajib)',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   RadioGroup<ComplaintUrgency>(
                     groupValue: urgency,

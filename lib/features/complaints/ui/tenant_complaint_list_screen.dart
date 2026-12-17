@@ -26,8 +26,10 @@ const _filters = <(String, _Filter)>[
 ];
 
 bool _matches(_Filter filter, ComplaintSummary complaint) => switch (filter) {
-  _Filter.active => complaint.status != ComplaintStatus.done,
-  _Filter.done => complaint.status == ComplaintStatus.done,
+  _Filter.active =>
+    complaint.status != ComplaintStatus.done && complaint.withdrawnAt == null,
+  _Filter.done =>
+    complaint.status == ComplaintStatus.done || complaint.withdrawnAt != null,
 };
 
 /// The tenant's own complaints. Filtering happens on the loaded list, so it
@@ -152,11 +154,13 @@ class _ComplaintRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final classification = complaint.classification;
     final state = complaint.classificationState;
+    final textTheme = Theme.of(context).textTheme;
     return Card(
       child: MergeSemantics(
         child: ListTile(
           onTap: () => context.go('/penyewa/keluhan/${complaint.id}'),
-          title: Text(complaint.description),
+          contentPadding: const EdgeInsets.all(NiscalaSpacing.l),
+          title: Text(complaint.description, style: textTheme.titleLarge),
           subtitle: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,16 +169,18 @@ class _ComplaintRow extends StatelessWidget {
                 Text(
                   '${complaint.property.name} · Kamar ${complaint.room.number}',
                 ),
+              const SizedBox(height: NiscalaSpacing.s),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: NiscalaSpacing.s,
+                runSpacing: NiscalaSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (complaint.withdrawnAt != null)
                     const Text('Ditarik')
                   else
                     ComplaintBadge.status(complaint.status),
                   if (classification != null) ...[
-                    Text(classification.category),
+                    Text(classification.category, style: textTheme.bodyMedium),
                     ComplaintBadge.urgency(classification.urgency),
                   ] else if (state != null)
                     ComplaintBadge.classification(state),

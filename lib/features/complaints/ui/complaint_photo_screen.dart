@@ -32,12 +32,16 @@ class ComplaintPhotoScreen extends ConsumerWidget {
         (AsyncData(value: final c), AsyncData(value: final bytes)) => Padding(
           padding: const EdgeInsets.all(NiscalaSpacing.gutter),
           child: Center(
-            child: Image.memory(
-              bytes,
-              semanticLabel:
-                  'Foto keluhan, ${formatDate(c.createdAt.toLocal())}',
-              errorBuilder: (_, _, _) =>
-                  ErrorView(message: unreadablePhotoMessage, onRetry: reload),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(NiscalaRadius.card),
+              child: Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                semanticLabel:
+                    'Foto keluhan, ${formatDate(c.createdAt.toLocal())}',
+                errorBuilder: (_, _, _) =>
+                    ErrorView(message: unreadablePhotoMessage, onRetry: reload),
+              ),
             ),
           ),
         ),

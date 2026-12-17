@@ -466,8 +466,12 @@ void main() {
       WidgetTester tester,
       String tenant,
     ) async {
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(
+        tester,
+        property: find.text(allPaymentProperties).evaluate().isNotEmpty
+            ? 'Kos Melati'
+            : null,
+      );
       await tester.tap(find.text(tenant));
       await tester.pumpAndSettle();
     }
@@ -509,6 +513,7 @@ void main() {
     ) async {
       final repos = _listed();
       await pumpReview(tester, repos);
+      await enterPaymentDateView(tester);
       final loadsBefore = repos.management.overviewCalls;
       await openFromVerificationList(tester, 'Dewi Lestari');
 

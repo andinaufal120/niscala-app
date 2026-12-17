@@ -39,9 +39,10 @@ Future<ReviewRepositories> _billsOfBudi(
 Future<ReviewRepositories> _openWhileLoading(WidgetTester tester) async {
   final repos = cashRepositories();
   await pumpReview(tester, repos);
-  repos.management.listScript.gate = Completer<void>();
-  await tester.ensureVisible(actionButton(cashLabel));
-  await tester.tap(actionButton(cashLabel));
+  repos.management.payableListScript.gate = Completer<void>();
+  await openPaymentActions(tester);
+  await press(tester, paymentAction(cashLabel));
+  await tester.tap(find.text('Kos Melati').last);
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -199,9 +200,13 @@ void main() {
     ) async {
       final repos = cashRepositories();
       await pumpReview(tester, repos);
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel);
 
       expect(repos.management.listed.last.propertyId, 'p2');
     });
@@ -272,7 +277,7 @@ void main() {
 
     testWidgets('shows a failure with a way to retry', (tester) async {
       final repos = cashRepositories();
-      repos.management.listScript.queue.add(const ApiFailure.network());
+      repos.management.payableListScript.queue.add(const ApiFailure.network());
 
       await openCashFlow(tester, repos: repos);
 
@@ -288,7 +293,7 @@ void main() {
 
     testWidgets('loads the bills again on retry', (tester) async {
       final repos = cashRepositories();
-      repos.management.listScript.queue.add(const ApiFailure.network());
+      repos.management.payableListScript.queue.add(const ApiFailure.network());
       await openCashFlow(tester, repos: repos);
 
       await tester.tap(find.text(retryLabel));
@@ -829,7 +834,7 @@ void main() {
 
     testWidgets('shows a failure to load with a way to retry', (tester) async {
       final repos = cashRepositories();
-      repos.management.listScript.queue.add(const ApiFailure.network());
+      repos.management.payableListScript.queue.add(const ApiFailure.network());
       await pumpReview(tester, repos, path: billPath('b1'));
 
       await press(tester, actionButton(cashLabel));
@@ -909,7 +914,7 @@ void main() {
       },
       'failing to load the bills': (tester, large) async {
         final repos = cashRepositories();
-        repos.management.listScript.always = const ApiFailure.network();
+        repos.management.payableListScript.always = const ApiFailure.network();
         await openCashFlow(tester, repos: repos, largeText: large);
       },
     };

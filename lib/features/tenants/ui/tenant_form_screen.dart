@@ -436,6 +436,7 @@ class _TenantFormState extends ConsumerState<_TenantForm> {
   void _refreshPayments(String tenantId) {
     final propertyId = widget.propertyId;
     ref.invalidate(paymentOverviewProvider);
+    ref.invalidate(managementActiveRentBillsProvider);
     ref.invalidate(
       tenantRentBillsProvider((propertyId: propertyId, tenantId: tenantId)),
     );

@@ -41,15 +41,25 @@ Future<void> _open(
   String path = overviewPath,
   bool settle = true,
   bool largeText = false,
-}) => pumpManagementPayments(
-  tester,
-  management: management,
-  properties: properties,
-  role: role,
-  path: path,
-  settle: settle,
-  largeText: largeText,
-);
+  bool onDate = true,
+}) async {
+  await pumpManagementPayments(
+    tester,
+    management: management,
+    properties: properties,
+    role: role,
+    path: path,
+    settle: settle,
+    largeText: largeText,
+  );
+  if (onDate && path == overviewPath) {
+    await enterPaymentDateView(tester, settle: settle);
+  }
+}
+
+Iterable<String> _overviewRequests(
+  FakeManagementRentBillRepository repository,
+) => repository.calls.where((request) => request.startsWith('overview:'));
 
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
@@ -129,14 +139,15 @@ void main() {
   });
 
   group('loading', () {
-    testWidgets('asks for the overview of the first property once', (
-      tester,
-    ) async {
-      final management = sampleOverview();
-      await _open(tester, management: management);
+    testWidgets(
+      'asks for the overview of the explicitly chosen property once',
+      (tester) async {
+        final management = sampleOverview();
+        await _open(tester, management: management);
 
-      expect(management.calls, ['overview:p1']);
-    });
+        expect(_overviewRequests(management), ['overview:p1']);
+      },
+    );
 
     testWidgets('asks for today, by sending no date or today', (tester) async {
       final management = sampleOverview();
@@ -173,7 +184,7 @@ void main() {
       tester,
     ) async {
       final properties = twoProperties()..listScript.gate = Completer<void>();
-      await _open(tester, properties: properties, settle: false);
+      await _open(tester, properties: properties, settle: false, onDate: false);
 
       expectLoading(tester);
     });
@@ -243,7 +254,7 @@ void main() {
       await tester.tap(find.text(_retry));
       await tester.pumpAndSettle();
 
-      expect(management.calls, ['overview:p1', 'overview:p1']);
+      expect(_overviewRequests(management), ['overview:p1', 'overview:p1']);
       expect(find.byType(ErrorView), findsNothing);
       expect(find.text('Budi Santoso'), findsOneWidget);
     });
@@ -268,7 +279,12 @@ void main() {
       final properties = twoProperties()
         ..listScript.always = const ApiFailure.network();
       final management = sampleOverview();
-      await _open(tester, management: management, properties: properties);
+      await _open(
+        tester,
+        management: management,
+        properties: properties,
+        onDate: false,
+      );
 
       expect(find.byType(ErrorView), findsOneWidget);
       expect(find.text(errorMessage('NETWORK_ERROR')), findsOneWidget);
@@ -279,11 +295,17 @@ void main() {
       final properties = twoProperties()
         ..listScript.queue.add(const ApiFailure.network());
       final management = sampleOverview();
-      await _open(tester, management: management, properties: properties);
+      await _open(
+        tester,
+        management: management,
+        properties: properties,
+        onDate: false,
+      );
 
       await tester.tap(find.text(_retry));
       await tester.pumpAndSettle();
 
+      await enterPaymentDateView(tester);
       expect(properties.listCalls, 2);
       expect(find.byType(ErrorView), findsNothing);
       expect(find.text('Budi Santoso'), findsOneWidget);
@@ -291,7 +313,7 @@ void main() {
   });
 
   group('property', () {
-    testWidgets('defaults to the first property', (tester) async {
+    testWidgets('shows the property chosen for the date view', (tester) async {
       await _open(tester);
 
       expect(find.text('Kos Melati'), findsWidgets);
@@ -317,7 +339,7 @@ void main() {
 
       await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
 
-      expect(management.calls, ['overview:p1', 'overview:p2']);
+      expect(_overviewRequests(management), ['overview:p1', 'overview:p2']);
       expect(currentUri(tester).path, overviewPath);
       expect(find.text('Lina'), findsOneWidget);
       expect(find.text('Budi Santoso'), findsNothing);
@@ -391,7 +413,7 @@ void main() {
       await tester.tap(find.text(_retry));
       await tester.pumpAndSettle();
 
-      expect(management.calls.last, 'overview:p2');
+      expect(_overviewRequests(management).last, 'overview:p2');
       expect(find.text('Lina'), findsOneWidget);
     });
 
@@ -399,7 +421,7 @@ void main() {
       final management = sampleOverview();
       await _open(tester, management: management, properties: oneProperty());
 
-      expect(management.calls, ['overview:p1']);
+      expect(_overviewRequests(management), ['overview:p1']);
       expect(find.text('Budi Santoso'), findsOneWidget);
     });
 
@@ -411,6 +433,7 @@ void main() {
         tester,
         management: management,
         properties: FakePropertyRepository(),
+        onDate: false,
       );
 
       expect(find.byType(EmptyState), findsOneWidget);
@@ -461,7 +484,7 @@ void main() {
 
       final picked = await pickDateInPreviousMonth(tester, todayText());
 
-      expect(management.calls, ['overview:p1', 'overview:p1']);
+      expect(_overviewRequests(management), ['overview:p1', 'overview:p1']);
       expect(
         isDay(
           management.overviewDates.last,
@@ -527,7 +550,7 @@ void main() {
 
       await pickDateInPreviousMonth(tester, todayText());
 
-      expect(management.calls.last, 'overview:p2');
+      expect(_overviewRequests(management).last, 'overview:p2');
       expectChipSelected(tester, _all, selected: true);
       expect(find.text('Agus Salim'), findsOneWidget);
     });
@@ -1013,8 +1036,12 @@ void main() {
         await tester.tap(filterChip(_all));
         await tester.pumpAndSettle();
       },
-      'without a property': (tester, big) =>
-          _open(tester, properties: FakePropertyRepository(), largeText: big),
+      'without a property': (tester, big) => _open(
+        tester,
+        properties: FakePropertyRepository(),
+        largeText: big,
+        onDate: false,
+      ),
       'failed': (tester, big) => _open(
         tester,
         management: rich()..overviewScript.always = const ApiFailure.network(),
@@ -1025,6 +1052,7 @@ void main() {
         properties: twoProperties()
           ..listScript.always = const ApiFailure.network(),
         largeText: big,
+        onDate: false,
       ),
       'loading': (tester, big) => _open(
         tester,

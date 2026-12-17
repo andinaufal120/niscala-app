@@ -42,7 +42,8 @@ void main() {
       testWidgets('is offered to a $role', (tester) async {
         await pumpReview(tester, reviewRepositories(), role: role);
 
-        expect(verificationEntry(), findsOneWidget);
+        await openPaymentActions(tester);
+        expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
       });
     }
 
@@ -50,8 +51,7 @@ void main() {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
 
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester);
 
       expect(find.byType(PaymentVerificationListScreen), findsOneWidget);
       expect(currentUri(tester).path, '/pembayaran/verifikasi');
@@ -63,21 +63,26 @@ void main() {
     ) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester, property: null);
 
       expect(currentUri(tester).queryParameters, {'properti': 'p2'});
       expect(find.text('Maya'), findsOneWidget);
       expect(find.text('Dewi Lestari'), findsNothing);
     });
 
-    testWidgets('loads nothing until it is tapped', (tester) async {
+    testWidgets('loads no verification data until the action is chosen', (
+      tester,
+    ) async {
       final repos = reviewRepositories();
       await pumpReview(tester, repos);
 
-      expect(repos.management.calls, ['overview:p1']);
+      expect(repos.management.verificationListCalls, 0);
     });
 
     testWidgets('stays available while the overview failed', (tester) async {
@@ -85,7 +90,9 @@ void main() {
       repos.management.overviewScript.always = const ApiFailure.network();
       await pumpReview(tester, repos);
 
-      expect(verificationEntry(), findsOneWidget);
+      await enterPaymentDateView(tester);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('stays available when no tenant has a bill', (tester) async {
@@ -93,7 +100,9 @@ void main() {
       repos.management.items['p1'] = [];
       await pumpReview(tester, repos);
 
-      expect(verificationEntry(), findsOneWidget);
+      await enterPaymentDateView(tester);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('is not offered when there is no property', (tester) async {
@@ -103,7 +112,7 @@ void main() {
         properties: FakePropertyRepository(),
       );
 
-      expect(verificationEntry(), findsNothing);
+      expect(find.text('Menunggu Verifikasi'), findsNothing);
     });
 
     testWidgets('is not confused with the status of a tenant', (tester) async {
@@ -111,16 +120,19 @@ void main() {
 
       // Dewi Lestari awaits verification: her badge shows the same text but is
       // not the entry.
-      expect(find.text('Menunggu Verifikasi'), findsNWidgets(2));
-      expect(verificationEntry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('has a target of at least 48 dp', (tester) async {
       await pumpReview(tester, reviewRepositories());
 
+      await openPaymentActions(tester);
       final handle = tester.ensureSemantics();
       try {
-        final rect = tester.getSemantics(verificationEntry()).rect;
+        final rect = tester
+            .getSemantics(paymentAction('Menunggu Verifikasi'))
+            .rect;
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(rect.width, greaterThanOrEqualTo(48));
       } finally {
@@ -138,7 +150,8 @@ void main() {
       await pumpReview(tester, reviewRepositories(), largeText: true);
 
       expect(tester.takeException(), isNull);
-      expect(verificationEntry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
   });
 
@@ -171,8 +184,7 @@ void main() {
       tester,
     ) async {
       await _openList(tester, reviewRepositories(), path: overviewPath);
-      await tester.tap(verificationEntry());
-      await tester.pumpAndSettle();
+      await openVerificationAction(tester);
 
       expect(backButton(), findsOneWidget);
       await pressBack(tester);
@@ -187,7 +199,10 @@ void main() {
       final repos = reviewRepositories();
       await _openList(tester, repos);
 
-      final asked = repos.management.listed.single;
+      expect(repos.management.verificationListCalls, 1);
+      final asked = repos.management.listed.singleWhere(
+        (request) => request.statuses?.length == 1,
+      );
       expect(asked.propertyId, 'p1');
       expect(asked.tenantId, isNull);
       expect(asked.statuses, [PaymentStatus.awaitingVerification]);
@@ -200,7 +215,7 @@ void main() {
       await _openList(tester, repos, path: '/pembayaran/verifikasi');
 
       expect(find.text('Properti tidak ditemukan.'), findsOneWidget);
-      expect(repos.management.listCalls, 0);
+      expect(repos.management.verificationListCalls, 0);
     });
   });
 
@@ -301,7 +316,7 @@ void main() {
       tester,
     ) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false);
 
       expectLoading(tester);
@@ -311,7 +326,7 @@ void main() {
     testWidgets('shows the rows once loading finishes', (tester) async {
       final gate = Completer<void>();
       final repos = reviewRepositories();
-      repos.management.listScript.gate = gate;
+      repos.management.verificationListScript.gate = gate;
       await _openList(tester, repos, settle: false);
 
       gate.complete();
@@ -332,7 +347,8 @@ void main() {
       tester,
     ) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure.network();
+      repos.management.verificationListScript.always =
+          const ApiFailure.network();
       await _openList(tester, repos);
 
       expect(find.byType(ErrorView), findsOneWidget);
@@ -348,7 +364,9 @@ void main() {
 
     testWidgets('a forbidden response shows its message', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure(code: 'FORBIDDEN');
+      repos.management.verificationListScript.always = const ApiFailure(
+        code: 'FORBIDDEN',
+      );
       await _openList(tester, repos);
 
       expect(
@@ -359,20 +377,22 @@ void main() {
 
     testWidgets('Coba lagi loads the list again', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.queue.add(const ApiFailure.network());
+      repos.management.verificationListScript.queue.add(
+        const ApiFailure.network(),
+      );
       await _openList(tester, repos);
 
       await tester.tap(find.text(retryLabel));
       await tester.pumpAndSettle();
 
-      expect(repos.management.listCalls, 2);
+      expect(repos.management.verificationListCalls, 2);
       expect(find.byType(ErrorView), findsNothing);
       expect(find.text('Dewi Lestari'), findsOneWidget);
     });
 
     testWidgets('keeps the failure when the retry fails too', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.always = const ApiFailure(
+      repos.management.verificationListScript.always = const ApiFailure(
         code: 'INTERNAL_ERROR',
       );
       await _openList(tester, repos);
@@ -384,7 +404,7 @@ void main() {
         find.text('Terjadi kesalahan pada server. Coba lagi.'),
         findsOneWidget,
       );
-      expect(repos.management.listCalls, 2);
+      expect(repos.management.verificationListCalls, 2);
     });
   });
 
@@ -394,7 +414,8 @@ void main() {
       'empty': _noneAwaiting,
       'failed': () {
         final repos = reviewRepositories();
-        repos.management.listScript.always = const ApiFailure.network();
+        repos.management.verificationListScript.always =
+            const ApiFailure.network();
         return repos;
       },
     };
@@ -415,7 +436,7 @@ void main() {
 
     testWidgets('meets the guidelines while loading', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false);
 
       await expectMeetsA11yGuidelines(tester);
@@ -423,7 +444,7 @@ void main() {
 
     testWidgets('fits at large text size while loading', (tester) async {
       final repos = reviewRepositories();
-      repos.management.listScript.gate = Completer<void>();
+      repos.management.verificationListScript.gate = Completer<void>();
       await _openList(tester, repos, settle: false, largeText: true);
 
       expect(tester.takeException(), isNull);

@@ -21,23 +21,33 @@ void main() {
       testWidgets('is offered to a $role', (tester) async {
         await pumpReview(tester, cashRepositories(), role: role);
 
-        expect(actionButton(cashLabel), findsOneWidget);
+        await openPaymentActions(tester);
+        expect(paymentAction(cashLabel), findsOneWidget);
       });
     }
 
-    testWidgets('sits next to the entry for awaiting verification', (
+    testWidgets('shares the actions menu with awaiting verification', (
       tester,
     ) async {
       await pumpReview(tester, cashRepositories());
 
-      expect(actionButton(cashLabel), findsOneWidget);
-      expect(verificationEntry(), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction(cashLabel), findsOneWidget);
+      expect(paymentAction('Menunggu Verifikasi'), findsOneWidget);
     });
 
     testWidgets('has a target of at least 48 dp', (tester) async {
       await pumpReview(tester, cashRepositories());
 
-      expectTargetSize(tester, cashLabel);
+      await openPaymentActions(tester);
+      final handle = tester.ensureSemantics();
+      try {
+        final rect = tester.getSemantics(paymentAction(cashLabel)).rect;
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('opens the page of the property shown', (tester) async {
@@ -53,9 +63,13 @@ void main() {
       tester,
     ) async {
       await pumpReview(tester, cashRepositories());
-      await chooseProperty(tester, current: 'Kos Melati', target: 'Kos Mawar');
+      await chooseProperty(
+        tester,
+        current: allPaymentProperties,
+        target: 'Kos Mawar',
+      );
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel);
 
       expect(_uri(tester).queryParameters['properti'], 'p2');
       expect(find.text('Lina'), findsOneWidget);
@@ -68,7 +82,7 @@ void main() {
       await pumpReview(tester, cashRepositories());
       expect(find.byType(NavigationBar), findsOneWidget);
 
-      await press(tester, actionButton(cashLabel));
+      await choosePaymentAction(tester, cashLabel, property: 'Kos Melati');
 
       expect(find.byType(NavigationBar), findsNothing);
     });
@@ -93,8 +107,10 @@ void main() {
 
       await pumpReview(tester, repos);
 
+      await enterPaymentDateView(tester);
       expect(find.text('Coba lagi'), findsOneWidget);
-      expect(actionButton(cashLabel), findsOneWidget);
+      await openPaymentActions(tester);
+      expect(paymentAction(cashLabel), findsOneWidget);
     });
 
     testWidgets('stays offered when the property has no tenants', (
@@ -109,7 +125,9 @@ void main() {
 
       await pumpReview(tester, repos);
 
-      expect(actionButton(cashLabel), findsOneWidget);
+      await enterPaymentDateView(tester);
+      await openPaymentActions(tester);
+      expect(paymentAction(cashLabel), findsOneWidget);
     });
 
     testWidgets('is not offered while the properties load', (tester) async {
@@ -123,7 +141,7 @@ void main() {
         settle: false,
       );
 
-      expect(actionButton(cashLabel), findsNothing);
+      expect(find.text(cashLabel), findsNothing);
     });
 
     testWidgets('is not offered when the properties fail to load', (
@@ -134,7 +152,7 @@ void main() {
 
       await pumpReview(tester, cashRepositories(), properties: properties);
 
-      expect(actionButton(cashLabel), findsNothing);
+      expect(find.text(cashLabel), findsNothing);
     });
 
     testWidgets('is not offered when there is no property', (tester) async {
@@ -144,7 +162,7 @@ void main() {
         properties: FakePropertyRepository(properties: []),
       );
 
-      expect(actionButton(cashLabel), findsNothing);
+      expect(find.text(cashLabel), findsNothing);
     });
   });
 
@@ -347,10 +365,25 @@ void main() {
   });
 
   group('accessibility of the entries', () {
+    testWidgets('meets the guidelines with payment actions open', (
+      tester,
+    ) async {
+      await pumpReview(tester, cashRepositories());
+      await openPaymentActions(tester);
+
+      expect(paymentAction(cashLabel), findsOneWidget);
+      await expectMeetsA11yGuidelines(tester);
+    });
+
+    testWidgets('shows the cash action at 200 percent text', (tester) async {
+      await pumpReview(tester, cashRepositories(), largeText: true);
+      await openPaymentActions(tester);
+
+      expect(paymentAction(cashLabel), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     final states = <String, Future<void> Function(WidgetTester, bool)>{
-      'the overview': (tester, large) async {
-        await pumpReview(tester, cashRepositories(), largeText: large);
-      },
       'an unpaid bill': (tester, large) async {
         await pumpReview(
           tester,

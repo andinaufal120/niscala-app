@@ -11,6 +11,7 @@ import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
 import 'package:niscala/core/widgets/form_widgets.dart';
 import 'package:niscala/core/widgets/labeled_field.dart';
+import 'package:niscala/core/widgets/section_card.dart';
 import 'package:niscala/features/complaints/data/complaint_repository.dart';
 import 'package:niscala/features/complaints/ui/complaint_photo_choice.dart';
 import 'package:niscala/features/complaints/ui/complaint_widgets.dart';
@@ -172,35 +173,53 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_banner != null) ...[FormMessage(_banner!), formGap],
-                _RoomPicker(
-                  leases: leases,
-                  selected: _roomId,
-                  error: _roomError,
-                  onChanged: (roomId) => setState(() => _roomId = roomId),
-                ),
-                formGap,
-                LabeledField(
-                  label: 'Deskripsi keluhan',
-                  required: true,
-                  helper: _helper,
-                  child: TextField(
-                    controller: _description,
-                    onChanged: (_) => setState(() {}),
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    minLines: 4,
-                    maxLines: null,
-                    decoration: InputDecoration(errorText: _descriptionError),
+                SectionCard(
+                  child: _RoomPicker(
+                    leases: leases,
+                    selected: _roomId,
+                    error: _roomError,
+                    onChanged: (roomId) => setState(() => _roomId = roomId),
                   ),
                 ),
-                Text('${_description.text.trim().runes.length} / 2000 karakter'),
                 formGap,
-                TenantUrgencyField(
-                  value: _urgency,
-                  onChanged: (value) => setState(() => _urgency = value),
+                SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LabeledField(
+                        label: 'Deskripsi keluhan',
+                        required: true,
+                        helper: _helper,
+                        child: TextField(
+                          controller: _description,
+                          onChanged: (_) => setState(() {}),
+                          keyboardType: TextInputType.multiline,
+                          textCapitalization: TextCapitalization.sentences,
+                          minLines: 4,
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            errorText: _descriptionError,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: NiscalaSpacing.xs),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          '${_description.text.trim().runes.length} / 2000 karakter',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ),
+                      formGap,
+                      TenantUrgencyField(
+                        value: _urgency,
+                        onChanged: (value) => setState(() => _urgency = value),
+                      ),
+                    ],
+                  ),
                 ),
                 formGap,
-                _photoField(Theme.of(context)),
+                SectionCard(child: _photoField(Theme.of(context))),
               ],
             ),
           ),
@@ -223,7 +242,10 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Foto (opsional)', style: theme.textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child: Text('Foto (opsional)', style: theme.textTheme.titleSmall),
+        ),
         const Text('JPG atau PNG, maksimal 5 MB.'),
         const SizedBox(height: 6),
         if (photo != null) ...[

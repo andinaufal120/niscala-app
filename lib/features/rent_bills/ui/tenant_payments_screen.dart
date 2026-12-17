@@ -11,6 +11,7 @@ import 'package:niscala/core/widgets/screen_header.dart';
 import 'package:niscala/features/lease/data/lease_repository.dart';
 import 'package:niscala/features/rent_bills/data/rent_bill_repository.dart';
 import 'package:niscala/features/rent_bills/payment_labels.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 const _payments = '/penyewa/pembayaran';
@@ -124,7 +125,7 @@ class _BillCard extends StatelessWidget {
                         bill.installmentPlan == null
                             ? formatRupiah(bill.amount)
                             : 'Tagihan awal ${formatRupiah(bill.amount)}',
-                        style: theme.textTheme.titleLarge,
+                        style: paymentAmountStyle(context),
                       ),
                       PaymentBadge(status),
                     ],
@@ -136,7 +137,7 @@ class _BillCard extends StatelessWidget {
                   ),
                   Text(
                     '${bill.installmentPlan == null ? 'Jatuh tempo' : 'Jatuh tempo tagihan awal'} ${formatDate(bill.dueDate)}',
-                    style: theme.textTheme.bodySmall,
+                    style: theme.textTheme.labelLarge,
                   ),
                   if (bill.installmentPlan case final plan?)
                     InstallmentBalanceSummary(plan: plan),
@@ -149,11 +150,6 @@ class _BillCard extends StatelessWidget {
                     Text('Alasan ditolak: $reason'),
                 ],
               ),
-            ),
-            TextButton(
-              onPressed: () =>
-                  context.push('$_payments/tagihan/${bill.id}?cicilan=1'),
-              child: const Text('Lihat cicilan'),
             ),
             if (bill.canUploadReceipt && bill.installmentPlan == null) ...[
               const SizedBox(height: NiscalaSpacing.m),
@@ -174,6 +170,15 @@ class _BillCard extends StatelessWidget {
                 child: const Text('Lihat bukti'),
               ),
             ],
+            const SizedBox(height: NiscalaSpacing.xs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () =>
+                    context.push('$_payments/tagihan/${bill.id}?cicilan=1'),
+                child: const Text('Lihat cicilan'),
+              ),
+            ),
           ],
         ),
       ),

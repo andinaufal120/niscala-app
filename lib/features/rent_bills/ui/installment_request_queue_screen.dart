@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niscala/core/api/error_messages.dart';
 import 'package:niscala/core/format.dart';
+import 'package:niscala/core/tokens.dart';
 import 'package:niscala/core/widgets/detail_app_bar.dart';
 import 'package:niscala/core/widgets/empty_state.dart';
 import 'package:niscala/core/widgets/error_view.dart';
+import 'package:niscala/features/rent_bills/ui/payment_presentation.dart';
 import 'package:niscala_api/api.dart';
 
 import '../data/installment_repository.dart';
@@ -19,16 +21,20 @@ class InstallmentRequestQueueScreen extends ConsumerWidget {
     body: ref
         .watch(pendingInstallmentRequestsProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+          ),
           error: (error, _) => ErrorView(
             message: errorMessageFor(error),
             onRetry: () => ref.invalidate(pendingInstallmentRequestsProvider),
           ),
           data: (requests) => requests.items.isEmpty
               ? const EmptyState(message: 'Belum ada permintaan cicilan.')
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+              : ListView.separated(
+                  padding: const EdgeInsets.all(NiscalaSpacing.gutter),
                   itemCount: requests.items.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: NiscalaSpacing.s),
                   itemBuilder: (context, index) =>
                       _RequestTile(request: requests.items[index]),
                 ),
@@ -43,6 +49,7 @@ class _RequestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final billContext = request.context;
     final installments = request.installments;
     final count = installments.length;
@@ -50,17 +57,22 @@ class _RequestTile extends StatelessWidget {
     return Card(
       child: MergeSemantics(
         child: ListTile(
-          title: billContext == null
-              ? Text('$count cicilan · ${formatRupiah(amount)}')
-              : Text(
-                  '${billContext.tenantName} · Kamar ${billContext.roomNumber}'
-                  ' · ${billContext.propertyName}',
-                ),
+          contentPadding: const EdgeInsets.all(NiscalaSpacing.l),
+          title: Text(
+            billContext?.tenantName ?? '$count cicilan',
+            style: theme.textTheme.titleLarge,
+          ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (billContext != null)
-                Text('$count cicilan · ${formatRupiah(amount)}'),
+              if (billContext != null) ...[
+                Text(
+                  '${billContext.propertyName}, Kamar ${billContext.roomNumber}',
+                ),
+                const SizedBox(height: NiscalaSpacing.s),
+                Text('$count cicilan', style: theme.textTheme.labelLarge),
+              ],
+              Text(formatRupiah(amount), style: paymentAmountStyle(context)),
               Text(
                 installments.isEmpty
                     ? 'Menunggu keputusan'

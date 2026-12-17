@@ -184,29 +184,16 @@ class _TenantComplaintDetailScreenState
             formGap,
           ],
           if (_actionError != null) ...[FormMessage(_actionError!), formGap],
-          SectionCard(
-            title: 'Status',
-            child: c.withdrawnAt != null
-                ? const Text('Ditarik')
-                : ComplaintStatusSteps(status: c.status),
+          ComplaintStatusPanel(
+            status: c.status,
+            withdrawn: c.withdrawnAt != null,
           ),
-          if (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ...[
-            formGap,
-            FilledButton(
-              onPressed: _withdrawing ? null : () => _edit(c),
-              child: const Text('Ubah Keluhan'),
-            ),
-            OutlinedButton(
-              onPressed: _withdrawing ? null : _withdraw,
-              child: const Text('Tarik Keluhan'),
-            ),
-          ],
           formGap,
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(c.description, style: theme.textTheme.bodyLarge),
+                Text(c.description, style: theme.textTheme.titleLarge),
                 if (c.editedAt != null)
                   Text('Diubah ${formatDate(c.editedAt!.toLocal())}'),
                 if (c.tenantUrgency != null) ...[
@@ -222,6 +209,18 @@ class _TenantComplaintDetailScreenState
               ],
             ),
           ),
+          if (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ...[
+            formGap,
+            FilledButton(
+              onPressed: _withdrawing ? null : () => _edit(c),
+              child: const Text('Ubah Keluhan'),
+            ),
+            const SizedBox(height: NiscalaSpacing.s),
+            OutlinedButton(
+              onPressed: _withdrawing ? null : _withdraw,
+              child: const Text('Tarik Keluhan'),
+            ),
+          ],
           formGap,
           if (c.hasPhoto ||
               (c.status == ComplaintStatus.new_ && c.withdrawnAt == null) ||
